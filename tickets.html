@@ -568,7 +568,7 @@ var REFUND_WHY = ['Couldn’t fix it','Customer changed their mind','Warranty pr
 function surRate(){ return S.settings.surchargeOff ? 0 : (num(S.settings.surchargeRate) > 0 ? Math.min(3, num(S.settings.surchargeRate)) : 3); }
 function r2(n){ return Math.round((Number(n)||0) * 100) / 100; }
 var DEFAULT_TECHS = ['Mark','Ray','David'];
-var SUPPLIERS = ['MobileSentrix','XcellParts/Balad','Phone LCD Parts','Amazon','Other'];
+var SUPPLIERS = ['MobileSentrix','XcellParts/Balad','Phone LCD Parts','JK','Amazon','Other'];
 var PSTAT = [['needed','Needs order'],['ordered','Ordered'],['arrived','Arrived'],['used','Installed']];
 var PSMAP = {}; PSTAT.forEach(function(p){ PSMAP[p[0]] = p[1]; });
 var VIEWS = [['tickets','Tickets'],['bookings','Bookings'],['parts','Parts'],['buyback','Buyback'],['customers','Customers'],['reports','Reports'],['settings','Settings']];
@@ -612,7 +612,16 @@ function pill(k){ var s = SMAP[k] || SMAP['in']; return '<span class="pill" styl
 function diagWaived(t){ return (t.items||[]).some(function(i){ return !i.diag && i.repair !== 'Accessory' && i.apvSt !== 'pending' && i.apvSt !== 'declined' && num(i.price) > 0; }); }
 function itemCounts(t, i){ return !(i.apvSt === 'pending' || i.apvSt === 'declined') && !(i.diag && diagWaived(t)); }
 function subtotal(t){ return r2((t.items||[]).reduce(function(a,i){ return a + (itemCounts(t, i) ? num(i.price) : 0); }, 0)); }
-function discountAmt(t){ return Math.min(subtotal(t), num(t.discount)); }
+function discountAmt(t){ return Math.min(subtotal(t), r2(num(t.discount) + num(t.cashBreak))); }
+function discWhy(t){ var a = []; if (t.discountNote && num(t.discount)) a.push(t.discountNote); if (num(t.cashBreak)) a.push('no tax on ' + money(t.cashBreakOn || 0) + ' cash'); return a.join(', '); }
+/* split payment: the cash part is tax-included, so the shop covers the tax on it and the tax report stays right */
+function cashBreakFor(d, a1, m1, m2){
+  var r = taxRateOf(d) / 100; if (!r || !a1 || (m1 !== 'Cash' && m2 !== 'Cash') || (m1 === 'Cash' && m2 === 'Cash')) return {brk:0, cash:0};
+  var bal = balance(d), pre = (num(d.deposit) || depRefunded(d)) ? r2(bal / (1 + r)) : netSales(d);
+  var cash = m1 === 'Cash' ? a1 : r2(pre - a1 / (1 + r));
+  cash = Math.max(0, Math.min(cash, pre));
+  return {brk:r2(cash * r / (1 + r)), cash:r2(cash)};
+}
 function taxRateOf(t){ return t.taxExempt ? 0 : num(t.taxRate); }
 function rHE(n){ // round to cents, half to even (same as Square)
   var x = Math.round(Number(n||0) * 100 * 1e6) / 1e6, f = Math.floor(x), d = Math.round((x - f) * 1e6) / 1e6;
@@ -1329,6 +1338,55 @@ function repairTable(paid){
     (keys.length > 10 ? '<details><summary class="link" style="margin-top:8px">Show all '+keys.length+'</summary><table class="rtable"><tbody>' + keys.slice(10).map(tr).join('') + '</tbody></table></details>' : '') + '</div>' +
     (paid.some(function(t){ return !partsCost(t); }) ? '<p class="hint">Profit uses the part costs entered on tickets. Repairs with no part cost show their full price as profit.</p>' : '');
 }
+var SCREEN_RX = /screen|lcd|oled|incell|display|digitizer/i;
+function screenItems(t){ return (t.items||[]).filter(function(i){ return itemCounts(t, i) && !isAcc(i) && !i.diag && SCREEN_RX.test(String(i.repair||'') + ' ' + (i.repair === 'Screen' ? 'screen' : '')); }); }
+function screenTier(i){ var tr = tierFromPart(i.part); return tr === 'incell' ? 'Incell' : tr === 'oled' ? 'OLED' : tr === 'original' ? 'Original' : 'Other'; }
+function partSupplier(p){ var s = p.supplier || ''; if ((!s || s === 'From stock') && p.stockId) { var iv = invById(p.stockId); if (iv && iv.supplier) s = iv.supplier; } return s || 'Not recorded'; }
+function screenSuppliers(t, n){
+  var all = (t.parts||[]).filter(function(p){ return p.rma !== 'returned'; });
+  var ps = all.filter(function(p){ return SCREEN_RX.test(p.name||'') || /screen/.test(p.stockId||''); });
+  if (!ps.length && all.length === 1) ps = all;
+  var out = []; for (var k = 0; k < n; k++) { var p = ps[k] || ps[0]; out.push(p ? partSupplier(p) : 'Not recorded'); }
+  return out;
+}
+function screenStats(paid){
+  var byM = {}, tot = {Incell:0, OLED:0, Original:0, Other:0}, sup = {}, n = 0, other = 0;
+  paid.forEach(function(t){
+    var its = screenItems(t); if (!its.length) return;
+    var d = t.device || {}, model = String(d.model || '').trim(), isI = /iphone/i.test(model) || d.brand === 'Apple iPhone';
+    var sups = screenSuppliers(t, its.length);
+    its.forEach(function(i, k){
+      var tier = screenTier(i); n++;
+      if (isI) { tot[tier]++; var key = model || 'iPhone (model not entered)', o = byM[key] || (byM[key] = {Incell:0, OLED:0, Original:0, Other:0, n:0}); o[tier]++; o.n++; } else other++;
+      var sk = sups[k], so = sup[sk] || (sup[sk] = {n:0, sales:0, Incell:0, OLED:0, Original:0, Other:0}); so.n++; so.sales += num(i.price); so[tier]++;
+    });
+  });
+  return {byM:byM, tot:tot, sup:sup, n:n, other:other};
+}
+function screensBlock(st){
+  var x = screenStats(st.paid);
+  if (!x.n) return '<p class="muted">No paid screen repairs in this period.</p>';
+  if (!Object.keys(x.byM).length) return '<p class="muted">No iPhone screens in this period. '+x.other+' screen'+(x.other === 1 ? '' : 's')+' on other phones and tablets.</p>';
+  var mk = Object.keys(x.byM).sort(function(a, b){ return x.byM[b].n - x.byM[a].n || a.localeCompare(b); });
+  var cols = ['Incell','OLED','Original'].concat(x.tot.Other ? ['Other'] : []);
+  var cell = function(v){ return '<td class="right">' + (v ? v : '<span class="t2">–</span>') + '</td>'; };
+  var tr = function(k){ var o = x.byM[k]; return '<tr><td>'+esc(k)+'</td>' + cols.map(function(c){ return cell(o[c]); }).join('') + '<td class="right"><b>'+o.n+'</b></td></tr>'; };
+  return '<div class="mix">' + cols.map(function(c){ return '<div><b>'+x.tot[c]+'</b><span>'+c+'</span></div>'; }).join('') + '</div>' +
+    (mk.length ? '<h3 class="sh3">By iPhone model</h3><div class="tscroll"><table class="rtable"><thead><tr><th>Model</th>' + cols.map(function(c){ return '<th class="right">'+c+'</th>'; }).join('') + '<th class="right">Total</th></tr></thead><tbody>' +
+      mk.slice(0, 12).map(tr).join('') + '</tbody></table>' +
+      (mk.length > 12 ? '<details><summary class="link" style="margin-top:8px">Show all '+mk.length+' models</summary><table class="rtable"><tbody>' + mk.slice(12).map(tr).join('') + '</tbody></table></details>' : '') + '</div>' : '') +
+    (x.other ? '<p class="hint">Plus '+x.other+' screen'+(x.other === 1 ? '' : 's')+' on other phones and tablets.</p>' : '');
+}
+function supplierBlock(st){
+  var x = screenStats(st.paid), sk = Object.keys(x.sup).sort(function(a, b){ return x.sup[b].n - x.sup[a].n || x.sup[b].sales - x.sup[a].sales; });
+  if (!sk.length) return '<p class="muted">No paid screen repairs in this period.</p>';
+  var max = x.sup[sk[0]].n;
+  return '<table class="rtable"><thead><tr><th>Supplier</th><th class="hide-s"></th><th class="right">Screens</th><th class="right">Sales</th></tr></thead><tbody>' + sk.map(function(k, i){
+      var o = x.sup[k], mixTxt = ['Incell','OLED','Original','Other'].filter(function(c){ return o[c]; }).map(function(c){ return o[c] + ' ' + (c === 'Other' ? 'other' : c); }).join(' · ');
+      return '<tr><td><b style="font-weight:'+(i ? 500 : 700)+'">'+esc(k)+'</b><div class="t2" style="font-size:12px">'+esc(mixTxt)+'</div></td><td style="width:38%;padding-left:12px" class="hide-s">'+hbar(o.n, max)+'</td><td class="right">'+o.n+' <span class="t2">('+Math.round(o.n / x.n * 100)+'%)</span></td><td class="right amt">'+money(o.sales)+'</td></tr>';
+    }).join('') + '</tbody></table>' +
+    (x.sup['Not recorded'] ? '<p class="hint">“Not recorded” means the screen repair has no part with a supplier on the ticket. Add the part on the ticket to track it.</p>' : '');
+}
 function custBlock(st, a){
   var seen = {}, newN = 0, retN = 0;
   S.tickets.forEach(function(t){ if (t.createdAt < a) seen[custKey(t.customer)] = 1; });
@@ -1438,6 +1496,7 @@ function reportsView(){
     salesChart(R.a, R.b) +
     '<div class="g2r">' + money1 + '<div class="panel"><h2>Payments</h2><p class="d">Money in by payment method.</p>'+payBlock(R.a, R.b)+'</div></div>' +
     '<div class="panel"><h2>Repairs that make you money</h2><p class="d">Paid repairs in this period, most sales first.</p>'+repairTable(st.paid)+'</div>' +
+    '<div class="g2r"><div class="panel"><h2>Screens</h2><p class="d">Paid screen repairs in this period: Incell, OLED and Original by model.</p>'+screensBlock(st)+'</div><div class="panel"><h2>Screens by supplier</h2><p class="d">Which wholesaler the screens you sold came from.</p>'+supplierBlock(st)+'</div></div>' +
     '<div class="g2r"><div class="panel"><h2>Customers</h2><p class="d">From tickets checked in this period.</p>'+custBlock(st, R.a)+'</div><div class="panel"><h2>Devices</h2><p class="d">What came in this period.</p>'+devBlock(st)+'</div></div>' +
     '<div class="panel"><h2>Technicians</h2>'+techBlock(st, R.a, R.b)+'</div>' +
     '<div class="g2r"><div class="panel"><h2>Busiest times</h2><p class="d">When customers come in. Plan who works when.</p>'+heatmap()+'</div><div class="panel"><h2>Money owed</h2><p class="d">Picked up but not paid, right now.</p>'+owedBlock()+'</div></div>' +
@@ -1470,6 +1529,13 @@ function reportCsv(){
     rows.push([dt(e.at), kind, e.t ? e.t.num : '', e.t ? (e.t.customer||{}).name : e.s && e.s.cust ? e.s.cust.name : e.bb ? (e.kind === 'buy' ? e.bb.sellerName : e.bb.buyerName) : '', e.t ? repairsText(e.t) : e.s ? saleText(e.s) : e.bb ? e.bb.model : '', e.m, r2(e.a), tax === '' ? '' : r2(tax)]);
   });
   (S.exp||[]).filter(function(x){ return x.at >= R.a && x.at < R.b; }).forEach(function(x){ rows.push([dt(x.at), 'Expense', '', '', x.cat + (x.note ? ' · ' + x.note : ''), '', -num(x.amt), '']); });
+  var sx = screenStats(rStats(R.a, R.b).paid);
+  if (sx.n) {
+    rows.push([]); rows.push(['Screens by model','Incell','OLED','Original','Other','Total']);
+    Object.keys(sx.byM).sort(function(a, b){ return sx.byM[b].n - sx.byM[a].n; }).forEach(function(k){ var o = sx.byM[k]; rows.push([k, o.Incell, o.OLED, o.Original, o.Other, o.n]); });
+    rows.push([]); rows.push(['Screens by supplier','Incell','OLED','Original','Other','Screens','Sales']);
+    Object.keys(sx.sup).sort(function(a, b){ return sx.sup[b].n - sx.sup[a].n; }).forEach(function(k){ var o = sx.sup[k]; rows.push([k, o.Incell, o.OLED, o.Original, o.Other, o.n, r2(o.sales)]); });
+  }
   var name = 'iFixPhones-report-' + isoDay(new Date(R.a)) + '-to-' + isoDay(new Date(R.b - 1)) + '.csv';
   S.dl.save({filename:name, data:rows.map(function(r){ return r.map(csvCell).join(','); }).join('\n')}).then(function(){ toast('Saved ' + name); });
 }
@@ -1482,6 +1548,7 @@ function reportDoc(){
     '<div class="k">'+k('Sales', money(st.salesNet))+k('Profit', money(st.profit))+k('Repairs done', st.done.length)+k('Average ticket', st.avgTicket ? money(st.avgTicket) : '—')+k('Profit margin', pctTxt(st.margin))+k('Same-day repairs', pctTxt(st.sameDayPct))+k('Check-in to ready', fmtDur(st.avgReady))+k('Comebacks', pctTxt(st.comebackPct))+'</div>' +
     '<h2>Money</h2><table>'+tr('Repairs', money(st.repRev))+tr('Cases, protectors and services', money(st.accTotal))+(st.refundPre ? tr('Refunds', '−'+money(st.refundPre)) : '')+tr('<b>Sales</b>', '<b>'+money(st.salesNet)+'</b>')+tr('Part costs', '−'+money(st.partCost))+tr('Expenses', '−'+money(st.expTotal))+tr('Phones resold (profit)', money(st.bbP))+tr('<b>Profit</b>', '<b>'+money(st.profit)+'</b>')+tr('Sales tax collected', money(st.taxC))+'</table>' +
     '<h2>Repairs that make money</h2>' + repairTable(st.paid).replace(/<button[^>]*>|<\/button>|<details[\s\S]*?<\/details>/g, '').replace(/<td style="width:18%" class="hide-s">[\s\S]*?<\/td>/g, '') +
+    '<h2>Screens</h2>' + screensBlock(st).replace(/<details[\s\S]*?<\/details>/g, '') + '<h2>Screens by supplier</h2>' + supplierBlock(st) +
     '<h2>Technicians</h2>' + techBlock(st, R.a, R.b) +
     '<h2>Expenses</h2><table>' + st.exps.map(function(x){ return tr(esc(dateOnly(x.at)) + ' · ' + esc(x.cat) + (x.note ? ' · ' + esc(x.note) : ''), money(x.amt)); }).join('') + tr('<b>Total</b>', '<b>'+money(st.expTotal)+'</b>') + '</table>' +
     '</body></html>';
@@ -2381,7 +2448,7 @@ function payBox(t){
     '<div id="py-cash" class="f" style="margin-top:12px"><label for="py-in">Cash received (optional)</label><input class="in" id="py-in" inputmode="decimal" placeholder="$"><p class="hint" id="py-chg"></p></div>' +
     '<div id="py-card" class="match" style="margin-top:12px"></div>' +
     '<div id="py-split" style="margin-top:12px"><div class="g2"><div class="f"><label for="py-m1">First payment</label><select class="in" id="py-m1">'+PAYX.map(function(p){ return '<option>'+p+'</option>'; }).join('')+'</select></div><div class="f"><label for="py-a1">Amount</label><input class="in" id="py-a1" inputmode="decimal"></div></div>' +
-      '<div class="g2" style="margin-top:10px"><div class="f"><label for="py-m2">Second payment</label><select class="in" id="py-m2">'+PAYX.map(function(p, i){ return '<option'+(i===1?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></div><div class="f"><label for="py-a2">Amount</label><input class="in" id="py-a2" inputmode="decimal" readonly></div></div><p class="hint" id="py-splith"></p></div>',
+      '<div class="g2" style="margin-top:10px"><div class="f"><label for="py-m2">Second payment</label><select class="in" id="py-m2">'+PAYX.map(function(p, i){ return '<option'+(i===1?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></div><div class="f"><label for="py-a2">Amount</label><input class="in" id="py-a2" inputmode="decimal" readonly></div></div><label class="check" id="py-ctxw" style="margin-top:12px"><input type="checkbox" id="py-ctx"'+(S.cashNoTax === false ? '' : ' checked')+'><span>No tax on the cash part</span></label><p class="hint" id="py-ctxh"></p><p class="hint" id="py-splith"></p></div>',
     '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="py-ok">Mark paid</button>', true);
   function draft(){
     var live = byId(t.id) || t, items = (live.items||[]).slice();
@@ -2398,9 +2465,16 @@ function payBox(t){
     if (cardish) $('#py-card', m).innerHTML = 'Charge on Square: <b style="font-size:18px">' + money(withCard(bal, d)) + '</b><br><span class="muted" style="font-size:13px">Includes the ' + sr + '% credit card fee (' + money(cardFee(bal, taxRateOf(d)).fee) + ') plus ' + money(cardFee(bal, taxRateOf(d)).tax) + ' tax on the fee, the same as Square. If Square shows it as a <b>debit</b> card, choose Debit card above instead.</span>';
     var cin = num($('#py-in', m).value);
     $('#py-chg', m).textContent = cin ? (cin >= bal ? 'Change: ' + money(r2(cin - bal)) : 'That’s ' + money(r2(bal - cin)) + ' short') : '';
-    var a1 = num($('#py-a1', m).value); $('#py-a2', m).value = a1 ? r2(Math.max(0, bal - a1)) : '';
-    var m2 = $('#py-m2', m).value; $('#py-splith', m).textContent = a1 && CARDISH.indexOf(m2) > -1 && sr ? 'Charge ' + money(withCard(r2(bal - a1), d)) + ' on Square for the card part (includes ' + sr + '%).' : '';
-    $('#py-ok', m).textContent = 'Mark ' + money(cardish ? withCard(bal, d) : bal) + ' paid';
+    var a1 = num($('#py-a1', m).value), m1 = $('#py-m1', m).value, m2 = $('#py-m2', m).value, sp = meth === 'Split payment';
+    var hasCash = (m1 === 'Cash') !== (m2 === 'Cash') && taxRateOf(d) > 0;
+    $('#py-ctxw', m).style.display = hasCash ? '' : 'none';
+    var cb = hasCash && $('#py-ctx', m).checked ? cashBreakFor(d, a1, m1, m2) : {brk:0, cash:0};
+    var nb = cb.brk ? balance(Object.assign({}, d, {cashBreak:r2(num(d.cashBreak) + cb.brk)})) : bal;
+    $('#py-a2', m).value = a1 ? r2(Math.max(0, nb - a1)) : '';
+    $('#py-ctxh', m).textContent = cb.brk && a1 < nb ? 'Tax only on the ' + (m1 === 'Cash' ? m2 : m1).toLowerCase() + ' part. They pay ' + money(nb) + ' instead of ' + money(bal) + '.' : '';
+    $('#py-splith', m).textContent = a1 && CARDISH.indexOf(m2) > -1 && sr ? 'Charge ' + money(withCard(r2(nb - a1), d)) + ' on Square for the card part (includes ' + sr + '%).' : '';
+    var showAmt = sp ? (a1 && a1 < nb ? r2(nb + (CARDISH.indexOf(m1) > -1 && sr ? cardFee(a1, taxRateOf(d)).all : 0) + (CARDISH.indexOf(m2) > -1 && sr ? cardFee(r2(nb - a1), taxRateOf(d)).all : 0)) : nb) : (cardish ? withCard(bal, d) : bal);
+    $('#py-ok', m).textContent = 'Mark ' + money(showAmt) + ' paid';
   }
   m.addEventListener('click', function(e){ var c = e.target.closest('[data-acc]'); if (!c) return; var k = c.getAttribute('data-acc'); adds[k] = !adds[k]; c.setAttribute('aria-pressed', String(!!adds[k])); upd(); });
   upd(); m.addEventListener('input', upd); m.addEventListener('change', upd);
@@ -2412,7 +2486,11 @@ function payBox(t){
     var log = 'took payment of ' + money(bal);
     if (meth === 'Store credit' && bal > credit) { err.textContent = 'Store credit covers ' + money(credit) + '. Use Split payment for the rest.'; return; }
     if (meth === 'Split payment') {
-      var a1 = num($('#py-a1', m).value), a2 = r2(bal - a1), m1 = $('#py-m1', m).value, m2 = $('#py-m2', m).value;
+      var a1 = num($('#py-a1', m).value), m1 = $('#py-m1', m).value, m2 = $('#py-m2', m).value;
+      var hasC = (m1 === 'Cash') !== (m2 === 'Cash') && taxRateOf(d) > 0, cb = hasC && $('#py-ctx', m).checked ? cashBreakFor(d, a1, m1, m2) : {brk:0, cash:0};
+      S.cashNoTax = hasC ? $('#py-ctx', m).checked : S.cashNoTax;
+      if (cb.brk) { f.cashBreak = r2(num(d.cashBreak) + cb.brk); f.cashBreakOn = cb.cash; d = Object.assign({}, d, {cashBreak:f.cashBreak}); bal = balance(d); log = 'took payment of ' + money(bal) + ', no tax on the cash part'; }
+      var a2 = r2(bal - a1);
       if (!a1 || a1 >= bal) { err.textContent = 'Enter the first amount (less than ' + money(bal) + ').'; return; }
       if ((isCredit(m1) ? a1 : 0) + (isCredit(m2) ? a2 : 0) > credit) { err.textContent = 'Only ' + money(credit) + ' of store credit is available.'; return; }
       f.payMethod = 'Split'; f.split = [{m:m1, a:a1}, {m:m2, a:a2}];
@@ -2435,7 +2513,7 @@ function receiptText(t){
   var c = t.customer || {};
   if (isEs(t)) {
     var ln = ['Recibo de iFixPhones · Ticket #' + t.num, ((t.device||{}).model||'') + ': ' + repairsText(t)];
-    if (discountAmt(t)) ln.push('Descuento: -' + money(discountAmt(t)));
+    if (discountAmt(t)) ln.push((num(t.cashBreak) && !num(t.discount) ? 'Descuento por pago en efectivo' : 'Descuento') + ': -' + money(discountAmt(t)));
     if (taxAmt(t)) ln.push('Impuesto: ' + money(taxAmt(t)));
     if (cardFees(t)) ln.push('Cargo por tarjeta: ' + money(cardFees(t)));
     ln.push('Total pagado: ' + money(collected(t)) + (payLabel(t) ? ' (' + payLabel(t) + ')' : ''));
@@ -2445,7 +2523,7 @@ function receiptText(t){
     return ln.join('\n');
   }
   var lines = ['iFixPhones receipt · Ticket #' + t.num, ((t.device||{}).model||'') + ': ' + repairsText(t)];
-  if (discountAmt(t)) lines.push('Discount: -' + money(discountAmt(t)));
+  if (discountAmt(t)) lines.push((num(t.cashBreak) && !num(t.discount) ? 'Cash discount' : 'Discount') + ': -' + money(discountAmt(t)));
   if (taxAmt(t)) lines.push('Sales tax: ' + money(taxAmt(t)));
   if (cardFees(t)) lines.push('Credit card fee: ' + money(cardFees(t)));
   lines.push('Total paid: ' + money(collected(t)) + (payLabel(t) ? ' (' + payLabel(t) + ')' : ''));
@@ -2461,7 +2539,7 @@ function receiptDoc(t){
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt #'+esc(t.num)+'</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;max-width:420px;margin:20px auto;padding:0 16px;font-size:13px;line-height:1.45}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}td{padding:5px 0;border-bottom:1px solid #eee;vertical-align:top}small{color:#666}.c{text-align:center}.m{color:#555}</style></head><body>' +
     '<div class="c"><h1>iFixPhones</h1><div class="m">'+esc(SHOP.addr)+'<br>'+esc(SHOP.shop)+' · '+esc(SHOP.web)+'</div></div>' +
     '<p style="margin-top:14px"><b>Receipt · Ticket #'+esc(t.num)+'</b><br>'+esc(dt(t.paidAt||Date.now()))+'<br>'+esc(c.name||'')+' · '+esc(d.model||'')+'</p>' +
-    '<table>' + rows + tr('Subtotal', money(subtotal(t))) + (discountAmt(t) ? tr('Discount' + (t.discountNote ? ' (' + esc(t.discountNote) + ')' : ''), '−' + money(discountAmt(t))) : '') +
+    '<table>' + rows + tr('Subtotal', money(subtotal(t))) + (discountAmt(t) ? tr((num(t.cashBreak) && !num(t.discount) ? 'Cash discount' : 'Discount') + (discWhy(t) ? ' (' + esc(discWhy(t)) + ')' : ''), '−' + money(discountAmt(t))) : '') +
       tr('Sales tax' + (taxRateOf(t) ? ' (' + taxRateOf(t) + '%)' : t.taxExempt ? ' (exempt)' : ''), money(taxAmt(t))) + tr('Total', money(total(t)), 1) +
       (num(t.surcharge) ? tr('Credit card fee (with tax)', money(t.surcharge)) : '') +
       (num(t.deposit) ? tr('Deposit paid' + (t.depMethod ? ' (' + esc(t.depMethod) + ')' : ''), money(t.deposit)) : '') + (num(t.depSurcharge) ? tr('Credit card fee on deposit', money(t.depSurcharge)) : '') +
@@ -3330,7 +3408,7 @@ function renderSheet(){
       '<div class="card"><h3>Repairs and payment</h3><table class="items">'+(items||'<tr><td class="muted">No repairs listed</td></tr>')+'</table>' +
         (!t.paid && !ro && !num(t.discount) && loyaltyPct() && visitNo(t) >= loyaltyVisit() ? '<div class="match" style="margin:8px 0">⭐ <b>Repeat customer</b>, visit #' + visitNo(t) + '. <button class="link" data-act="loyal">Give ' + loyaltyPct() + '% off</button></div>' : '') +
         (discountAmt(t) || taxAmt(t) ? '<div class="tot"><span>Subtotal</span><span>'+money(subtotal(t))+'</span></div>' : '') +
-        (discountAmt(t) ? '<div class="tot"><span>Discount'+(t.discountNote?' · '+esc(t.discountNote):'')+'</span><span>−'+money(discountAmt(t))+'</span></div>' : '') +
+        (discountAmt(t) ? '<div class="tot"><span>Discount'+(discWhy(t)?' · '+esc(discWhy(t)):'')+'</span><span>−'+money(discountAmt(t))+'</span></div>' : '') +
         (taxAmt(t) ? '<div class="tot"><span>Sales tax ('+taxRateOf(t)+'%)</span><span>'+money(taxAmt(t))+'</span></div>' : (t.taxExempt ? '<div class="tot"><span>Sales tax</span><span class="t2">Exempt</span></div>' : '')) +
         '<div class="tot b"><span>Total</span><span>'+money(tot)+'</span></div>' +
         (dep ? '<div class="tot"><span>Deposit'+(t.depMethod?' ('+esc(t.depMethod)+')':'')+(num(t.depSurcharge)?' <span class="t2">+ '+money(t.depSurcharge)+' card fee</span>':'')+'</span><span>−'+money(dep)+'</span></div><div class="tot"><span>Balance</span><span>'+money(bal)+'</span></div>' : '') +
@@ -4095,7 +4173,7 @@ document.addEventListener('click', async function(e){
       if (!t) break;
       if (refundsOf(t).length) { toast('This ticket has refunds. Undo isn’t available; give another refund instead.'); break; }
       var okU = await confirmBox('Undo this payment?', 'The ticket goes back to unpaid. Use this if the payment was entered by mistake.', 'Undo payment');
-      if (okU) patchTicket(t, {paid:false, payMethod:'', paidAt:0, surcharge:0, surTax:0, surMethod:'', split:[], cashIn:0}, [logEntry('undid the payment')]);
+      if (okU) patchTicket(t, {paid:false, payMethod:'', paidAt:0, surcharge:0, surTax:0, surMethod:'', split:[], cashIn:0, cashBreak:0, cashBreakOn:0}, [logEntry('undid the payment')]);
       break;
     }
     case 'note': {
