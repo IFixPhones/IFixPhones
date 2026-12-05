@@ -578,6 +578,7 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 .ibtime{flex:none;display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--graphite);white-space:nowrap}
 .ibhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .ibwho{margin-bottom:8px;font-size:16px}
+.ibctx{margin:-2px 0 10px;padding:8px 12px;border-radius:10px;background:var(--mist);font-size:13.5px;color:var(--graphite)}
 .thread{display:flex;flex-direction:column;max-height:min(50vh,440px);overflow-y:auto;padding:8px 2px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
 .bub{max-width:80%;padding:8px 12px;border-radius:18px;font-size:15px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
 .bub.rx{align-self:flex-start;background:var(--mist);border-bottom-left-radius:6px}
@@ -594,6 +595,10 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 @media (max-width:480px){.msgbtn{padding:8px 11px}}
 @media (max-width:380px){.top .tin{gap:6px}.trbtn,.qsbtn,.msgbtn{padding:8px 9px}.brand{font-size:17px}}
 @media (max-width:340px){.top .tin{gap:4px;padding:0 10px}.trbtn,.qsbtn,.msgbtn{padding:7px 8px}.brand{font-size:15px}}
+.rcpv{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--mist)}
+.rcpv .rcph{font-size:14px;color:var(--graphite);margin-bottom:8px}
+.rcpv.off .rcph{margin-bottom:0}
+.rcpv .rcbub{max-width:100%;display:block;font-size:14.5px}
 .grecaptcha-badge{visibility:hidden!important}.rcnote{font-size:11px;color:#86868b;line-height:1.4}.rcnote a{color:inherit;text-decoration:underline}</style>
 </head>
 <body>
@@ -2077,6 +2082,7 @@ function markStop(m){
   if (t && t.textOk !== false) patchTicket(t, {textOk:false}, [logEntry('turned texts off: the customer replied STOP')]);
   if (t && S.db) { var key = custKey(t.customer); S.custs = S.custs || {}; S.custs[key] = Object.assign({}, S.custs[key]||{}, {noText:true}); S.db.doc('customers/' + key).set({noText:true, updatedAt:Date.now()}, {merge:true}).catch(function(){}); }
 }
+function withStop(b, es){ b = String(b || '').trim(); return b + (/[.!?)]$/.test(b) ? ' ' : '. ') + (es ? 'Responda STOP para no recibir mensajes.' : 'Reply STOP to opt out.'); }
 function smsClean(b){ return String(b||'').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/ /g, ' ').replace(/\s+/g, ' ').trim(); }
 function segs(b){ b = String(b||''); var gsm = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/.test(b); var one = gsm ? 160 : 70, many = gsm ? 153 : 67; return b.length <= one ? 1 : Math.ceil(b.length / many); }
 function msgStatus(m){
@@ -2151,7 +2157,7 @@ function sendText(t, body, kind){
   if (!canTwilio(t)) return Promise.reject(new Error('This customer can’t get texts from the shop number'));
   var to = e164(t.customer.phone), es = isEs(t);
   var first = !(S.msgs || []).some(function(m){ return m.to === to; });
-  if ((first || kind === 'Checked in') && !/STOP/.test(body)) body += es ? ' Responda STOP para no recibir mensajes.' : ' Reply STOP to opt out.';
+  if ((first || kind === 'Checked in') && !/STOP/.test(body)) body = withStop(body, es);
   return queueText(to, body, {ticketId: t.id, ticketNum: t.num || 0, kind: kind || ''}).then(function(id){
     var live = byId(t.id); if (live) patchTicket(live, {}, [logEntry('texted ' + (kind ? '“' + kind + '”' : 'the customer') + ' from the shop number')]);
     return id;
@@ -2226,16 +2232,28 @@ function reviewOk(t, now){
   if (((S.custs||{})[ck] || {}).flag === 'caution') return false;
   return !S.tickets.some(function(x){ return x.id !== t.id && custKey(x.customer) === ck && (x.reviewAskedAt || 0) > now - 180*86400e3; });
 }
+function receiptBody(t){
+  var es = isEs(t), url = (S.pub||{}).reviewUrl || '', now = Date.now();
+  var ask = !!url && autoOn('review') && reviewOk(t, now), ctx = tplCtx(t, es);
+  if (!t.pickedUpAt) ctx.warranty = warrTxt(Object.assign({}, t, {pickedUpAt: now}), es);
+  ctx.reviewask = ask ? (es ? 'Si le atendimos bien, una reseña rápida en Google nos ayuda mucho: ' : 'If we did a good job, a quick Google review helps a small shop a lot: ') + url : '';
+  var body = customTpl('receipt', ctx, es) || fillTpl(DEF_TPL[es ? 'receipt_es' : 'receipt'], ctx);
+  return {body: body, asked: ask && body.indexOf(url) > -1};
+}
+function rcptPreview(t, ro){
+  if (!autoOn('receipt') || t.rcptTextAt || noTextWhy(t) || refundsOf(t).length) return '';
+  var to = e164((t.customer||{}).phone), es = isEs(t), body = receiptBody(t).body;
+  if (!(S.msgs || []).some(function(m){ return m.to === to; }) && !/STOP/.test(body)) body = withStop(body, es);
+  return '<div class="rcpv' + (t.rcptSkip ? ' off' : '') + '"><div class="rcph">' + (t.rcptSkip ? 'No receipt text this time' : '📱 When you tap <b>Picked up</b>' + (t.paid ? '' : ' and they’ve paid') + ', ' + esc(String((t.customer||{}).name || 'they').split(' ')[0]) + ' gets this text:') + '</div>' +
+    (t.rcptSkip ? '' : '<div class="bub tx rcbub">' + esc(smsClean(body)) + '</div>' + (t.paid ? '' : '<p class="hint" style="margin-top:6px">The total and how they paid fill in when you take payment.</p>')) +
+    (ro ? '' : '<label class="check" style="margin-top:8px"><input type="checkbox" data-act="rcptskip"' + (t.rcptSkip ? ' checked' : '') + '>Don’t send it this time</label>') + '</div>';
+}
 function receiptAuto(t){
-  if (!t || t.rcptTextAt || !t.paid || t.status !== 'done' || !autoOn('receipt') || refundsOf(t).length) return;
+  if (!t || t.rcptTextAt || t.rcptSkip || !t.paid || t.status !== 'done' || !autoOn('receipt') || refundsOf(t).length) return;
   if ((t.pickedUpAt || 0) < Date.now() - 12*3600e3 || quietNow()) return;
   var name = String((t.customer||{}).name||'').split(' ')[0] || 'the customer', why = noTextWhy(t);
   if (why) { if (S.settings.twilioOn === true) toast('No receipt text for ' + name + ': ' + why + '.'); return; }
-  var es = isEs(t), url = (S.pub||{}).reviewUrl || '', now = Date.now();
-  var ask = !!url && autoOn('review') && reviewOk(t, now), ctx = tplCtx(t, es);
-  ctx.reviewask = ask ? (es ? 'Si le atendimos bien, una reseña rápida en Google nos ayuda mucho: ' : 'If we did a good job, a quick Google review helps a small shop a lot: ') + url : '';
-  var body = customTpl('receipt', ctx, es) || fillTpl(DEF_TPL[es ? 'receipt_es' : 'receipt'], ctx);
-  var asked = ask && body.indexOf(url) > -1, f = {rcptTextAt:now};
+  var now = Date.now(), rb = receiptBody(t), body = rb.body, asked = rb.asked, f = {rcptTextAt:now};
   if (asked) { f.reviewAskedAt = now; f.reviewAuto = 'receipt'; }
   patchTicket(t, f, []);
   sendText(t, body, 'Receipt at pickup').then(function(){ toast('Texted ' + name + ' the receipt' + (asked ? ' and review link' : '')); }, function(){
@@ -2266,7 +2284,7 @@ function apptMsg(r){
 function sendTextTo(to, body, extra){
   var es = extra && extra.lang === 'es';
   var first = !(S.msgs || []).some(function(m){ return m.to === to; });
-  if (first && !/STOP/.test(body)) body += es ? ' Responda STOP para no recibir mensajes.' : ' Reply STOP to opt out.';
+  if (first && !/STOP/.test(body)) body = withStop(body, es);
   return queueText(to, body, extra);
 }
 function autoText(t, kind){
@@ -2436,7 +2454,8 @@ function ibRead(ph){
   (S.inbox || []).forEach(function(x){ if (phone10(x.from) === d && !x.readAt) { x.readAt = now; S.db.doc('inbox/' + x.id).set({readAt: now, readBy: who()}, {merge:true}).catch(function(){}); } });
 }
 function ibRefresh(){ if (ibView && document.body.contains(ibView.m)) ibView.paint(true); else ibView = null; }
-function inboxBox(ph){
+function inboxBox(ph, opts){
+  opts = opts || {};
   if (!S.me) { whoBox(); return; }
   var old = document.getElementById('ib-t'); if (old) { var om = old.closest('.modal'); if (om) om.remove(); }
   var cur = ph ? e164(ph) : '';
@@ -2455,10 +2474,11 @@ function inboxBox(ph){
     var w = whoTexted(cur), stopd = custNoText({phone: fmtPhone(cur)});
     if (!live || !$('#ib-thread', m)) {
       body.innerHTML = '<div class="ibhead"><button type="button" class="link" data-ibback>‹ All texts</button><span class="grow"></span>' + (w.t ? '<button type="button" class="link" data-ibtk="' + esc(w.t.id) + '">Open ticket #' + esc(w.t.num) + '</button>' : '') + '</div>' +
-        '<div class="ibwho"><b>' + esc(w.name) + '</b> <span class="t2">' + esc(fmtPhone(cur)) + '</span></div>' +
+        '<div class="ibwho"><b>' + esc(w.name) + '</b>' + (w.name !== fmtPhone(cur) ? ' <span class="t2">' + esc(fmtPhone(cur)) + '</span>' : '') + '</div>' +
+        (opts.ctx ? '<div class="ibctx">' + esc(opts.ctx) + '</div>' : '') +
         '<div class="thread" id="ib-thread"></div>' +
         (stopd ? '<div class="notice warn" style="margin-top:10px">They replied STOP, so the shop number can’t text them until they text START.</div>'
-          : '<div class="ibreply"><label class="sr" for="ib-in">Reply</label><textarea class="in" id="ib-in" rows="2" maxlength="600" placeholder="Write a reply…"></textarea><button type="button" class="btn" id="ib-send">Send</button></div><p class="hint" id="ib-cnt" style="margin-top:4px"></p>');
+          : '<div class="ibreply"><label class="sr" for="ib-in">Reply</label><textarea class="in" id="ib-in" rows="3" maxlength="600" placeholder="Write a reply…"></textarea><button type="button" class="btn" id="ib-send">Send</button></div><p class="hint" id="ib-cnt" style="margin-top:4px"></p>');
     }
     var tEl = $('#ib-thread', m), atBottom = !live || tEl.scrollHeight - tEl.scrollTop - tEl.clientHeight < 40;
     tEl.innerHTML = ibThreadHtml(cur);
@@ -2482,7 +2502,12 @@ function inboxBox(ph){
     if (custNoText({phone: fmtPhone(cur)})) { err.textContent = 'They replied STOP. They have to text START first.'; return; }
     err.textContent = ''; b.disabled = true; b.textContent = 'Sending…';
     var w = whoTexted(cur);
-    queueText(cur, v, {kind: 'Reply', ticketId: w.t ? w.t.id : '', ticketNum: w.t ? w.t.num : 0}).then(function(){
+    var extra = {kind: opts.kind || 'Reply', ticketId: w.t && !opts.reqId ? w.t.id : '', ticketNum: w.t && !opts.reqId ? w.t.num : 0}; if (opts.reqId) extra.reqId = opts.reqId;
+    var firstTx = !(S.msgs || []).some(function(x){ return x.to === cur; });
+    if (firstTx && !/STOP/.test(v)) v = withStop(v, /^hola\b/i.test(v));
+    queueText(cur, v, extra).then(function(){
+      if (opts.onSent) { var cb = opts.onSent; opts.onSent = null; cb(); }
+      opts.kind = ''; opts.reqId = '';
       ta.value = ''; $('#ib-cnt', m).textContent = ''; b.disabled = false; b.textContent = 'Send';
       if (w.t) patchTicket(byId(w.t.id) || w.t, {}, [logEntry('texted the customer: “' + v.slice(0, 60) + (v.length > 60 ? '…' : '') + '”')]);
       paint(true); var te = $('#ib-thread', m); if (te) te.scrollTop = te.scrollHeight; ta.focus();
@@ -2491,6 +2516,7 @@ function inboxBox(ph){
   var mo = new MutationObserver(function(){ if (!document.body.contains(m)) { mo.disconnect(); if (ibView && ibView.m === m) ibView = null; render(); } });
   mo.observe(document.body, {childList:true});
   paint();
+  if (opts.draft && cur) { var dta = $('#ib-in', m); if (dta) { dta.value = opts.draft; dta.dispatchEvent(new Event('input', {bubbles:true})); setTimeout(function(){ dta.focus(); try { dta.setSelectionRange(dta.value.length, dta.value.length); } catch(e) {} }, 80); } }
   if (Date.now() - ibLast > 30000) inboxPoll(true);
 }
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ibopen]'); if (!b) return; e.preventDefault(); inboxBox(b.getAttribute('data-ibopen')); });
@@ -3902,15 +3928,57 @@ function commitBatch(fn, okMsg){
 function isBooking(r){ return r.kind !== 'quote' && r.day && r.time; }
 function holdsSlot(r){ return isBooking(r) && r.status !== 'cancel'; }
 
+function guessRepair(r){
+  var x = (r.repair || '') + ' ' + (r.notes || '');
+  return /back ?glass|back cover/i.test(x) ? 'Back glass' : /screen|display|lcd|oled|crack|lines|touch|black|shatter/i.test(x) ? 'Screen' : /batter|drain|dies|shut ?s? ?off|swollen/i.test(x) ? 'Battery'
+    : /charg|port|plug|cable/i.test(x) ? 'Charging port' : /camera|lens/i.test(x) ? 'Rear camera' : /speaker|mic\b|sound|hear/i.test(x) ? 'Loudspeaker' : '';
+}
+function quoteDraft(r){
+  var es = r.lang === 'es', dev = r.device || (es ? 'equipo' : 'phone'), rep = guessRepair(r), price = '';
+  if (rep === 'Screen') {
+    var tiers = [['incell','Incell','Incell'],['oled','OLED','OLED'],['original','original quality','calidad original']].map(function(x){ var p = screenPrice(r.device, x[0]); return p ? money(p) + ' (' + (es ? x[2] : x[1]) + ')' : ''; }).filter(Boolean);
+    var list = tiers.length > 1 ? tiers.slice(0, -1).join(', ') + (es ? ' o ' : ' or ') + tiers[tiers.length - 1] : tiers[0];
+    if (list) price = (es ? 'Una pantalla nueva cuesta ' : 'A new screen is ') + list + (es ? ', más impuesto.' : ', plus tax.');
+  } else if (rep) {
+    var lp = lastPrice(r.device, rep, '');
+    if (lp) price = (es ? 'La reparación cuesta ' : 'A ' + rep.toLowerCase() + ' repair is ') + money(lp) + (es ? ', más impuesto.' : ', plus tax.');
+  }
+  var head = es ? 'Hola, le escribe iFixPhones sobre la cotización para su ' + dev + '. ' : 'Hi, this is iFixPhones about your ' + dev + ' quote. ';
+  if (!price) return head + (es ? 'El precio es $' : 'The price is $');
+  return head + price + (es ? ' La mayoría de las reparaciones se hacen el mismo día. ¿Quiere apartar una hora? Responda aquí o reserve en ifixphones.net/#book' : ' Most repairs are done the same day. Want to book a time? Reply here or book at ifixphones.net/#book');
+}
+function reqDraft(r){
+  var first = String(r.name||'').split(' ')[0], place = r.where === 'mobile' ? '' : ' at 9055 Marbach Rd, Suite 105';
+  if (r.kind === 'quote') return quoteDraft(r);
+  if (r.kind === 'sell') return 'Hi ' + (first||'there') + ', this is iFixPhones about the ' + (r.device||'phone') + ' you want to sell. We can offer $';
+  if (r.kind === 'business') return 'Hi ' + (first||'there') + ', this is iFixPhones following up on your repair request' + (r.org ? ' for ' + r.org : '') + '. ';
+  if (r.kind !== 'booking' && r.kind) return 'Hi ' + (first||'there') + ', this is iFixPhones about your ' + (r.device||'phone') + '. ';
+  return 'Hi ' + (first||'there') + ', this is iFixPhones. Your ' + (r.repair||'repair') + ' appointment for your ' + (r.device||'phone') + ' is confirmed for ' + (r.whenText||'') + place + '.' + (r.where==='mobile' ? ' We’ll text you when we’re on the way.' : '') + ' Reply here if anything changes.';
+}
+function reqRemDraft(r){
+  var first = String(r.name||'').split(' ')[0], place = r.where === 'mobile' ? '' : ' at 9055 Marbach Rd, Suite 105';
+  return 'Hi ' + (first||'there') + ', reminder from iFixPhones: your ' + (r.repair||'repair') + ' appointment is ' + (sameDay(r.apptAt, Date.now()) ? 'today' : 'tomorrow') + ' at ' + (r.time||'') + place + '. Reply here if you need to change it.';
+}
+function reqCtx(r){
+  var k = r.kind === 'quote' ? 'Quote request' : r.kind === 'sell' ? 'Wants to sell' : r.kind === 'business' ? 'School / business' : r.kind === 'checkin' ? 'Check-in' : 'Booking' + (r.whenText ? ' · ' + r.whenText : '');
+  return k + (r.device ? ' · ' + r.device : '') + (r.repair ? ' · ' + r.repair : '') + (r.notes ? ' · “' + String(r.notes).slice(0, 140) + '”' : '');
+}
+function reqText(r, remind){
+  inboxBox(r.phone, {draft: remind ? reqRemDraft(r) : reqDraft(r), ctx: reqCtx(r), kind: remind ? 'Appointment reminder' : r.kind === 'quote' ? 'Quote' : isBooking(r) ? 'Booking confirmed' : 'Reply', reqId: r.id, onSent: function(){
+    var live = reqById(r.id) || r, now = Date.now();
+    if (remind) patchReq(live.id, {remindedAt: now});
+    else if (live.kind === 'quote') { patchReq(live.id, {quotedAt: now}); if (live.status === 'new' || live.status === 'confirmed') setReqStatus(live, 'done'); }
+    else if (isBooking(live) && live.status === 'new') setReqStatus(live, 'confirmed');
+    else patchReq(live.id, {textedAt: now});
+  }});
+}
 function reqBox(r){
   var isQ = r.kind !== 'booking';
   var tag = r.kind === 'quote' ? '<span class="tagk q">Quote</span>' : r.kind === 'sell' ? '<span class="tagk ok">Wants to sell</span>' : r.kind === 'business' ? '<span class="tagk" style="background:#1d1d1f;color:#fff">School / business</span>' : r.kind === 'checkin' ? '<span class="tagk" style="background:#e6f0fc;color:#0058b0">'+(isKiosk(r)?'Tablet check-in':'Online check-in')+'</span>'+(r.sig?'<span class="tagk ok">Signed</span>':'') : (r.where === 'mobile' ? '<span class="tagk mob">Mobile</span>' : '<span class="tagk shop">At the shop</span>');
   var st = r.status === 'new' ? '<span class="tagk" style="background:#e30000;color:#fff">New</span>' : r.status === 'confirmed' ? '<span class="tagk ok">Confirmed</span>' : r.status === 'done' ? '<span class="tagk gr">'+(r.ticketNum ? 'Ticket #'+esc(r.ticketNum) : 'Handled')+'</span>' : r.status === 'cancel' ? '<span class="tagk gr">Cancelled</span>' : '';
+  var msg = reqDraft(r), rem = reqRemDraft(r);
   var first = String(r.name||'').split(' ')[0];
   var place = r.where === 'mobile' ? '' : ' at 9055 Marbach Rd, Suite 105';
-  var msg = r.kind === 'sell' ? 'Hi ' + (first||'there') + ', this is iFixPhones about the ' + (r.device||'phone') + ' you want to sell. We can offer $' : r.kind === 'business' ? 'Hi ' + (first||'there') + ', this is iFixPhones following up on your repair request' + (r.org ? ' for ' + r.org : '') + '. ' : isQ ? 'Hi, this is iFixPhones about your ' + (r.device||'phone') + ' quote: '
-    : 'Hi ' + (first||'there') + ', this is iFixPhones. Your ' + (r.repair||'repair') + ' appointment for your ' + (r.device||'phone') + ' is confirmed for ' + (r.whenText||'') + place + '.' + (r.where==='mobile' ? ' We’ll text you when we’re on the way.' : '') + ' Reply here if anything changes.';
-  var rem = 'Hi ' + (first||'there') + ', reminder from iFixPhones: your ' + (r.repair||'repair') + ' appointment is ' + (sameDay(r.apptAt, Date.now()) ? 'today' : 'tomorrow') + ' at ' + (r.time||'') + place + '. Reply here if you need to change it.';
   var when = r.kind === 'checkin' ? esc(isKiosk(r) ? 'Checked in on the front desk tablet' : 'Checked in online · ' + (r.whenText||'')) : r.kind === 'sell' ? 'Sell request' : r.kind === 'business' ? esc(r.org || 'School / business request') : isQ ? 'Quote request' : esc(r.whenText || 'No time picked');
   var open = r.status === 'new' || r.status === 'confirmed';
   var late = !isQ && r.apptAt && r.apptAt < Date.now() - 3600e3 && open;
@@ -3927,9 +3995,9 @@ function reqBox(r){
     '<div class="side">'+tag+st+'<span class="t2">'+esc(rel(r.createdAt))+'</span></div>' +
     '<div class="acts">' +
       '<a class="btn sm ghost" href="tel:'+esc(e164(r.phone))+'">Call</a>' +
-      (open ? '<a class="btn sm ghost" href="sms:'+esc(e164(r.phone))+'?&body='+encodeURIComponent(msg)+'" data-rqconfirm="'+esc(r.id)+'">'+(r.kind==='sell'?'Text an offer':r.kind==='business'?'Text them':isQ?'Text quote':'Text to confirm')+'</a>' : '') +
+      (open ? (inboxOn() ? '<button class="btn sm' + (r.kind === 'quote' && r.status === 'new' ? '' : ' ghost') + '" data-act="rqtext" data-id="'+esc(r.id)+'">' : '<a class="btn sm ghost" href="sms:'+esc(e164(r.phone))+'?&body='+encodeURIComponent(msg)+'" data-rqconfirm="'+esc(r.id)+'">')+(r.kind==='sell'?'Text an offer':r.kind==='business'?'Text them':isQ?'Text quote':'Text to confirm')+(inboxOn() ? '</button>' : '</a>') : '') +
       (r.email ? '<a class="btn sm ghost" href="mailto:'+esc(r.email)+'">Email</a>' : '') +
-      (soon && r.status === 'confirmed' ? '<a class="btn sm ghost" href="sms:'+esc(e164(r.phone))+'?&body='+encodeURIComponent(rem)+'" data-rqremind="'+esc(r.id)+'">Text reminder</a>' : '') +
+      (soon && r.status === 'confirmed' ? (inboxOn() ? '<button class="btn sm ghost" data-act="rqtext" data-v="remind" data-id="'+esc(r.id)+'">Text reminder</button>' : '<a class="btn sm ghost" href="sms:'+esc(e164(r.phone))+'?&body='+encodeURIComponent(rem)+'" data-rqremind="'+esc(r.id)+'">Text reminder</a>') : '') +
       (r.status === 'new' && !isQ ? '<button class="btn sm ghost" data-act="rq" data-id="'+esc(r.id)+'" data-v="confirmed">Mark confirmed</button>' : '') +
       (open && !isQ ? '<button class="btn sm ghost" data-act="rqmove" data-id="'+esc(r.id)+'">Reschedule</button>' : '') +
       (open && r.kind === 'sell' ? '<button class="btn sm" data-act="rqbuy" data-id="'+esc(r.id)+'">Buy it</button>' : open && r.kind !== 'business' ? '<button class="btn sm" data-act="rqticket" data-id="'+esc(r.id)+'">Make ticket</button>' : '') +
@@ -4283,7 +4351,7 @@ function renderSheet(){
         (t.nofix ? '<div class="notice warn" style="margin:12px 0 0">Couldn’t fix it. The repairs aren’t charged' + (t.paid || ro ? '' : ' · <button class="link" data-act="undofix">Undo</button>') + '</div>' : '') +
         (t.status==='cancel' ? '' : (ro?'':'<div class="acts">' + (!t.nofix && !t.paid && ['in','part','repair'].indexOf(t.status) > -1 ? '<button class="link" data-act="nofix">Couldn’t fix it?</button>' : '') + '<button class="link red" data-act="status" data-v="cancel">Cancel ticket</button></div>')) +
         (t.status==='ready' && daysSince(readyAt(t)) >= 30 ? '<div class="notice warn" style="margin:12px 0 0">Waiting '+daysSince(readyAt(t))+' days. Your policy allows a storage fee after 30 days and treats devices as abandoned after 90 days with notice.</div>' : '') +
-        (t.status==='ready' && t.readyTextAt ? '<div class="match ok" style="margin-top:12px">✓ Texted them automatically ' + esc(rel(t.readyTextAt)) + '.</div>' : '') + (t.status==='ready' && !t.readyTextAt ? '<div class="match" style="margin-top:12px"><b>Let the customer know.</b> <a href="sms:'+esc(e164(c.phone))+'?&body='+encodeURIComponent(readyMsg)+'">Text '+esc(fmtPhone(c.phone))+'</a> or <button class="link" data-act="copymsg" data-msg="'+esc(readyMsg)+'">copy the message</button>.</div>' : '') +
+        (t.status==='ready' && t.readyTextAt ? '<div class="match ok" style="margin-top:12px">✓ Texted them automatically ' + esc(rel(t.readyTextAt)) + '.</div>' : '') + (t.status==='ready' ? rcptPreview(t, ro) : '') + (t.status==='ready' && !t.readyTextAt ? '<div class="match" style="margin-top:12px"><b>Let the customer know.</b> <a href="sms:'+esc(e164(c.phone))+'?&body='+encodeURIComponent(readyMsg)+'">Text '+esc(fmtPhone(c.phone))+'</a> or <button class="link" data-act="copymsg" data-msg="'+esc(readyMsg)+'">copy the message</button>.</div>' : '') +
       '</div>' +
 
       '<div class="card"><h3>Customer'+(ro?'':'<button class="link" data-act="edit">Edit details</button>')+'</h3>' +
@@ -5215,6 +5283,7 @@ document.addEventListener('click', async function(e){
     case 'rmprice': { var pr2 = ((S.pub||{}).prices||[]).slice(); pr2.splice(+a.getAttribute('data-i'), 1); savePublic({prices: pr2}); break; }
     case 'rq': { var rq = reqById(a.getAttribute('data-id')), rv = a.getAttribute('data-v'); if (!rq) break; if (rv === 'cancel' && !confirm('Cancel this booking?' + (isBooking(rq) ? ' ' + rq.time + ' opens up again on the website.' : ''))) break; setReqStatus(rq, rv); break; }
     case 'rqdel': { var rd = reqById(a.getAttribute('data-id')); if (!rd || !confirm('Delete this booking for good?')) break; deleteReq(rd); break; }
+    case 'rqtext': { var rqt = reqById(a.getAttribute('data-id')); if (rqt) reqText(rqt, a.getAttribute('data-v') === 'remind'); break; }
     case 'rqmove': { var rm = reqById(a.getAttribute('data-id')); if (rm) moveBox(rm); break; }
     case 'rqshow': { var rs = reqById(a.getAttribute('data-id')); if (rs) showReq(rs); break; }
     case 'bkmode': S.bkMode = a.getAttribute('data-v'); render(); break;
@@ -5292,6 +5361,7 @@ document.addEventListener('change', function(e){
   if (ck2) { var cf = Object.assign({}, S.settings.autoCfg||{}); var nv = Math.round(num(el.value)); cf[ck2] = nv > 0 ? nv : AUTO_CFG[ck2]; saveSettings({autoCfg: cf}); toast('Saved'); return; }
   var t = S.openId ? byId(S.openId) : null;
   if (!t) return;
+  if (el.getAttribute('data-act') === 'rcptskip') { patchTicket(t, {rcptSkip: el.checked}, [logEntry(el.checked ? 'turned off the receipt text for this pickup' : 'turned the receipt text back on')]); return; }
   if (el.getAttribute('data-act') === 'assign') {
     var v = el.value;
     patchTicket(t, {assigned:v}, [logEntry(v ? 'assigned the ticket to ' + v : 'unassigned the ticket')]);
