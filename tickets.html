@@ -518,6 +518,82 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 @media (max-width:820px){.me .nm{display:none}}
 @media (max-width:480px){.brand span{display:none}.top .tin{gap:8px}.trbtn,.qsbtn{padding:8px 11px}}
 @media (max-width:820px){.rtable .hide-s{display:none}}
+.txtq.bad .seg{outline:2px solid var(--red);outline-offset:2px;border-radius:12px}
+.txtq .lbl{font-size:14px;font-weight:600;margin-bottom:8px}.txtq .lbl .t2{font-weight:400}
+.txtst{font-size:13.5px;color:var(--graphite);margin:10px 0 0}.txtst.ok{color:var(--green)}
+.match.ok{background:#e5f5ea;color:#14692c}
+.arow{padding:14px 0;border-top:1px solid var(--line2)}.arow:first-of-type{border-top:0;padding-top:4px}
+.adet{margin:8px 0 0 28px}.adet summary{font-size:14px;cursor:pointer;list-style:none}.adet summary::-webkit-details-marker{display:none}.adet[open] summary{margin-bottom:10px}
+.rushtag,.bintag,.lntag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.rushtag{background:#fbeceb;color:#9b2c27}.bintag{background:#ececf0;color:#3a3a3c}.lntag{background:#e6f0fc;color:#0058b0}
+.rushbtn{margin-left:auto;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--graphite);border-radius:999px;padding:4px 12px;cursor:pointer}
+.rushbtn[aria-pressed="true"]{background:#9b2c27;border-color:#9b2c27;color:#fff}
+.binin{max-width:120px;padding:6px 10px;min-height:34px}
+.x.sm{width:22px;height:22px;font-size:11px;margin-left:2px}
+.bhrow{gap:8px;margin-top:12px;font-size:14px;align-items:center}.bhrow label{color:var(--graphite)}.bhrow .in{width:72px;padding:6px 10px;min-height:34px}
+.hidden{display:none !important}
+.pinwrap{text-align:center}
+.pindots{display:flex;justify-content:center;gap:16px;margin:20px 0 24px}
+.pindots i{display:block;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink);transition:background .12s}
+.pindots i.on{background:var(--ink)}
+.pindots.shake{animation:pinshake .38s}
+@keyframes pinshake{0%,100%{transform:none}20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.pinpad{display:grid;grid-template-columns:repeat(3,68px);gap:12px 22px;justify-content:center}
+.pinpad button{width:68px;height:68px;border-radius:50%;border:0;background:var(--mist);color:var(--ink);font-family:inherit;font-size:26px;font-weight:400;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pinpad button:hover{background:var(--mist2)}
+.pinpad button:active{background:var(--line)}
+.pinpad button:disabled{opacity:.35;cursor:default}
+.pinpad .pdel{background:none;font-size:15px;color:var(--graphite)}
+.pinpad .pdel:hover{background:none;color:var(--ink)}
+.pinmsg{min-height:20px;margin:14px 0 0;color:var(--red);font-size:14px}
+.pintrust{justify-content:center;text-align:left;margin-top:8px;font-size:14px}
+.lockv .lockic{font-size:34px;margin-bottom:8px}
+.ownbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:9px 14px;border-radius:12px;background:var(--mist);font-size:14px;color:var(--graphite)}
+.stat b.hidamt{letter-spacing:.14em;color:var(--graphite)}
+@media (prefers-reduced-motion:reduce){.pindots.shake{animation:none}}
+.gccard{border-radius:16px;padding:16px 18px;background:linear-gradient(135deg,#1d1d1f,#48484a);color:#fff}
+.gccard.void{background:var(--mist);color:var(--graphite)}
+.gctop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.gctop span{opacity:.8}
+.gctop b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.08em}
+.gcbal{font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:18px;line-height:1.1}
+.gcbal span{display:block;font-size:13px;font-weight:400;letter-spacing:0;opacity:.75;margin-top:2px}
+.gccode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;letter-spacing:.06em}
+.gcamts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.gcamts .in{max-width:120px}
+.gcbad{color:var(--red)}
+.gcstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gcstats div{background:var(--mist);border-radius:12px;padding:10px 12px}
+.gcstats b{display:block;font-size:20px;letter-spacing:-.02em}
+.gcstats span{font-size:12.5px;color:var(--graphite)}
+.qsitem.gift{border-style:dashed}.qsitem.gift span{font-size:12.5px;font-weight:500;color:var(--graphite)}
+.ibrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line2);background:none;padding:12px 6px;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
+.ibrow:hover{background:var(--mist)}
+.ibrow .av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--mist2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.ibmid{min-width:0;flex:1}
+.ibmid b{display:block;font-size:15px;font-weight:500}
+.ibrow.unread .ibmid b{font-weight:700}
+.ibmid .pv{display:block;font-size:14px;color:var(--graphite);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibrow.unread .pv{color:var(--ink)}
+.ibtime{flex:none;display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--graphite);white-space:nowrap}
+.ibhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.ibwho{margin-bottom:8px;font-size:16px}
+.thread{display:flex;flex-direction:column;max-height:min(50vh,440px);overflow-y:auto;padding:8px 2px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.bub{max-width:80%;padding:8px 12px;border-radius:18px;font-size:15px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub.rx{align-self:flex-start;background:var(--mist);border-bottom-left-radius:6px}
+.bub.tx{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:6px}
+.bubt{font-size:11.5px;color:var(--graphite);margin:3px 8px 10px}
+.bubt.tx{align-self:flex-end;text-align:right}
+.ibreply{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+.ibreply textarea{flex:1;min-height:46px;max-height:160px;resize:vertical}
+.steps{margin:8px 0 0 20px;font-size:14px;line-height:1.5}
+.steps li{margin-bottom:4px}
+.msgbtn{position:relative;padding:9px 14px}
+.msgbtn .tbadge{position:absolute;top:-6px;right:-6px;margin:0;box-shadow:0 0 0 2px #fff}
+@media (max-width:1280px){.msgbtn .newtxt{display:none}.msgbtn{padding:9px 12px}}
+@media (max-width:480px){.msgbtn{padding:8px 11px}}
+@media (max-width:380px){.top .tin{gap:6px}.trbtn,.qsbtn,.msgbtn{padding:8px 9px}.brand{font-size:17px}}
+@media (max-width:340px){.top .tin{gap:4px;padding:0 10px}.trbtn,.qsbtn,.msgbtn{padding:7px 8px}.brand{font-size:15px}}
 .grecaptcha-badge{visibility:hidden!important}.rcnote{font-size:11px;color:#86868b;line-height:1.4}.rcnote a{color:inherit;text-decoration:underline}</style>
 </head>
 <body>
@@ -561,6 +637,17 @@ function guessBrand(model){
 var PARTS = ['','Incell','OLED','Refurbished original','Genuine Apple','Aftermarket'];
 var WARR = ['None','30 days','90 days','6 months','1 year'];
 var CHECKS = [['power','Powers on'],['display','Display'],['touch','Touch'],['bio','Face ID / Touch ID'],['fcam','Front camera'],['rcam','Rear camera'],['ear','Earpiece'],['spk','Loudspeaker'],['mic','Microphone'],['charge','Charging'],['btn','Buttons'],['net','Wi-Fi / cellular']];
+function devKind(d){ var b = (d && d.brand) || guessBrand(d && d.model) || ''; return b === 'Apple iPhone' ? 'iphone' : b === 'Apple iPad' ? 'ipad' : /^(Samsung|Google Pixel|Motorola|OnePlus)$/.test(b) ? 'android' : 'other'; }
+function checksFor(d){
+  var k = devKind(d), md = String((d && d.model) || '');
+  return CHECKS.filter(function(c){ return !(k === 'ipad' && c[0] === 'ear'); }).map(function(c){
+    if (c[0] === 'bio') return ['bio', k === 'android' ? 'Fingerprint / face unlock' : k === 'ipad' ? 'Touch ID / Face ID' : k === 'other' ? 'Fingerprint / Face ID' : 'Face ID / Touch ID'];
+    return c;
+  }).concat(k === 'iphone' ? [['tt','True Tone']] : k === 'ipad' ? [['pencil','Apple Pencil']] : k === 'android' && /ultra|note/i.test(md) ? [['spen','S Pen']] : []);
+}
+function unkRisk(items, d){ return devKind(d) === 'iphone' && (items||[]).some(function(i){ return (i.repair === 'Screen' || i.repair === 'Battery') && i.part !== 'Genuine Apple' && !i.nofix && i.apvSt !== 'declined'; }); }
+var UNK_TXT = 'iPhones can show an “Unknown Part” message in Settings after a non-Apple screen or battery. Features like True Tone or the Battery Health % may not work.';
+function postDone(t){ var pc = t.post || {}; return checksFor(t.device).every(function(ch){ return pc[ch[0]]; }); }
 var PAY = ['Cash','Credit card','Debit card','Apple / Google Pay','Zelle','Cash App','Venmo','Other'];
 var CARDISH = ['Credit card','Apple / Google Pay','Card'];
 var HEARD = ['Google','Google Maps','Apple Maps','TikTok','Instagram','Facebook','Friend or family','Drove by','Been here before','Other'];
@@ -609,8 +696,8 @@ function rel(t){
 }
 function sameDay(a, b){ var x = new Date(a), y = new Date(b); return x.getFullYear()===y.getFullYear() && x.getMonth()===y.getMonth() && x.getDate()===y.getDate(); }
 function pill(k){ var s = SMAP[k] || SMAP['in']; return '<span class="pill" style="color:'+s.c+';background:'+s.bg+'"><i></i>'+esc(s.label)+'</span>'; }
-function diagWaived(t){ return (t.items||[]).some(function(i){ return !i.diag && i.repair !== 'Accessory' && i.apvSt !== 'pending' && i.apvSt !== 'declined' && num(i.price) > 0; }); }
-function itemCounts(t, i){ return !(i.apvSt === 'pending' || i.apvSt === 'declined') && !(i.diag && diagWaived(t)); }
+function diagWaived(t){ return (t.items||[]).some(function(i){ return !i.diag && !i.nofix && i.repair !== 'Accessory' && i.apvSt !== 'pending' && i.apvSt !== 'declined' && num(i.price) > 0; }); }
+function itemCounts(t, i){ return !i.nofix && !(i.apvSt === 'pending' || i.apvSt === 'declined') && !(i.diag && diagWaived(t)); }
 function subtotal(t){ return r2((t.items||[]).reduce(function(a,i){ return a + (itemCounts(t, i) ? num(i.price) : 0); }, 0)); }
 function discountAmt(t){ return Math.min(subtotal(t), r2(num(t.discount) + num(t.cashBreak))); }
 function discWhy(t){ var a = []; if (t.discountNote && num(t.discount)) a.push(t.discountNote); if (num(t.cashBreak)) a.push('no tax on ' + money(t.cashBreakOn || 0) + ' cash'); return a.join(', '); }
@@ -642,7 +729,42 @@ function depRefunded(t){ return r2((Array.isArray(t && t.refunds) ? t.refunds : 
 function collected(t){ return r2(total(t) + num(t.surcharge) + num(t.depSurcharge)); }
 function cardFees(t){ return r2(num(t.surcharge) + num(t.depSurcharge) - num(t.surTax) - num(t.depSurTax)); }
 function allTax(t){ return r2(taxAmt(t) + num(t.surTax) + num(t.depSurTax)); }
-function payLabel(t){ if (t.payMethod === 'Split' && t.split) return t.split.map(function(x){ return x.m + ' ' + money(x.a); }).join(' + '); return t.payMethod || ''; }
+/* gift cards */
+var GC = 'Gift card', GC_AMTS = [25, 50, 75, 100], gcExtra = {};
+function isStored(m){ return isCredit(m) || m === GC; }
+function gcNorm(c){ return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); }
+function gcFmt(c){ c = gcNorm(c); return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
+function gcShort(c){ c = gcNorm(c); return c ? '··' + c.slice(-4) : ''; }
+function gcByCode(c){ c = gcNorm(c); if (!c) return null; var hit = (S.gcs || []).filter(function(g){ return g.id === c; })[0]; return hit || (gcExtra[c] && typeof gcExtra[c] === 'object' ? gcExtra[c] : null); }
+function gcFetch(c, cb){
+  c = gcNorm(c); if (!c || gcExtra[c] !== undefined || !S.db) return;
+  gcExtra[c] = 'wait';
+  S.db.doc('giftcards/' + c).get().then(function(sn){ if (sn.exists) { var o = clone(sn.data()); o.id = c; gcExtra[c] = o; } else gcExtra[c] = false; if (cb) cb(); }, function(){ gcExtra[c] = false; if (cb) cb(); });
+}
+function gcNewCode(){ var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = new Uint32Array(8), s2 = ''; try { crypto.getRandomValues(r); } catch(e) { for (var i = 0; i < 8; i++) r[i] = Math.floor(Math.random() * 4294967296); } for (var j = 0; j < 8; j++) s2 += A[r[j] % A.length]; return gcByCode(s2) ? gcNewCode() : s2; }
+function gcUsed(g){ var u = (g && g.uses) || {}; return r2(Object.keys(u).reduce(function(a, k){ return a + num(u[k] && u[k].a); }, 0)); }
+function gcBal(g){ return !g || g.void ? 0 : r2(Math.max(0, num(g.amt) - gcUsed(g))); }
+function gcUse(code, pid, amt, n){
+  code = gcNorm(code); var o = {}; o[pid] = {a:r2(amt), at:Date.now(), n:n || '', by:who()};
+  var g = gcByCode(code); if (g) g.uses = Object.assign({}, g.uses || {}, o);
+  return enqueue('giftcards/' + code, function(){ return retryOnce(function(){ return S.db.doc('giftcards/' + code).set({uses:o}, {merge:true}); }); }).catch(writeErr);
+}
+function gcUnuse(code, pid){
+  code = gcNorm(code); var g = gcByCode(code); if (!g || !g.uses || !g.uses[pid] || !num(g.uses[pid].a)) return;
+  var o = {}; o[pid] = {a:0, at:Date.now(), n:g.uses[pid].n || '', by:who(), undone:true};
+  g.uses = Object.assign({}, g.uses, o);
+  return enqueue('giftcards/' + code, function(){ return retryOnce(function(){ return S.db.doc('giftcards/' + code).set({uses:o}, {merge:true}); }); }).catch(writeErr);
+}
+function gcHint(code, need, cb){
+  var c = gcNorm(code), g = gcByCode(c);
+  if (!c) return 'Type the code from the card or the text.';
+  if (!g) { if (c.length < 8) return ''; gcFetch(c, cb); return gcExtra[c] === 'wait' ? 'Looking it up…' : '<span class="gcbad">No gift card with that code.</span>'; }
+  if (g.void) return '<span class="gcbad">This gift card was cancelled.</span>';
+  var b = gcBal(g);
+  if (b <= 0) return '<span class="gcbad">This gift card is used up.</span>';
+  return '<b>' + money(b) + '</b> left on this card' + (need && b < need ? '. Not enough for ' + money(need) + '.' : '.');
+}
+function payLabel(t){ if (t.payMethod === 'Split' && t.split) return t.split.map(function(x){ return x.m + (x.gc ? ' ' + gcShort(x.gc) : '') + ' ' + money(x.a); }).join(' + '); return (t.payMethod || '') + (t.payMethod === GC && t.payGc ? ' ' + gcShort(t.payGc) : ''); }
 function byMethod(t){ // amounts per method for a paid ticket (deposit counted in its own method)
   var o = {}, add = function(k, v){ k = k || 'Not recorded'; o[k] = r2((o[k]||0) + v); };
   var dep = num(t.deposit);
@@ -652,7 +774,7 @@ function byMethod(t){ // amounts per method for a paid ticket (deposit counted i
   if (num(t.surcharge)) add(t.surMethod || 'Credit card', num(t.surcharge));
   return o;
 }
-function itemName(i){ if (i.diag) return 'Diagnostic fee'; return (((i.repair === 'Other repair' || i.repair === 'Other') || i.apv || i.repair === 'Accessory') && i.desc ? i.desc : i.repair) + (i.apvSt === 'pending' ? ' (waiting for customer OK)' : i.apvSt === 'declined' ? ' (declined)' : ''); }
+function itemName(i){ if (i.diag) return 'Diagnostic fee'; return (((i.repair === 'Other repair' || i.repair === 'Other') || i.apv || i.repair === 'Accessory') && i.desc ? i.desc : i.repair) + (i.nofix ? ' (couldn’t fix)' : i.apvSt === 'pending' ? ' (waiting for customer OK)' : i.apvSt === 'declined' ? ' (declined)' : ''); }
 function repairsText(t){ return (t.items||[]).filter(function(i){ return !(i.diag && diagWaived(t)); }).map(function(i){ return itemName(i) + (i.part ? ' (' + i.part + ')' : ''); }).join(', ') || 'Repair'; }
 function who(){ return S.me || 'Staff'; }
 function byId(id){ for (var i=0;i<S.tickets.length;i++) if (S.tickets[i].id === id) return S.tickets[i]; return null; }
@@ -689,15 +811,15 @@ function refundsOf(x){ return Array.isArray(x && x.refunds) ? x.refunds : []; }
 function refundedAmt(x){ return r2(refundsOf(x).reduce(function(a,r){ return a + num(r.amt); }, 0)); }
 function payParts(t){ // the money taken at checkout, by method (the deposit is separate)
   var out = [];
-  if (t.payMethod === 'Split' && t.split && t.split.length) t.split.forEach(function(x){ out.push({m:x.m, a:num(x.a)}); });
-  else out.push({m:t.payMethod || 'Not recorded', a:r2(total(t) - num(t.deposit) + depRefunded(t))});
+  if (t.payMethod === 'Split' && t.split && t.split.length) t.split.forEach(function(x){ out.push({m:x.m, a:num(x.a), gc:x.gc || ''}); });
+  else out.push({m:t.payMethod || 'Not recorded', a:r2(total(t) - num(t.deposit) + depRefunded(t)), gc:t.payGc || ''});
   if (num(t.surcharge)) out.push({m:t.surMethod || 'Credit card', a:num(t.surcharge), fee:true});
   return out;
 }
 function saleParts(s){
   var out = [];
-  if (s.payMethod === 'Split' && s.split && s.split.length) s.split.forEach(function(x){ out.push({m:x.m, a:num(x.a)}); });
-  else out.push({m:s.payMethod || 'Not recorded', a:num(s.total)});
+  if (s.payMethod === 'Split' && s.split && s.split.length) s.split.forEach(function(x){ out.push({m:x.m, a:num(x.a), gc:x.gc || ''}); });
+  else out.push({m:s.payMethod || 'Not recorded', a:num(s.total), gc:s.payGc || ''});
   if (num(s.surcharge)) out.push({m:s.surMethod || 'Credit card', a:num(s.surcharge), fee:true});
   return out;
 }
@@ -712,6 +834,10 @@ function ledger(a, b){
   (S.sales||[]).forEach(function(s){
     if (inR(s.at)) saleParts(s).forEach(function(p){ if (p.a) ev.push({at:s.at, kind:p.fee ? 'fee' : 'sale', m:p.m, a:p.a, s:s}); });
     refundsOf(s).forEach(function(x){ if (inR(x.at)) ev.push({at:x.at, kind:'refund', m:x.how, a:-num(x.amt), s:s, x:x}); });
+  });
+  (S.gcs||[]).forEach(function(g){
+    if (num(g.amt) && inR(g.at)) { ev.push({at:g.at, kind:'gift', m:g.pay || 'Not recorded', a:num(g.amt), g:g}); if (num(g.surcharge)) ev.push({at:g.at, kind:'fee', m:g.surMethod || 'Credit card', a:num(g.surcharge), g:g}); }
+    if (g.void && num(g.voidAmt) && inR(g.voidAt)) ev.push({at:g.voidAt, kind:'giftback', m:g.voidHow || 'Cash', a:-num(g.voidAmt), g:g});
   });
   (S.bb||[]).forEach(function(x){
     if (num(x.paid) && inR(x.createdAt)) ev.push({at:x.createdAt, kind:'buy', m:x.payMethod || 'Cash', a:-num(x.paid), bb:x});
@@ -954,6 +1080,7 @@ function startData(){
   }, function(){}));
   unsubs.push(db.collection('customers').onSnapshot(function(snap){ var o = {}; snap.docs.forEach(function(d){ o[d.id] = clone(d.data()); }); S.custs = o; render(); }, function(){}));
   unsubs.push(db.collection('sales').orderBy('at','desc').limit(3000).onSnapshot(function(snap){ S.sales = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){ S.sales = S.sales || []; }));
+  unsubs.push(db.collection('giftcards').orderBy('at','desc').limit(3000).onSnapshot(function(snap){ S.gcs = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){ S.gcs = S.gcs || []; }));
   unsubs.push(db.collection('expenses').orderBy('at','desc').limit(1500).onSnapshot(function(snap){ S.exp = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){}));
   unsubs.push(db.collection('clock').orderBy('in','desc').limit(400).onSnapshot(function(snap){ S.clock = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){}));
   unsubs.push(db.doc('public/site').onSnapshot(function(snap){ S.pub = snap.exists ? clone(snap.data()) : {}; render(); }, function(){}));
@@ -994,8 +1121,17 @@ function startData(){
     S.msgs = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
     if (S.view === 'settings') render();
     var mb = document.getElementById('mb-texts'); if (mb && mb._t) mb.innerHTML = textsList(mb._t);
+    ibRefresh();
     if (!S.polledTexts) { S.polledTexts = true; setTimeout(pollTexts, 3000); }
   }, function(){ S.msgs = []; }));
+  var ibFirst = true;
+  unsubs.push(db.collection('inbox').orderBy('at','desc').limit(600).onSnapshot(function(snap){
+    var prev = {}; (S.inbox || []).forEach(function(x){ prev[x.id] = 1; });
+    S.inbox = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; });
+    if (!ibFirst) S.inbox.forEach(function(x){ if (!prev[x.id] && !x.readAt && !x.stop && Date.now() - (x.at || 0) < 30*60e3) alertNew('Text from ' + (x.name || fmtPhone(x.from)), x.body || (x.media ? 'Sent a photo' : ''), function(){ inboxBox(x.from); }); });
+    if (ibFirst) { ibFirst = false; setTimeout(function(){ inboxPoll(true); }, 2500); }
+    render(); ibRefresh();
+  }, function(){ S.inbox = S.inbox || []; }));
   unsubs.push(db.collection('kiosks').onSnapshot(function(snap){
     S.kiosks = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; });
     kioskPairWatch(); kioskPublishSoon();
@@ -1060,6 +1196,7 @@ function topbar(){
     '<nav class="tabs" aria-label="Sections">' + tabs + '</nav>' +
     '<div class="grow"></div>' +
     (S.status==='ready' ? '<a class="btn ghost trbtn" href="translate.html" target="_blank" rel="noopener" aria-label="Translator, English and Spanish (opens in a new tab)">🌐<span class="newtxt"> Translate</span></a>' : '') +
+    (inboxOn() ? (function(){ var n = unreadTexts().length; return '<button class="btn ghost msgbtn" data-act="inbox" aria-label="Customer texts' + (n ? ', ' + n + ' new' : '') + '">💬<span class="newtxt"> Texts</span>' + (n ? '<span class="tbadge">' + n + '</span>' : '') + '</button>'; })() : '') +
     (S.status==='ready' && S.canWrite ? '<button class="btn ghost qsbtn" data-act="qsale" aria-label="Quick sale: cases, screen protectors, cleaning">🛍<span class="newtxt"> Quick sale</span></button>' : '') +
     (function(){ var on = S.me && openShift(S.me); return '<button class="me'+(on?' clocked':'')+'" data-act="who" aria-label="Working as '+esc(who())+(on?', clocked in':'')+'. Change or clock in"><span class="av">'+esc(S.me ? initials(S.me) : '?')+'</span><span class="nm">'+esc(S.me ? S.me : 'Who’s working?')+(S.me ? '<small>'+(on ? 'On the clock' : 'Clock in')+'</small>' : '')+'</span></button>'; })() +
     (S.status==='ready' && S.canWrite ? '<button class="btn" data-act="new">+ <span class="newtxt">New ticket</span></button>' : '') +
@@ -1080,8 +1217,8 @@ function body(){
     if (S.status === 'loading') return note + '<div class="list">' + '<div class="skel"></div>'.repeat(6) + '</div>';
   if (S.view === 'customers') return note + customersView();
   if (S.view === 'parts') return note + partsView();
-  if (S.view === 'reports') return note + reportsView();
-  if (S.view === 'settings') return note + settingsView();
+  if (S.view === 'reports') return note + (locked('reports') ? lockedView('reports') : ownBar('reports') + reportsView());
+  if (S.view === 'settings') return note + (locked('settings') ? lockedView('settings') : ownBar('settings') + settingsView());
   if (S.view === 'bookings') return note + bookingsView();
   if (S.view === 'buyback') return note + buybackView();
   return note + ticketsView();
@@ -1090,18 +1227,19 @@ function body(){
 function counts(){
   var c = {active:0, all:S.tickets.length};
   STATUSES.forEach(function(s){ c[s.k] = 0; });
-  c.overdue = 0; c.waiting = 0; c.arrived = 0; c.unpaid = 0;
-  S.tickets.forEach(function(t){ c[t.status] = (c[t.status]||0) + 1; if (ACTIVE.indexOf(t.status) > -1) c.active++; if (isOverdue(t)) c.overdue++; if (isWaiting(t)) c.waiting++; if (hasArrived(t)) c.arrived++; if (isUnpaidDone(t)) c.unpaid++; });
+  c.overdue = 0; c.waiting = 0; c.arrived = 0; c.unpaid = 0; c.mine = 0; c.loaner = 0;
+  S.tickets.forEach(function(t){ c[t.status] = (c[t.status]||0) + 1; if (ACTIVE.indexOf(t.status) > -1) c.active++; if (isOverdue(t)) c.overdue++; if (isWaiting(t)) c.waiting++; if (hasArrived(t)) c.arrived++; if (isUnpaidDone(t)) c.unpaid++; if (XFILTERS.mine[1](t)) c.mine++; if (loanerLate(t)) c.loaner++; });
   return c;
 }
 
 function isWaiting(t){ return t.status === 'ready' && daysSince(readyAt(t)) >= 3; }
 function hasArrived(t){ return ['in','part'].indexOf(t.status) > -1 && (t.parts||[]).some(function(p){ return p.status === 'arrived'; }); }
+function loanerLate(t){ return loanerOut(t) && (t.status === 'done' || t.status === 'cancel'); }
 function isUnpaidDone(t){ return t.status === 'done' && !t.paid && balance(t) > 0; }
-var XFILTERS = {overdue:['Overdue', isOverdue], waiting:['Ready 3+ days', isWaiting], arrived:['Part arrived', hasArrived], unpaid:['Picked up, unpaid', isUnpaidDone]};
+var XFILTERS = {loaner:['Loaner not back', loanerLate], mine:['Mine', function(t){ return !!S.me && t.assigned === S.me && ACTIVE.indexOf(t.status) > -1; }], overdue:['Overdue', isOverdue], waiting:['Ready 3+ days', isWaiting], arrived:['Part arrived', hasArrived], unpaid:['Picked up, unpaid', isUnpaidDone]};
 function matches(t, q){
   if (!q) return true;
-  var hay = [t.num, t.customer && t.customer.name, t.customer && digits(t.customer.phone), t.device && t.device.model, t.device && t.device.imei, repairsText(t), t.assigned].join(' ').toLowerCase();
+  var hay = [t.num, t.customer && t.customer.name, t.customer && digits(t.customer.phone), t.device && t.device.model, t.device && t.device.imei, repairsText(t), t.assigned, t.bin ? 'shelf ' + t.bin + ' bin ' + t.bin : ''].join(' ').toLowerCase();
   return q.toLowerCase().split(/\s+/).every(function(w){
     if (!w) return true;
     var d = digits(w);
@@ -1111,15 +1249,15 @@ function matches(t, q){
 
 function ticketsView(){
   var c = counts();
-  var td = dayRange(), paidToday = ledger(td[0], td[1]).filter(function(e){ return e.kind !== 'buy' && e.kind !== 'bbsale' && !isCredit(e.m); }).reduce(function(a,e){ return a + e.a; }, 0);
+  var td = dayRange(), paidToday = ledger(td[0], td[1]).filter(function(e){ return e.kind !== 'buy' && e.kind !== 'bbsale' && !isStored(e.m); }).reduce(function(a,e){ return a + e.a; }, 0);
   var stats = '<div class="stats">' +
     '<button class="stat" data-act="filter" data-v="active"><b>'+c.active+'</b><span>Open tickets</span></button>' +
     '<button class="stat" data-act="filter" data-v="ready"><b>'+c.ready+'</b><span>Ready for pickup</span></button>' +
     '<button class="stat" data-act="filter" data-v="overdue"><b'+(c.overdue?' style="color:var(--red)"':'')+'>'+c.overdue+'</b><span>Past promised time</span></button>' +
-    '<button class="stat" data-act="view" data-v="reports"><b>'+money(paidToday)+'</b><span>Taken in today</span></button>' +
+    (locked('reports') ? '<button class="stat" data-act="view" data-v="reports" aria-label="Taken in today. Hidden, needs the owner PIN"><b class="hidamt">••••</b><span>Taken in today</span></button>' : '<button class="stat" data-act="view" data-v="reports"><b>'+money(paidToday)+'</b><span>Taken in today</span></button>') +
   '</div>';
 
-  var chipDefs = [['active','Open']].concat(Object.keys(XFILTERS).filter(function(k){ return S.filter === k || (k === 'overdue' && c.overdue); }).map(function(k){ return [k, XFILTERS[k][0]]; })).concat(STATUSES.map(function(s){ return [s.k, s.short]; })).concat([['all','All']]);
+  var chipDefs = [['active','Open']].concat(Object.keys(XFILTERS).filter(function(k){ return S.filter === k || (k === 'overdue' && c.overdue) || (k === 'mine' && c.mine); }).map(function(k){ return [k, XFILTERS[k][0]]; })).concat(STATUSES.map(function(s){ return [s.k, s.short]; })).concat([['all','All']]);
   var chips = chipDefs.map(function(d){
     return '<button class="chip" data-act="filter" data-v="'+d[0]+'" aria-pressed="'+(S.filter===d[0])+'">'+esc(d[1])+' <i>'+(c[d[0]]||0)+'</i></button>';
   }).join('');
@@ -1133,6 +1271,7 @@ function ticketsView(){
     if (S.filter !== 'active' && S.filter !== 'all' && !XFILTERS[S.filter] && t.status !== S.filter) return false;
     return matches(t, S.q);
   });
+  if (S.filter === 'active' || S.filter === 'mine') list = list.filter(function(t){ return t.rush; }).concat(list.filter(function(t){ return !t.rush; }));
 
   var rows;
   if (!S.tickets.length) {
@@ -1151,7 +1290,10 @@ function ticketsView(){
   if (c.arrived) at.push('<button class="achip" data-act="filter" data-v="arrived">'+c.arrived+' part'+(c.arrived>1?'s':'')+' arrived</button>');
   if (c.waiting) at.push('<button class="achip" data-act="filter" data-v="waiting">'+c.waiting+' ready 3+ days</button>');
   if (c.unpaid) at.push('<button class="achip red" data-act="filter" data-v="unpaid">'+c.unpaid+' picked up, unpaid</button>');
+  if (c.loaner) at.push('<button class="achip red" data-act="filter" data-v="loaner">'+c.loaner+' loaner'+(c.loaner>1?'s':'')+' not back</button>');
   tAp.forEach(function(r){ at.push('<button class="achip blue" data-act="rqshow" data-id="'+esc(r.id)+'">📅 '+esc(r.time)+' · '+esc(String(r.name||fmtPhone(r.phone)).split(' ')[0])+(r.where==='mobile'?' · mobile':'')+'</button>'); });
+  var unTx = inboxOn() ? unreadTexts() : [];
+  if (unTx.length) at.push('<button class="achip blue" data-act="inbox">💬 ' + unTx.length + ' new text' + (unTx.length > 1 ? 's' : '') + '</button>');
   if (fu.length) at.push('<button class="achip" data-act="followups">🔔 '+fu.length+' follow-up'+(fu.length>1?'s':'')+'</button>');
   if (backupDue()) at.push('<button class="achip" data-act="csv">💾 Weekly backup</button>');
   var strip = at.length ? '<div class="attn"><span class="attl">Needs attention</span>' + at.join('') + '</div>' : '';
@@ -1167,7 +1309,7 @@ function rowHtml(t){
   return '<button class="row" data-act="open" data-id="'+esc(t.id)+'">' +
     '<div class="c-num"><span class="num">#'+esc(t.num)+'</span></div>' +
     '<div class="c-cust"><div class="t1">'+esc(t.customer && t.customer.name)+'</div><div class="t2">'+esc(fmtPhone(t.customer && t.customer.phone))+'</div></div>' +
-    '<div class="c-dev"><div class="t1">'+esc(t.device && t.device.model)+(t.type==='mobile'?'<span class="mobtag">Mobile</span>':'')+(t.warrantyReturn?'<span class="wbadge">Warranty</span>':'')+'</div><div class="t2">'+esc(repairsText(t))+'</div></div>' +
+    '<div class="c-dev"><div class="t1">'+esc(t.device && t.device.model)+(t.rush && ACTIVE.indexOf(t.status) > -1 ?'<span class="rushtag">Rush</span>':'')+(t.type==='mobile'?'<span class="mobtag">Mobile</span>':'')+(t.warrantyReturn?'<span class="wbadge">Warranty</span>':'')+(t.bin && t.status !== 'done' && t.status !== 'cancel' ?'<span class="bintag">'+esc(t.bin)+'</span>':'')+(loanerOut(t)?'<span class="lntag">Loaner</span>':'')+'</div><div class="t2">'+esc(repairsText(t))+'</div></div>' +
     '<div class="c-tech t2">'+esc(t.assigned || '—')+'</div>' +
     '<div class="c-st">'+pill(t.status)+rowSub(t)+'</div>' +
     '<div class="c-amt right">'+amt+'</div>' +
@@ -1425,11 +1567,11 @@ function techBlock(st, a, b){
   }).join('') + '</tbody></table></div><p class="hint">Repairs picked up in this period. Comebacks count against the tech who did the original repair. Bench time comes from the repair timer.</p>';
 }
 function payBlock(a, b){
-  var ev = ledger(a, b), by = {}, cr = 0;
-  ev.forEach(function(e){ if (e.kind === 'buy' || e.kind === 'bbsale') return; if (isCredit(e.m)) { if (e.kind !== 'refund') cr += e.a; return; } by[e.m] = r2((by[e.m]||0) + e.a); });
+  var ev = ledger(a, b), by = {}, cr = 0, gcr = 0, gso = 0;
+  ev.forEach(function(e){ if (e.kind === 'buy' || e.kind === 'bbsale') return; if (e.kind === 'gift') gso += e.a; if (e.m === GC) { if (e.kind !== 'refund') gcr += e.a; return; } if (isCredit(e.m)) { if (e.kind !== 'refund') cr += e.a; return; } by[e.m] = r2((by[e.m]||0) + e.a); });
   var keys = Object.keys(by).sort(function(x, y){ return by[y] - by[x]; }), tot = keys.reduce(function(s2,k){ return s2 + by[k]; }, 0);
   if (!keys.length) return '<p class="muted">No payments in this period.</p>';
-  return '<table class="rtable"><tbody>' + keys.map(function(k){ return '<tr><td>'+esc(k)+'</td><td style="width:40%">'+hbar(Math.max(0, by[k]), by[keys[0]])+'</td><td class="right amt">'+money(by[k])+'</td></tr>'; }).join('') + '<tr><td><b>Taken in</b></td><td></td><td class="right amt"><b>'+money(tot)+'</b></td></tr>' + (cr ? '<tr><td class="t2">Paid with store credit</td><td></td><td class="right t2">'+money(cr)+'</td></tr>' : '') + '</tbody></table><p class="hint">Includes deposits and card fees, minus refunds. Matches what came in, not when the repair was finished.</p>';
+  return '<table class="rtable"><tbody>' + keys.map(function(k){ return '<tr><td>'+esc(k)+'</td><td style="width:40%">'+hbar(Math.max(0, by[k]), by[keys[0]])+'</td><td class="right amt">'+money(by[k])+'</td></tr>'; }).join('') + '<tr><td><b>Taken in</b></td><td></td><td class="right amt"><b>'+money(tot)+'</b></td></tr>' + (cr ? '<tr><td class="t2">Paid with store credit</td><td></td><td class="right t2">'+money(cr)+'</td></tr>' : '') + (gcr ? '<tr><td class="t2">Paid with gift cards</td><td></td><td class="right t2">'+money(gcr)+'</td></tr>' : '') + (gso ? '<tr><td class="t2">Includes gift cards sold</td><td></td><td class="right t2">'+money(gso)+'</td></tr>' : '') + '</tbody></table><p class="hint">Includes deposits and card fees, minus refunds. Matches what came in, not when the repair was finished.</p>';
 }
 function owedBlock(){
   var owed = S.tickets.filter(isUnpaidDone).sort(function(x, y){ return (y.pickedUpAt||0) - (x.pickedUpAt||0); });
@@ -1502,6 +1644,7 @@ function reportsView(){
     '<div class="g2r"><div class="panel"><h2>Busiest times</h2><p class="d">When customers come in. Plan who works when.</p>'+heatmap()+'</div><div class="panel"><h2>Money owed</h2><p class="d">Picked up but not paid, right now.</p>'+owedBlock()+'</div></div>' +
     '<div class="g2r"><div class="panel"><div class="phead"><h2>Expenses</h2><b>'+money(st.expTotal)+'</b></div><p class="d">Rent, parts orders, supplies and more for this period.</p>'+expBlock(st)+(S.canWrite ? '<div class="acts"><button class="btn sm ghost" data-act="expadd">+ Add expense</button></div>' : '')+'</div>' +
     '<div class="panel"><h2>Quick sales and refunds</h2><p class="d">In this period.</p>'+salesList(st)+'</div></div>' +
+    ((S.gcs||[]).length ? '<div class="panel"><h2>Gift cards</h2><p class="d">Sold and used in this period. A card counts as a sale when it’s used, not when it’s sold. “Still on cards” is what customers can still spend.</p>' + gcBlock(R.a, R.b) + '</div>' : '') +
     '<div class="panel"><div class="phead"><h2>Sales tax by month</h2><button class="btn sm ghost" data-act="taxprint">Print</button></div><p class="d">For your Texas sales tax return. Tax on card fees is included.</p>'+taxTable()+'</div>' +
     '<p class="muted" style="font-size:13px">Sales don’t include sales tax (that money goes to Texas). Profit = sales − part costs − expenses + profit on resold phones. Part costs come from tickets.</p>';
 }
@@ -1524,9 +1667,9 @@ function expBox(){
 function reportCsv(){
   var R = rpRange(), rows = [['Date','What','Ticket','Customer','Details','Paid by','Amount','Sales tax']];
   ledger(R.a, R.b).sort(function(x, y){ return x.at - y.at; }).forEach(function(e){
-    var kind = {deposit:'Deposit', pay:'Repair payment', fee:'Card fee', refund:'Refund', sale:'Quick sale', buy:'Phone bought', bbsale:'Phone sold'}[e.kind] || e.kind;
+    var kind = {deposit:'Deposit', pay:'Repair payment', fee:'Card fee', refund:'Refund', sale:'Quick sale', buy:'Phone bought', bbsale:'Phone sold', gift:'Gift card sold', giftback:'Gift card paid back'}[e.kind] || e.kind;
     var tax = e.kind === 'pay' && e.t ? allTax(e.t) : e.kind === 'sale' && e.s ? num(e.s.tax) : e.kind === 'refund' && e.x ? -num(e.x.tax) : '';
-    rows.push([dt(e.at), kind, e.t ? e.t.num : '', e.t ? (e.t.customer||{}).name : e.s && e.s.cust ? e.s.cust.name : e.bb ? (e.kind === 'buy' ? e.bb.sellerName : e.bb.buyerName) : '', e.t ? repairsText(e.t) : e.s ? saleText(e.s) : e.bb ? e.bb.model : '', e.m, r2(e.a), tax === '' ? '' : r2(tax)]);
+    rows.push([dt(e.at), kind, e.t ? e.t.num : '', e.t ? (e.t.customer||{}).name : e.s && e.s.cust ? e.s.cust.name : e.bb ? (e.kind === 'buy' ? e.bb.sellerName : e.bb.buyerName) : e.g ? (e.g.buyer||{}).name || '' : '', e.t ? repairsText(e.t) : e.s ? saleText(e.s) : e.bb ? e.bb.model : e.g ? 'Gift card ' + gcFmt(e.g.id) : '', e.m, r2(e.a), tax === '' ? '' : r2(tax)]);
   });
   (S.exp||[]).filter(function(x){ return x.at >= R.a && x.at < R.b; }).forEach(function(x){ rows.push([dt(x.at), 'Expense', '', '', x.cat + (x.note ? ' · ' + x.note : ''), '', -num(x.amt), '']); });
   var sx = screenStats(rStats(R.a, R.b).paid);
@@ -1632,8 +1775,206 @@ function settingsView(){
   var sec = S.setSec || 'team';
   if (!SET_SECS.some(function(x){ return x[0] === sec; })) sec = 'team';
   var nav = '<nav class="setnav" aria-label="Settings sections">' + SET_SECS.map(function(x){ return '<button data-act="setsec" data-v="'+x[0]+'" aria-pressed="'+(sec===x[0])+'">'+esc(x[1])+'</button>'; }).join('') + '</nav>';
-  var body = sec === 'prices' ? setPrices() : sec === 'texts' ? twilioPanel() + setAlerts() : sec === 'tablet' ? kioskPanel() + screenPricesPanel() : sec === 'website' ? siteSettingsPanel() : sec === 'printing' ? setPrinting() : sec === 'backup' ? setBackup() : setTeam();
+  var body = sec === 'team' ? setTeam() + ownerPanel() + rulesPanel() + shopSetupPanel() : sec === 'prices' ? setPrices() : sec === 'texts' ? twilioPanel() + repliesPanel() + autoTextsPanel() + setAlerts() : sec === 'tablet' ? kioskPanel() + screenPricesPanel() : sec === 'website' ? siteSettingsPanel() : sec === 'printing' ? setPrinting() : sec === 'backup' ? setBackup() : setTeam();
   return '<div class="setwrap">' + nav + '<div class="setmain">' + body + '</div></div>';
+}
+/* ---------- owner PIN ---------- */
+var LOCKS = [['reports','Reports','Sales, profit, the close-out and exports'],['settings','Settings',''],['refund','Refunds and undoing payments','Also cancelling a gift card'],['delete','Deleting tickets and buyback records',''],['credit','Changing store credit','']];
+var LOCK_WHY = {reports:'to open Reports', settings:'to open Settings', refund:'to give a refund or undo a payment', delete:'to delete this', credit:'to change store credit'};
+var OWN_MIN = 15, ownMem = 0, ownT = null;
+function ownPin(){ var p = S.settings.ownerPin; return p && p.h && p.s ? p : null; }
+function ownLocks(){ var l = S.settings.ownerLock; if (l && typeof l === 'object') return l; var d = {}; LOCKS.forEach(function(x){ d[x[0]] = true; }); return d; }
+function ownTrusted(){ var p = ownPin(); try { return !!p && localStorage.getItem('ifx_owndev') === p.h; } catch(e) { return false; } }
+function ownUntil(){ var v = ownMem; try { v = Math.max(v, +sessionStorage.getItem('ifx_owner') || 0); } catch(e) {} return v; }
+function ownerOk(){ return !ownPin() || ownTrusted() || ownUntil() > Date.now(); }
+function locked(area){ return !!ownPin() && !!ownLocks()[area] && !ownerOk(); }
+function ownTime(ts){ return new Date(ts).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}); }
+function ownUnlock(trust){
+  ownMem = Date.now() + OWN_MIN * 60000;
+  try { sessionStorage.setItem('ifx_owner', String(ownMem)); } catch(e) {}
+  if (trust && ownPin()) try { localStorage.setItem('ifx_owndev', ownPin().h); } catch(e) {}
+  clearTimeout(ownT); ownT = setTimeout(ownRecheck, OWN_MIN * 60000 + 500);
+}
+function ownLock(){ ownMem = 0; clearTimeout(ownT); try { sessionStorage.removeItem('ifx_owner'); localStorage.removeItem('ifx_owndev'); } catch(e) {} }
+function ownRecheck(){ if ((S.view === 'reports' || S.view === 'settings') && locked(S.view)) render(); }
+(function(){ var u = ownUntil() - Date.now(); if (u > 0) ownT = setTimeout(ownRecheck, u + 500); })();
+function pinHash(pin, salt){
+  if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.reject(new Error('nocrypto'));
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)).then(function(b){
+    return Array.prototype.map.call(new Uint8Array(b), function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+  });
+}
+function pinFails(){ try { return JSON.parse(localStorage.getItem('ifx_pinfail') || '{}') || {}; } catch(e) { return {}; } }
+function pinWait(){ return Math.max(0, (pinFails().until || 0) - Date.now()); }
+function pinFail(){ var f = pinFails(); f.n = (f.n || 0) + 1; if (f.n >= 5) f.until = Date.now() + Math.min(15, Math.pow(2, f.n - 5)) * 60000; try { localStorage.setItem('ifx_pinfail', JSON.stringify(f)); } catch(e) {} return f; }
+function pinGood(){ try { localStorage.removeItem('ifx_pinfail'); } catch(e) {} }
+function pinPad(o){
+  return new Promise(function(res){
+    var pin = '', busy = false, done = false, iv = null;
+    var keys = ['1','2','3','4','5','6','7','8','9','','0','del'];
+    var m = modalShell('pin', esc(o.title),
+      '<div class="pinwrap"><p class="muted">' + esc(o.sub) + '</p><div class="pindots" id="pin-dots" role="img"></div>' +
+      '<div class="pinpad">' + keys.map(function(k){ return k === '' ? '<span></span>' : k === 'del' ? '<button type="button" class="pdel" data-pk="del">Delete</button>' : '<button type="button" data-pk="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+      '<p class="pinmsg" id="pin-msg" role="alert"></p>' +
+      (o.trust ? '<label class="check pintrust"><input type="checkbox" id="pin-trust"><span>This is my own phone or computer. Keep it unlocked.</span></label>' : '') + '</div>',
+      '<button class="btn ghost" data-mclose>Cancel</button>');
+    m.classList.add('pinm');
+    var dots = $('#pin-dots', m), msgEl = $('#pin-msg', m);
+    var paint = function(){ dots.innerHTML = [0,1,2,3].map(function(i){ return '<i' + (i < pin.length ? ' class="on"' : '') + '></i>'; }).join(''); dots.setAttribute('aria-label', pin.length + ' of 4 numbers entered'); };
+    var say = function(t){ msgEl.textContent = t || ''; };
+    var waitLeft = function(){ return o.wait ? o.wait() : 0; };
+    var keysOn = function(on){ m.querySelectorAll('[data-pk]').forEach(function(b){ b.disabled = !on; }); };
+    var tickWait = function(){
+      clearInterval(iv);
+      var w = waitLeft(); if (!w) { keysOn(true); return; }
+      keysOn(false);
+      var up = function(){ var l = waitLeft(); if (!l) { clearInterval(iv); keysOn(true); say(''); return; } say('Too many wrong tries. Try again in ' + (l > 60000 ? Math.ceil(l / 60000) + ' min' : Math.ceil(l / 1000) + ' sec') + '.'); };
+      up(); iv = setInterval(up, 1000);
+    };
+    var fin = function(v){ if (done) return; done = true; clearInterval(iv); document.removeEventListener('keydown', onKey, true); mo.disconnect(); res(v); };
+    var shake = function(){ dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake'); };
+    var submit = function(){
+      var tr = $('#pin-trust', m);
+      Promise.resolve(o.check(pin, !!(tr && tr.checked))).then(function(r){
+        if (r === true) { var v = pin; fin(v); m.remove(); return; }
+        busy = false; pin = ''; paint(); say(r || 'Try again.'); shake(); tickWait();
+      }, function(){ busy = false; pin = ''; paint(); say('This browser can’t check a PIN. Update it or use another device.'); });
+    };
+    var press = function(k){
+      if (busy || waitLeft()) return;
+      if (k === 'del') { pin = pin.slice(0, -1); paint(); return; }
+      if (pin.length >= 4) return;
+      pin += k; if (pin.length === 1) say(''); paint();
+      if (pin.length === 4) { busy = true; setTimeout(submit, 140); }
+    };
+    var onKey = function(e){
+      if (!document.body.contains(m) || document.querySelectorAll('.modal')[document.querySelectorAll('.modal').length - 1] !== m) return;
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); press('del'); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    var mo = new MutationObserver(function(){ if (!document.body.contains(m)) fin(null); });
+    mo.observe(document.body, {childList:true});
+    m.addEventListener('click', function(e){ var b = e.target.closest('[data-pk]'); if (b && !b.disabled) press(b.getAttribute('data-pk')); });
+    paint(); if (o.err) say(o.err); tickWait();
+  });
+}
+function ownAsk(sub){
+  var p = ownPin(); if (!p) return Promise.resolve(true);
+  return pinPad({title:'Owner PIN', sub: sub || 'Enter the owner PIN.', trust:true, wait:pinWait, check:function(pin, trust){
+    return pinHash(pin, p.s).then(function(h){
+      if (h === p.h) { pinGood(); ownUnlock(trust); return true; }
+      pinFail(); return 'Wrong PIN. Try again.';
+    });
+  }}).then(function(v){ return v != null; });
+}
+function needOwner(area){ return locked(area) ? ownAsk('Enter the owner PIN ' + (LOCK_WHY[area] || '') + '.') : Promise.resolve(true); }
+function pinEasy(x){ return /^(\d)\1{3}$/.test(x) || ['1234','4321','0123','2580','3548'].indexOf(x) >= 0; }
+async function ownSetFlow(){
+  var p = ownPin();
+  if (p && !(await ownAsk('Enter your current PIN first.'))) return;
+  var err = '';
+  for (;;) {
+    var a = await pinPad({title: p ? 'New owner PIN' : 'Set an owner PIN', sub:'Pick 4 numbers you’ll remember. Don’t share it with employees.', err:err, check:function(x){ return pinEasy(x) ? 'That one’s easy to guess. Pick another.' : true; }});
+    if (a == null) return;
+    var b = await pinPad({title:'Enter it again', sub:'Type the same 4 numbers to confirm.', check:function(){ return true; }});
+    if (b == null) return;
+    if (a === b) break;
+    err = 'Those didn’t match. Pick your PIN again.';
+  }
+  var salt = uid() + uid(), h;
+  try { h = await pinHash(a, salt); } catch(e) { toast('This browser can’t save a PIN. Update it or use another device.'); return; }
+  var patch = {ownerPin:{h:h, s:salt, at:Date.now(), by:who()}};
+  if (!S.settings.ownerLock) patch.ownerLock = ownLocks();
+  ownLock(); pinGood(); saveSettings(patch); ownUnlock(false);
+  toast(p ? 'PIN changed' : 'Owner PIN is on');
+}
+async function ownOffFlow(){
+  if (!ownPin()) return;
+  if (!(await ownAsk('Enter the PIN to turn it off.'))) return;
+  if (!(await confirmBox('Turn off the owner PIN?', 'Anyone using the app will be able to open Reports and Settings, give refunds and delete tickets.', 'Turn off', true))) return;
+  ownLock(); saveSettings({ownerPin:null}); toast('Owner PIN is off');
+}
+function ownerPanel(){
+  var p = ownPin(), ok = ownerOk(), lk = ownLocks(), dis = S.canWrite && ok ? '' : ' disabled';
+  var st = !p ? '' : ownTrusted() ? 'This device stays unlocked.' : ownUntil() > Date.now() ? 'Unlocked on this device until ' + ownTime(ownUntil()) + '.' : 'Locked on this device.';
+  return '<div class="panel" id="own-panel"><h2>Owner PIN</h2><p class="d">A 4-digit PIN keeps employees out of the parts you pick below. Once you enter it, that device stays unlocked for ' + OWN_MIN + ' minutes, or for good on your own phone if you choose.</p>' +
+    (p ? '<div class="match ok"><b>✓ The PIN is on.</b> ' + esc(st) + '</div>' : '') +
+    '<div class="acts" style="margin:12px 0 16px">' +
+      (S.canWrite ? (p ? '<button class="btn sm dark" data-act="ownpin" data-v="set">Change PIN</button><button class="btn sm ghost" data-act="ownpin" data-v="off">Turn off</button>' : '<button class="btn sm dark" data-act="ownpin" data-v="set">Set a PIN</button>') : '') +
+      (p && ok ? '<button class="btn sm ghost" data-act="ownlock">Lock now</button>' : '') + (p && !ok ? '<button class="btn sm ghost" data-act="ownunlock" data-v="">Unlock to change</button>' : '') +
+    '</div>' +
+    '<h3 class="sh3">Needs the PIN</h3>' + LOCKS.map(function(x, i){ return '<label class="check"' + (i ? ' style="margin-top:10px"' : '') + '><input type="checkbox" data-ownlock="' + x[0] + '"' + (lk[x[0]] ? ' checked' : '') + dis + '><span>' + esc(x[1]) + (x[2] ? '<span class="hint" style="display:block;margin:2px 0 0">' + esc(x[2]) + '</span>' : '') + '</span></label>'; }).join('') +
+    '<p class="hint" style="margin-top:14px">The PIN locks screens in this app. It doesn’t lock the shop’s Google account, so keep that password to yourself. Forgot the PIN? In the Firebase console open Firestore → settings → main and delete <b>ownerPin</b>.</p>' +
+  '</div>';
+}
+function lockedView(v){
+  var n = v === 'reports' ? 'Reports' : 'Settings';
+  return '<div class="panel empty lockv"><div class="lockic" aria-hidden="true">🔒</div><h3>' + n + ' are for the owner</h3><p>Enter the owner PIN to open them.</p><button class="btn" data-act="ownunlock" data-v="' + v + '">Enter PIN</button></div>';
+}
+function ownBar(v){
+  if (!ownPin() || !ownLocks()[v]) return '';
+  return '<div class="ownbar"><span>🔓 ' + (ownTrusted() ? 'Owner mode. This device stays unlocked.' : 'Owner mode. Locks again at ' + esc(ownTime(ownUntil())) + '.') + '</span><button class="link" data-act="ownlock">Lock now</button></div>';
+}
+function rulesPanel(){
+  var dis = S.canWrite ? '' : ' disabled';
+  return '<div class="panel"><h2>Shop rules</h2><p class="d">Optional steps that keep everyone consistent.</p>' +
+    '<label class="check"><input type="checkbox" data-setting="reqPost"'+(S.settings.reqPost?' checked':'')+dis+'><span><b>After-repair check before Ready</b><span class="hint" style="display:block;margin:2px 0 0">Techs test the phone (screen, cameras, Face ID…) before it can be marked Ready.</span></span></label>' +
+    '<label class="check" style="margin-top:12px"><input type="checkbox" data-setting="pickSig"'+(S.settings.pickSig?' checked':'')+dis+'><span><b>Signature at pickup</b><span class="hint" style="display:block;margin:2px 0 0">The customer signs that they got their device back working. Helps with “it was broken when I picked it up.”</span></span></label>' +
+  '</div>';
+}
+function postCheckBox(t){
+  return new Promise(function(res){
+    var list = checksFor(t.device), cur = Object.assign({}, t.post||{}), iph = devKind(t.device) === 'iphone', done = false;
+    var m = modalShell('pc', 'After-repair check · #' + t.num,
+      '<p class="muted" style="margin-bottom:12px">Test it before it goes back to the customer.</p><div class="cl" id="pc-cl"></div><div class="cllegend">✓ works · ✕ not working · – can’t test. <button type="button" class="link" data-pcall>Mark all as works</button></div>' +
+      (iph ? '<div class="f" style="margin-top:12px;max-width:220px"><label for="pc-bh">Battery health % (optional)</label><input class="in" id="pc-bh" inputmode="numeric" maxlength="3" value="'+esc(t.bhPost||'')+'"></div>' : ''),
+      '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="pc-ok">Save and mark Ready</button>');
+    var paint = function(){ $('#pc-cl', m).innerHTML = list.map(function(ch){ var v = cur[ch[0]] || ''; var b = function(val, sym, lab){ return '<button type="button" data-pck="'+ch[0]+'" data-v="'+val+'" aria-pressed="'+(v===val)+'" aria-label="'+esc(ch[1])+': '+lab+'">'+sym+'</button>'; }; return '<div class="cli"><span>'+esc(ch[1])+'</span><span class="tri">'+b('ok','✓','Works')+b('bad','✕','Not working')+b('na','–','Can’t test')+'</span></div>'; }).join(''); };
+    paint();
+    var mo = new MutationObserver(function(){ if (!document.body.contains(m)) fin(false); });
+    var fin = function(v){ if (!done) { done = true; mo.disconnect(); res(v); } };
+    mo.observe(document.body, {childList:true});
+    m.addEventListener('click', function(e){
+      var b = e.target.closest('[data-pck]'); if (b) { var k = b.getAttribute('data-pck'), v = b.getAttribute('data-v'); cur[k] = cur[k] === v ? '' : v; paint(); return; }
+      if (e.target.closest('[data-pcall]')) { list.forEach(function(ch){ cur[ch[0]] = 'ok'; }); paint(); }
+    });
+    $('#pc-ok', m).addEventListener('click', function(){
+      var miss = list.filter(function(ch){ return !cur[ch[0]]; });
+      if (miss.length) { $('#pc-err', m).textContent = 'Check every item, or mark it “can’t test”.'; return; }
+      var f = {post: cur}, bh = Math.round(num(($('#pc-bh', m)||{}).value)); if (bh > 0 && bh <= 100) f.bhPost = bh;
+      var bad = list.filter(function(ch){ return cur[ch[0]] === 'bad'; }).map(function(ch){ return ch[1]; });
+      patchTicket(byId(t.id) || t, f, [logEntry('did the after-repair check' + (bad.length ? ' (not working: ' + bad.join(', ') + ')' : ', all good'))]);
+      fin(true); m.remove();
+    });
+  });
+}
+function pickSigBox(t){
+  return new Promise(function(res){
+    var done = false, mo = null, fin = function(v){ if (!done) { done = true; if (mo) mo.disconnect(); res(v); } };
+    var m = modalShell('ps', 'Pickup signature · #' + t.num,
+      '<p class="muted" style="margin-bottom:12px">I got my ' + esc((t.device||{}).model || 'device') + ' back and checked that it works: <b>' + esc(repairsText(t)) + '</b>.</p>' +
+      '<div class="sigpad" id="ps-pad" style="height:180px"><div class="ln"></div><canvas></canvas><div class="ph">Sign here</div></div><div class="sigbar"><span>' + esc((t.customer||{}).name || '') + '</span><button type="button" class="link" data-ps-clear>Clear</button></div>',
+      '<button class="btn ghost" id="ps-skip">Skip</button><button class="btn" id="ps-ok">Save and mark picked up</button>');
+    var pad = sigPad($('#ps-pad', m));
+    mo = new MutationObserver(function(){ if (!document.body.contains(m)) fin(null); }); mo.observe(document.body, {childList:true});
+    m.addEventListener('click', function(e){ if (e.target.closest('[data-ps-clear]')) pad.clear(); });
+    $('#ps-skip', m).addEventListener('click', function(){ fin('skip'); m.remove(); });
+    $('#ps-ok', m).addEventListener('click', function(){
+      if (!pad.has()) { $('#ps-err', m).textContent = 'Have the customer sign first, or tap Skip.'; return; }
+      patchTicket(byId(t.id) || t, {pickSig: pad.data(), pickSigAt: Date.now()}, [logEntry('got the customer’s pickup signature')]);
+      fin('signed'); m.remove();
+    });
+  });
+}
+function shopSetupPanel(){
+  var dis = S.canWrite ? '' : ' disabled', bins = S.settings.bins || [], lns = S.settings.loaners || [], out = loanersOut();
+  return '<div class="panel"><h2>Shelves and loaner phones</h2><p class="d">Shelf names show up as quick picks when you set where a phone is kept. Loaner phones can be handed out from any ticket.</p>' +
+    '<h3 class="sh3">Shelves / bins</h3><div class="chips" style="margin-bottom:10px">' + (bins.length ? bins.map(function(b){ return '<span class="chip">' + esc(b) + (S.canWrite ? ' <button class="x sm" data-binrm="' + esc(b) + '" aria-label="Remove ' + esc(b) + '">✕</button>' : '') + '</span>'; }).join('') : '<span class="t2">None yet. Example: A1, A2, B1…</span>') + '</div>' +
+    (S.canWrite ? '<form class="inline" data-form="addbin"><label class="sr" for="bin-new">New shelf</label><input class="in" id="bin-new" maxlength="12" placeholder="e.g. A1" style="max-width:160px"><button class="btn sm dark" type="submit">Add shelf</button></form>' : '') +
+    '<h3 class="sh3" style="margin-top:18px">Loaner phones</h3>' + (lns.length ? '<table class="rtable"><tbody>' + lns.map(function(x){ var tk = out[x.id]; return '<tr><td>' + esc(x.name) + '</td><td class="t2">' + (tk ? 'Out with ' + esc((tk.customer||{}).name || '') + ' · #' + esc(tk.num) : 'Available') + '</td><td class="right">' + (S.canWrite && !tk ? '<button class="link red" data-lnrm="' + esc(x.id) + '">Remove</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="t2" style="margin:0 0 8px">None yet.</p>') +
+    (S.canWrite ? '<form class="inline" data-form="addloaner" style="margin-top:10px"><label class="sr" for="ln-new">Loaner name</label><input class="in" id="ln-new" maxlength="40" placeholder="e.g. Loaner 1 · iPhone 11" style="max-width:260px"><button class="btn sm dark" type="submit">Add loaner</button></form>' : '') +
+  '</div>';
 }
 function setTeam(){
   var techs = (S.settings.techs||[]).map(function(n, i){
@@ -1722,7 +2063,20 @@ function savePublic(patch){
   return enqueue('public/site', function(){ return retryOnce(function(){ return S.db.doc('public/site').set(patch, {merge:true}); }); }).then(function(){ toast('Saved. The website updates right away.'); }).catch(writeErr);
 }
 /* ---------- text messages through Twilio (a Twilio Function link, or the Firebase "Send Messages with Twilio" add-on) ---------- */
-function canTwilio(t){ return S.settings.twilioOn === true && !!t && t.textOk !== false && /^\+1\d{10}$/.test(e164((t.customer||{}).phone)); }
+function custNoText(c){ return !!(((S.custs||{})[custKey(c||{})] || {}).noText); }
+function canTwilio(t){ return S.settings.twilioOn === true && !!t && t.textOk !== false && !custNoText(t.customer) && /^\+1\d{10}$/.test(e164((t.customer||{}).phone)); }
+function noTextWhy(t){
+  if (S.settings.twilioOn !== true) return 'shop texts are turned off (Settings → Texts)';
+  if (!/^\+1\d{10}$/.test(e164((t.customer||{}).phone))) return 'there’s no US mobile number on the ticket';
+  if (custNoText(t.customer)) return 'they replied STOP to the shop number';
+  if (t.textOk === false) return 'they haven’t said yes to texts on this ticket';
+  return '';
+}
+function markStop(m){
+  var t = m && m.ticketId ? byId(m.ticketId) : null;
+  if (t && t.textOk !== false) patchTicket(t, {textOk:false}, [logEntry('turned texts off: the customer replied STOP')]);
+  if (t && S.db) { var key = custKey(t.customer); S.custs = S.custs || {}; S.custs[key] = Object.assign({}, S.custs[key]||{}, {noText:true}); S.db.doc('customers/' + key).set({noText:true, updatedAt:Date.now()}, {merge:true}).catch(function(){}); }
+}
 function smsClean(b){ return String(b||'').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/ /g, ' ').replace(/\s+/g, ' ').trim(); }
 function segs(b){ b = String(b||''); var gsm = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/.test(b); var one = gsm ? 160 : 70, many = gsm ? 153 : 67; return b.length <= one ? 1 : Math.ceil(b.length / many); }
 function msgStatus(m){
@@ -1755,6 +2109,7 @@ function fnSend(ref, doc){
   }, function(e){
     var why = e.code ? twErr(e.code, e.message) : String(e.message || e).slice(0, 120);
     ref.update({delivery: {state: 'ERROR', errorMessage: why}}).catch(function(){});
+    if (String(e.code) === '21610') markStop(doc);
     toast('Text didn’t send: ' + why);
   });
 }
@@ -1779,6 +2134,7 @@ function pollTexts(){
       var bad = /^(failed|undelivered)$/.test(s.status);
       var d = {state: /^(delivered|sent|read)$/.test(s.status) ? 'SUCCESS' : bad ? 'ERROR' : 'PROCESSING', info: {status: s.status, errorCode: s.errorCode || null}};
       if (bad) d.errorMessage = twErr(s.errorCode, 'the carrier didn’t deliver it');
+      if (bad && String(s.errorCode) === '21610') markStop(m);
       S.db.collection('messages').doc(m.id).update({delivery: d}).catch(function(){});
     });
   }).catch(function(){}).then(function(){
@@ -1801,18 +2157,367 @@ function sendText(t, body, kind){
     return id;
   });
 }
+/* ---------- automatic texts ---------- */
+var AUTO = [
+  ['checkin','Checked in','When a ticket is checked in','Confirms you have their device, with a link to track the repair.', true],
+  ['part','Part ordered','When you mark a part as ordered','Lets them know it may take a day or two.', false],
+  ['ready','Ready for pickup','The moment you tap Ready','Includes any balance due and your hours.', true],
+  ['nofix','Couldn’t fix','When you tap Ready on a ticket marked “Couldn’t fix it”','Tells them kindly so they can come get it.', true],
+  ['remind','Pickup reminder','If the phone is still waiting','After {remind1} days, then again after {remind2} days.', true],
+  ['receipt','Receipt at pickup','Right when a paid phone is picked up','What you fixed, what they paid and the warranty. Adds your Google review link when it’s a good time to ask, so they don’t get a second text later.', true],
+  ['review','Review request','Thank-you with your Google review link after pickup','{reviewHrs} hours after pickup, unless the receipt text already asked. Skips anyone asked in the last 6 months, refunds, warranty returns and “Heads up” customers.', true],
+  ['appt','Appointment reminder','The evening before an online booking','Only for people who said yes to texts when they booked.', true]
+];
+var AUTO_KIND = {}; AUTO.forEach(function(a){ AUTO_KIND[a[1]] = a[0]; });
+var AUTO_CFG = {remind1:3, remind2:10, reviewHrs:2};
+var DEF_TPL = {
+  checkin: 'Hi {first}, this is iFixPhones. We’ve got your {device} (ticket {ticket}){due}. We’ll text you when it’s done. Track it here: {link}',
+  part: 'Hi {first}, the part for your {device} has been ordered. We’ll let you know as soon as it arrives. – iFixPhones',
+  ready: 'Hi {first}, your {device} is ready for pickup at iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
+  nofix: 'Hi {first}, this is iFixPhones. We’re sorry, we weren’t able to fix your {device}. It’s ready to pick up at 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
+  remind: 'Hi {first}, a friendly reminder that your {device} is ready at iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
+  receipt: 'Hi {first}, thanks for choosing iFixPhones! Receipt for ticket {ticket}: {device}, {repairs}. Total paid {paid}. Warranty: {warranty}. Policy: ifixphones.net/policy.html. {reviewask}',
+  receipt_es: 'Hola {first}, ¡gracias por elegir iFixPhones! Recibo del ticket {ticket}: {device}, {repairs}. Total pagado {paid}. Garantía: {warranty}. Política: ifixphones.net/policy.html. {reviewask}',
+  review: 'Hi {first}, thanks for choosing iFixPhones! If we took good care of your {device}, would you leave us a quick Google review? It really helps a small local shop. {review}',
+  appt: 'Hi {first}, this is iFixPhones. A reminder about your repair appointment {when}. Need a different time? Call us at (210) 773-3548.',
+  checkin_es: 'Hola {first}, le escribe iFixPhones. Recibimos su {device} (ticket {ticket}){due}. Le avisaremos por mensaje cuando esté listo. Siga su reparación aquí: {link}',
+  part_es: 'Hola {first}, ya pedimos la pieza para su {device}. Le avisaremos en cuanto llegue. – iFixPhones',
+  ready_es: 'Hola {first}, su {device} está listo para recoger en iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Abierto lun–sáb 10–8, dom 12–6.',
+  nofix_es: 'Hola {first}, le escribe iFixPhones. Lo sentimos, no pudimos reparar su {device}. Ya puede recogerlo en 9055 Marbach Rd, Suite 105. {balance} Abierto lun–sáb 10–8, dom 12–6.',
+  remind_es: 'Hola {first}, le recordamos que su {device} está listo en iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Abierto lun–sáb 10–8, dom 12–6.',
+  review_es: 'Hola {first}, ¡gracias por elegir iFixPhones! Si cuidamos bien su {device}, ¿nos dejaría una reseña rápida en Google? Ayuda mucho a un negocio local pequeño. {review}',
+  appt_es: 'Hola {first}, le escribe iFixPhones. Le recordamos su cita de reparación {when}. ¿Necesita otra hora? Llámenos al (210) 773-3548.'
+};
+function autoOn(k){
+  var a = S.settings.auto || {};
+  if (a[k] != null) return a[k] !== false;
+  if (k === 'checkin' && S.settings.autoCheckin === false) return false;
+  if (k === 'ready' && S.settings.autoReady === false) return false;
+  var d = AUTO.filter(function(x){ return x[0] === k; })[0]; return d ? d[4] : false;
+}
+function autoNum(k){ var v = num((S.settings.autoCfg||{})[k]); return v > 0 ? v : AUTO_CFG[k]; }
+function quietNow(ts){ if (window.__noQuiet) return false; var h = new Date(ts || Date.now()).getHours(); return h < 9 || h >= 20; }
+function tplCtx(t, es){
+  var c = t.customer || {}, d = t.device || {}, bal = !t.paid && t.status !== 'cancel' ? balance(t) : 0;
+  var first = String(c.name || '').trim().split(/\s+/)[0] || '';
+  return {first: first || (es ? '' : 'there'), device: d.model || (es ? 'equipo' : 'device'), ticket: t.num ? '#' + t.num : '', link: t.num ? statusUrl(t) : '',
+    balance: bal ? (es ? 'Saldo pendiente: ' : 'Balance due: ') + money(bal) + '.' : '',
+    due: t.dueAt && ['in','part','repair'].indexOf(t.status) > -1 ? (es ? ' y esperamos tenerlo listo ' + dueTextEs(t.dueAt) : ' and expect it ready ' + dueText(t.dueAt)) : '',
+    review: (S.pub||{}).reviewUrl || '', when: '', repairs: repairsText(t), paid: paidTxt(t, es), warranty: warrTxt(t, es), reviewask: ''};
+}
+function paidTxt(t, es){
+  var parts = [], dep = r2(num(t.deposit) + num(t.depSurcharge));
+  if (num(t.deposit)) parts.push((es ? 'depósito ' : 'deposit ') + money(dep));
+  if (t.payMethod === 'Split' && t.split && t.split.length) t.split.forEach(function(x){ parts.push(x.m + ' ' + money(x.a)); });
+  else if (t.payMethod) parts.push(t.payMethod + (parts.length ? ' ' + money(r2(collected(t) - dep)) : ''));
+  return money(collected(t)) + (parts.length ? ' (' + parts.join(' + ') + ')' : '');
+}
+function warrTxt(t, es){
+  var w = t.warranty || 'None', end = warrantyEnd(t);
+  var rt = repairsText(t), o = /oled/i.test(rt), i = /incell/i.test(rt);
+  var note = es ? [o ? 'OLED suave: 30 días solo por fallas, no por roturas ni caídas' : '', i ? 'Incell: sin garantía' : ''] : [o ? 'Soft OLED: 30 days for glitches only, not breakage or drops' : '', i ? 'Incell: no warranty' : ''];
+  note = note.filter(Boolean).join('. ');
+  var base = w === 'None' ? (es ? 'ninguna' : 'none') : (es ? (WARR_ES[w] || w) : w) + (end ? (es ? ', hasta el ' + new Date(end).toLocaleDateString('es-US', {day:'numeric', month:'short', year:'numeric'}) : ', until ' + dateOnly(end)) : '');
+  return base + (note && w !== 'None' ? '. ' + note : '');
+}
+function reviewOk(t, now){
+  if (t.reviewAskedAt || t.reviewSkip || refundsOf(t).length || t.warrantyReturn || t.nofix) return false;
+  var ck = custKey(t.customer);
+  if (((S.custs||{})[ck] || {}).flag === 'caution') return false;
+  return !S.tickets.some(function(x){ return x.id !== t.id && custKey(x.customer) === ck && (x.reviewAskedAt || 0) > now - 180*86400e3; });
+}
+function receiptAuto(t){
+  if (!t || t.rcptTextAt || !t.paid || t.status !== 'done' || !autoOn('receipt') || refundsOf(t).length) return;
+  if ((t.pickedUpAt || 0) < Date.now() - 12*3600e3 || quietNow()) return;
+  var name = String((t.customer||{}).name||'').split(' ')[0] || 'the customer', why = noTextWhy(t);
+  if (why) { if (S.settings.twilioOn === true) toast('No receipt text for ' + name + ': ' + why + '.'); return; }
+  var es = isEs(t), url = (S.pub||{}).reviewUrl || '', now = Date.now();
+  var ask = !!url && autoOn('review') && reviewOk(t, now), ctx = tplCtx(t, es);
+  ctx.reviewask = ask ? (es ? 'Si le atendimos bien, una reseña rápida en Google nos ayuda mucho: ' : 'If we did a good job, a quick Google review helps a small shop a lot: ') + url : '';
+  var body = customTpl('receipt', ctx, es) || fillTpl(DEF_TPL[es ? 'receipt_es' : 'receipt'], ctx);
+  var asked = ask && body.indexOf(url) > -1, f = {rcptTextAt:now};
+  if (asked) { f.reviewAskedAt = now; f.reviewAuto = 'receipt'; }
+  patchTicket(t, f, []);
+  sendText(t, body, 'Receipt at pickup').then(function(){ toast('Texted ' + name + ' the receipt' + (asked ? ' and review link' : '')); }, function(){
+    var live = byId(t.id), back = {rcptTextAt:0}; if (asked) { back.reviewAskedAt = 0; back.reviewAuto = false; }
+    if (live) patchTicket(live, back, []);
+  });
+}
+function fillTpl(str, ctx){
+  return String(str||'').replace(/\{(\w+)\}/g, function(m, k){ return ctx[k] != null ? ctx[k] : m; })
+    .replace(/[ \t]+([.,!?])/g, '$1').replace(/ {2,}/g, ' ').trim();
+}
+function customTpl(k, ctx, es){ var v = (S.settings.tpl||{})[k + (es ? '_es' : '')]; return v && String(v).trim() ? fillTpl(v, ctx) : ''; }
+function autoMsg(t, k, lang){
+  var es = isEs(t, lang), ctx = tplCtx(t, es);
+  return customTpl(k, ctx, es) || fillTpl(DEF_TPL[k + (es ? '_es' : '')] || DEF_TPL[k], ctx);
+}
+function apptWhen(r, es){
+  var at = apptTs(r), tm = new Date(); tm.setDate(tm.getDate() + 1);
+  var dayTxt = sameDay(at, Date.now()) ? (es ? 'hoy' : 'today') : sameDay(at, tm.getTime()) ? (es ? 'mañana' : 'tomorrow') : parseDay(r.day).toLocaleDateString(es ? 'es-US' : 'en-US', {weekday:'long', month:'long', day:'numeric'});
+  return dayTxt + (es ? ' a las ' : ' at ') + (r.time || '');
+}
+function apptTs(r){ return r.apptAt || timeToMs(r.day, r.time); }
+function apptMsg(r){
+  var es = r.lang === 'es', first = String(r.name||'').trim().split(/\s+/)[0] || '';
+  var ctx = {first: first || (es ? '' : 'there'), device: r.device || r.model || (es ? 'equipo' : 'phone'), ticket:'', link:'', balance:'', due:'', review:'', when: apptWhen(r, es)};
+  return customTpl('appt', ctx, es) || fillTpl(DEF_TPL[es ? 'appt_es' : 'appt'], ctx);
+}
+function sendTextTo(to, body, extra){
+  var es = extra && extra.lang === 'es';
+  var first = !(S.msgs || []).some(function(m){ return m.to === to; });
+  if (first && !/STOP/.test(body)) body += es ? ' Responda STOP para no recibir mensajes.' : ' Reply STOP to opt out.';
+  return queueText(to, body, extra);
+}
 function autoText(t, kind){
-  if (!t || !canTwilio(t)) return;
-  if (kind === 'Checked in' && S.settings.autoCheckin === false) return;
-  if (kind === 'Ready for pickup' && (S.settings.autoReady === false || (t.readyTextAt || 0) > Date.now() - 12*3600e3)) return;
-  var tp = templates(t).filter(function(x){ return x[0] === kind; })[0]; if (!tp) return;
-  sendText(t, tp[1], kind).then(function(){
-    if (kind === 'Ready for pickup') { var live = byId(t.id); if (live) patchTicket(live, {readyTextAt: Date.now()}, []); }
-    toast('Texted ' + (String((t.customer||{}).name||'').split(' ')[0] || 'the customer') + ': ' + kind);
+  var k = AUTO_KIND[kind];
+  if (!t || !k || !autoOn(k)) return;
+  var name = String((t.customer||{}).name||'').split(' ')[0] || 'the customer';
+  var why = noTextWhy(t);
+  if (why) {
+    if ((k === 'ready' || k === 'nofix') && (S.settings.twilioOn === true || !S.toldTextsOff)) { S.toldTextsOff = true; toast('Didn’t text ' + name + ': ' + why + '.'); }
+    else if (k === 'checkin' && S.settings.twilioOn === true) toast('No check-in text for ' + name + ': ' + why + '.');
+    return;
+  }
+  if ((k === 'ready' || k === 'nofix') && (t.readyTextAt || 0) > Date.now() - 12*3600e3) return;
+  if (k === 'part' && t.partTextAt) return;
+  sendText(t, autoMsg(t, k), kind).then(function(){
+    var live = byId(t.id), f = {};
+    if (k === 'ready' || k === 'nofix') f.readyTextAt = Date.now();
+    if (k === 'part') f.partTextAt = Date.now();
+    if (live && Object.keys(f).length) patchTicket(live, f, []);
+    toast('Texted ' + name + ': ' + kind);
   }).catch(function(){});
 }
+/* timed texts run on whichever signed-in device has the app open; a transaction makes sure only one device sends each one */
+function claimDoc(path, test, patch){
+  var ref = S.db.doc(path);
+  var run = typeof S.db.runTransaction === 'function'
+    ? S.db.runTransaction(function(tx){ return tx.get(ref).then(function(sn){ var d = sn.exists ? sn.data() : null; if (!d || !test(d)) return false; tx.update(ref, patch); return true; }); })
+    : ref.get().then(function(sn){ var d = sn.exists ? sn.data() : null; if (!d || !test(d)) return false; return ref.update(patch).then(function(){ return true; }); });
+  return run.catch(function(){ return false; });
+}
+function autoJobs(now){
+  var jobs = [], day = 86400e3;
+  if (autoOn('remind')) S.tickets.forEach(function(t){
+    if (t.status !== 'ready' || !canTwilio(t)) return;
+    var ra = readyAt(t), n = t.remindFor === ra ? (t.remindN || 0) : 0;
+    var due = n === 0 ? ra + autoNum('remind1') * day : n === 1 ? ra + autoNum('remind2') * day : 0;
+    if (!due || now < due || now - due > 3*day) return;
+    if ((t.pickupRemindedAt || 0) > now - 2*day) return;
+    jobs.push({k:'remind', id:t.id, ra:ra, n:n});
+  });
+  if (autoOn('review')) S.tickets.forEach(function(t){
+    if (t.status !== 'done' || !t.pickedUpAt || !canTwilio(t)) return;
+    if (now - t.pickedUpAt < autoNum('reviewHrs') * 3600e3 || now - t.pickedUpAt > 3*day) return;
+    if (!reviewOk(t, now)) return;
+    jobs.push({k:'review', id:t.id});
+  });
+  if (autoOn('appt')) (S.reqs||[]).forEach(function(r){
+    if (!isBooking(r) || r.status === 'cancel' || r.status === 'done' || r.textOk !== true || r.remindAt) return;
+    var at = apptTs(r); if (!at || at < now + 90*60e3) return;
+    var eve = new Date(at); eve.setHours(0,0,0,0); eve = eve.getTime() - 6*3600e3;
+    if (now < eve || (r.createdAt || 0) > eve) return;
+    var to = e164(r.phone); if (!/^\+1\d{10}$/.test(to)) return;
+    jobs.push({k:'appt', id:r.id, to:to});
+  });
+  return jobs;
+}
+function runJob(j){
+  var now = Date.now();
+  if (j.k === 'remind') return claimDoc('tickets/' + j.id, function(d){ return d.status === 'ready' && (d.remindFor === j.ra ? (d.remindN || 0) : 0) === j.n && !((d.pickupRemindedAt || 0) > now - 2*86400e3); }, {remindFor:j.ra, remindN:j.n + 1, pickupRemindedAt:now}).then(function(ok){
+    var t = byId(j.id); if (ok && t) return sendText(t, pickupMsg(t), 'Pickup reminder');
+  });
+  if (j.k === 'review') return claimDoc('tickets/' + j.id, function(d){ return d.status === 'done' && !d.reviewAskedAt && !d.reviewSkip; }, {reviewAskedAt:now, reviewAuto:true}).then(function(ok){
+    var t = byId(j.id); if (ok && t) return sendText(t, reviewMsg(t), 'Review request');
+  });
+  if (j.k === 'appt') return claimDoc('requests/' + j.id, function(d){ return !d.remindAt && d.status !== 'cancel' && d.status !== 'done'; }, {remindAt:now}).then(function(ok){
+    var r = reqById(j.id); if (ok && r) return sendTextTo(j.to, apptMsg(r), {reqId:r.id, kind:'Appointment reminder', lang:r.lang === 'es' ? 'es' : ''});
+  });
+  return Promise.resolve();
+}
+var autoBusy = false;
+function autoTick(){
+  if (autoBusy || !S.db || S.status !== 'ready' || !S.canWrite || !S.settingsLoaded || S.settings.twilioOn !== true) return;
+  var now = Date.now(); if (quietNow(now)) return;
+  var jobs = autoJobs(now).slice(0, 6); if (!jobs.length) return;
+  autoBusy = true;
+  jobs.reduce(function(pr, j){ return pr.then(function(){ return runJob(j); }).catch(function(){}); }, Promise.resolve()).then(function(){ autoBusy = false; }, function(){ autoBusy = false; });
+}
+setInterval(autoTick, 60000);
+if (window.__noNav) window.__autoTick = autoTick;
+document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.getAttribute && d.getAttribute('data-adet')) { S.adetOpen = S.adetOpen || {}; S.adetOpen[d.getAttribute('data-adet')] = d.open; } }, true);
+function autoTextsPanel(){
+  var on = S.settings.twilioOn === true, ms = S.msgs || [], dis = S.canWrite ? '' : ' disabled';
+  var sample = {first:'Maria', device:'iPhone 15', ticket:'#1050', link:'https://ifixphones.net/status.html?n=1050&p=0142', balance:'Balance due: $89.00.', due:' and expect it ready today at 5 PM', review:(S.pub||{}).reviewUrl || '(your Google review link)', when:'tomorrow at 2:00 PM', repairs:'Screen (OLED)', paid:'$161.29 (Cash)', warranty:'90 days, until Mar 5, 2027. Soft OLED: 30 days for glitches only, not breakage or drops', reviewask:'If we did a good job, a quick Google review helps a small shop a lot: ' + ((S.pub||{}).reviewUrl || '(your Google review link)')};
+  var cfgIn = function(k, lab, max){ return '<label class="inline" style="gap:6px"><input class="in" type="number" min="1" max="'+max+'" style="width:76px" data-autocfg="'+k+'" value="'+autoNum(k)+'"'+dis+'> '+lab+'</label>'; };
+  var rows = AUTO.map(function(a){
+    var k = a[0], cnt = ms.filter(function(m){ return m.kind === a[1]; }).length, tp = S.settings.tpl || {};
+    var desc = a[3].replace('{remind1}', autoNum('remind1')).replace('{remind2}', autoNum('remind2')).replace('{reviewHrs}', autoNum('reviewHrs'));
+    var timing = k === 'remind' ? '<div class="inline" style="gap:14px;flex-wrap:wrap;margin:4px 0 10px">' + cfgIn('remind1', 'days for the first reminder', 30) + cfgIn('remind2', 'days for the second', 60) + '</div>'
+      : k === 'review' ? '<div class="inline" style="margin:4px 0 10px">' + cfgIn('reviewHrs', 'hours after pickup', 48) + '</div>' : '';
+    var cur = tp[k] && String(tp[k]).trim() ? tp[k] : DEF_TPL[k];
+    return '<div class="arow">' +
+      '<label class="check"><input type="checkbox" data-auto="'+k+'"'+(autoOn(k)?' checked':'')+dis+'><span><b>'+esc(a[1])+'</b> <span class="t2">· '+esc(a[2])+'</span><span class="hint" style="display:block;margin:2px 0 0">'+esc(desc)+(cnt ? ' Sent this month: '+cnt+'.' : '')+'</span></span></label>' +
+      '<details class="adet" data-adet="'+k+'"'+((S.adetOpen||{})[k]?' open':'')+'><summary class="link">Change the wording'+(k === 'remind' || k === 'review' ? ' or timing' : '')+'</summary>' + timing +
+        '<div class="f"><label for="tpl-'+k+'">English</label><textarea class="in" id="tpl-'+k+'" rows="3" data-tpl="'+k+'" placeholder="'+esc(DEF_TPL[k])+'"'+dis+'>'+esc(tp[k]||'')+'</textarea></div>' +
+        '<div class="f" style="margin-top:8px"><label for="tpl-'+k+'_es">Spanish</label><textarea class="in" id="tpl-'+k+'_es" rows="3" data-tpl="'+k+'_es" placeholder="'+esc(DEF_TPL[k+'_es'])+'"'+dis+'>'+esc(tp[k+'_es']||'')+'</textarea></div>' +
+        '<p class="hint">Leave a box empty to use the wording shown in gray. Fill-ins: {first} first name · {device} · {ticket} · {link} tracking link · {balance} balance due · {review} Google review link' + (k === 'appt' ? ' · {when} day and time' : '') + (k === 'checkin' ? ' · {due} promised time' : '') + (k === 'receipt' ? ' · {repairs} what you fixed · {paid} total and how they paid · {warranty} · {reviewask} the review ask (left out when it’s not a good time to ask)' : '') + '.</p>' +
+        '<div class="match" style="margin-top:8px"><b>Example:</b> '+esc(fillTpl(cur, sample))+'</div>' +
+        ((tp[k] || tp[k+'_es']) && S.canWrite ? '<div class="acts" style="margin-top:8px"><button class="btn sm ghost" data-tplreset="'+k+'">Use the standard wording</button></div>' : '') +
+      '</details></div>';
+  }).join('');
+  return '<div class="panel" id="auto-panel"><h2>Automatic texts</h2><p class="d">' + (on ? 'These go out on their own from the shop number to customers who said yes to texts.' : '<b>Shop texts are off.</b> Turn on “Send texts from the shop number” above and these start working.') + ' Reminders, review requests and appointment reminders only go out between 9 AM and 8 PM, while the app is open on at least one device.</p>' + rows + '</div>';
+}
+/* ---------- customer replies ---------- */
+var INBOX_EVERY = 120000, ibBusy = false, ibSeen = {}, ibLast = 0, ibView = null;
+function inboxOn(){ return S.settings.twilioOn === true && !!fnUrl() && S.canWrite && S.status === 'ready'; }
+function phone10(p){ return digits(p).slice(-10); }
+function unreadTexts(){ return (S.inbox || []).filter(function(x){ return !x.readAt && !x.stop; }); }
+function whoTexted(ph){
+  var d = phone10(ph), t = S.tickets.filter(function(x){ return phone10((x.customer||{}).phone) === d; }).sort(function(a, b){ return (b.createdAt||0) - (a.createdAt||0); })[0];
+  if (t) return {name: (t.customer||{}).name || fmtPhone(ph), t: t};
+  var r = (S.reqs || []).filter(function(x){ return phone10(x.phone) === d; })[0];
+  return {name: r && r.name ? r.name : fmtPhone(ph), t: null};
+}
+function ibStop(ph, on){
+  var w = whoTexted(ph), key = custKey({phone: fmtPhone(ph)});
+  S.custs = S.custs || {}; S.custs[key] = Object.assign({}, S.custs[key] || {}, {noText: !!on});
+  if (S.db) S.db.doc('customers/' + key).set({noText: !!on, updatedAt: Date.now()}, {merge:true}).catch(function(){});
+  if (w.t && on && w.t.textOk !== false) patchTicket(w.t, {textOk:false}, [logEntry('turned texts off: the customer replied STOP')]);
+  if (w.t && !on && w.t.textOk === false && ['done','cancel'].indexOf(w.t.status) < 0) patchTicket(w.t, {textOk:true}, [logEntry('turned texts back on: the customer replied START')]);
+}
+function inboxPoll(force){
+  if (!inboxOn() || ibBusy || (!force && document.hidden)) return Promise.resolve();
+  ibBusy = true; ibLast = Date.now();
+  var known = (S.inbox || []).reduce(function(a, x){ return Math.max(a, x.at || 0); }, 0);
+  var since = known ? known - 15*60e3 : Date.now() - 14*86400e3;
+  return fnPost({action: 'inbox', since: Math.round(since)}).then(function(j){
+    if (!Array.isArray(j.messages)) { S.inboxErr = 'old'; return; }
+    S.inboxErr = ''; S.inboxAt = Date.now();
+    var have = {}; (S.inbox || []).forEach(function(x){ have[x.id] = 1; });
+    var fresh = j.messages.filter(function(m){ return m && /^(SM|MM)[0-9a-f]{32}$/.test(m.sid) && /^\+\d{8,15}$/.test(m.from || '') && !have[m.sid] && !ibSeen[m.sid]; });
+    fresh.sort(function(a, b){ return num(a.at) - num(b.at); }).forEach(function(m){
+      ibSeen[m.sid] = 1;
+      var w = whoTexted(m.from), body = String(m.body || '').slice(0, 1600);
+      var o = {from: m.from, body: body, at: num(m.at) || Date.now(), media: num(m.media) || 0, name: String(w.name || '').slice(0, 80), tk: w.t ? w.t.id : '', tn: w.t ? w.t.num : ''};
+      var stop = /^\s*(stop|stopall|unsubscribe|cancel|end|quit|revoke|optout)\s*[.!]*\s*$/i.test(body), start = /^\s*(start|unstop)\s*[.!]*\s*$/i.test(body);
+      if (stop) o.stop = true;
+      S.db.doc('inbox/' + m.sid).set(o, {merge:true}).then(function(){
+        if (stop || start) ibStop(m.from, stop);
+        if (stop || Date.now() - o.at > 6*3600e3 || S.settings.pushTexts === false) return;
+        return claimDoc('inbox/' + m.sid, function(d){ return !d.pushed; }, {pushed: Date.now()}).then(function(won){ if (won) pushPhone('Text from ' + o.name, (body || 'Sent a photo').slice(0, 300)); });
+      }).catch(function(){});
+    });
+  }, function(e){ var em = String((e && e.message) || e); S.inboxErr = /US cell number|empty or too long/i.test(em) ? 'old' : em.slice(0, 140); }).then(function(){ ibBusy = false; if (S.view === 'settings') render(); });
+}
+setInterval(function(){ inboxPoll(false); }, INBOX_EVERY);
+if (window.__noNav) window.__inboxPoll = inboxPoll;
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - ibLast > 60000) inboxPoll(false); });
+function ibThreads(){
+  var by = {};
+  (S.inbox || []).forEach(function(x){ var k = phone10(x.from); if (!k) return; var o = by[k] = by[k] || {k:k, ph:x.from, last:0, unread:0, lastTxt:'', lastIn:true}; if ((x.at||0) > o.last) { o.last = x.at || 0; o.lastTxt = x.body || (x.media ? 'Sent a photo' : ''); o.lastIn = true; } if (!x.readAt && !x.stop) o.unread++; });
+  (S.msgs || []).forEach(function(m){ var o = by[phone10(m.to)]; if (o && (m.createdAt||0) > o.last) { o.last = m.createdAt || 0; o.lastTxt = m.body || ''; o.lastIn = false; } });
+  return Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.last - a.last; });
+}
+function ibThreadHtml(ph){
+  var d = phone10(ph), items = [];
+  (S.inbox || []).forEach(function(x){ if (phone10(x.from) === d) items.push({at:x.at || 0, inb:true, body:x.body, media:x.media}); });
+  (S.msgs || []).forEach(function(m){ if (phone10(m.to) === d) items.push({at:m.createdAt || 0, inb:false, body:m.body, st:msgStatus(m), by:m.by, kind:m.kind}); });
+  items.sort(function(a, b){ return a.at - b.at; });
+  if (!items.length) return '<p class="muted" style="text-align:center;padding:20px 0">No texts yet.</p>';
+  return items.map(function(x){
+    return '<div class="bub ' + (x.inb ? 'rx' : 'tx') + '">' + esc(x.body || '') + (x.media ? (x.body ? '<br>' : '') + '<i>📷 Sent a photo. Open it in the Twilio console.</i>' : '') + '</div>' +
+      '<div class="bubt ' + (x.inb ? 'rx' : 'tx') + '">' + esc(dt(x.at)) + (x.inb ? '' : ' · ' + esc(x.kind && x.kind !== 'Reply' ? x.kind : (x.by || 'Shop')) + ' · ' + esc(x.st || '')) + '</div>';
+  }).join('');
+}
+function ibRead(ph){
+  var d = phone10(ph), now = Date.now();
+  (S.inbox || []).forEach(function(x){ if (phone10(x.from) === d && !x.readAt) { x.readAt = now; S.db.doc('inbox/' + x.id).set({readAt: now, readBy: who()}, {merge:true}).catch(function(){}); } });
+}
+function ibRefresh(){ if (ibView && document.body.contains(ibView.m)) ibView.paint(true); else ibView = null; }
+function inboxBox(ph){
+  if (!S.me) { whoBox(); return; }
+  var old = document.getElementById('ib-t'); if (old) { var om = old.closest('.modal'); if (om) om.remove(); }
+  var cur = ph ? e164(ph) : '';
+  var m = modalShell('ib', 'Customer texts', '<div id="ib-body"></div>', '<button class="btn ghost" data-mclose>Close</button>', true);
+  m.classList.add('ibm');
+  var body = $('#ib-body', m);
+  function paint(live){
+    if (!cur) {
+      var th = ibThreads();
+      body.innerHTML = (S.inboxErr === 'old' ? '<div class="notice warn" style="margin-bottom:12px">Replies need a quick update in Twilio. See Settings → Texts and alerts.</div>' : '') +
+        (th.length ? th.map(function(o){ var w = whoTexted(o.ph); return '<button type="button" class="ibrow' + (o.unread ? ' unread' : '') + '" data-ibph="' + esc(o.ph) + '"><span class="av">' + esc(initials(w.name) || '#') + '</span><span class="ibmid"><b>' + esc(w.name) + (w.t ? ' <span class="t2">· #' + esc(w.t.num) + '</span>' : '') + '</b><span class="pv">' + (o.lastIn ? '' : 'You: ') + esc(o.lastTxt) + '</span></span><span class="ibtime">' + esc(rel(o.last)) + (o.unread ? '<span class="tbadge">' + o.unread + '</span>' : '') + '</span></button>'; }).join('')
+          : '<div class="empty" style="padding:24px 0"><h3>No replies yet</h3><p>When a customer texts the shop number, it shows up here.</p></div>') +
+        '<p class="hint" style="margin-top:12px">Checks for new texts every 2 minutes while the app is open. ' + (S.inboxAt ? 'Last checked ' + esc(ownTime(S.inboxAt)) + '.' : '') + ' <button type="button" class="link" data-ibnow>Check now</button></p>';
+      return;
+    }
+    var w = whoTexted(cur), stopd = custNoText({phone: fmtPhone(cur)});
+    if (!live || !$('#ib-thread', m)) {
+      body.innerHTML = '<div class="ibhead"><button type="button" class="link" data-ibback>‹ All texts</button><span class="grow"></span>' + (w.t ? '<button type="button" class="link" data-ibtk="' + esc(w.t.id) + '">Open ticket #' + esc(w.t.num) + '</button>' : '') + '</div>' +
+        '<div class="ibwho"><b>' + esc(w.name) + '</b> <span class="t2">' + esc(fmtPhone(cur)) + '</span></div>' +
+        '<div class="thread" id="ib-thread"></div>' +
+        (stopd ? '<div class="notice warn" style="margin-top:10px">They replied STOP, so the shop number can’t text them until they text START.</div>'
+          : '<div class="ibreply"><label class="sr" for="ib-in">Reply</label><textarea class="in" id="ib-in" rows="2" maxlength="600" placeholder="Write a reply…"></textarea><button type="button" class="btn" id="ib-send">Send</button></div><p class="hint" id="ib-cnt" style="margin-top:4px"></p>');
+    }
+    var tEl = $('#ib-thread', m), atBottom = !live || tEl.scrollHeight - tEl.scrollTop - tEl.clientHeight < 40;
+    tEl.innerHTML = ibThreadHtml(cur);
+    if (atBottom) tEl.scrollTop = tEl.scrollHeight;
+    ibRead(cur);
+  }
+  ibView = {m: m, paint: paint};
+  m.addEventListener('click', function(e){
+    var r = e.target.closest('[data-ibph]'); if (r) { cur = r.getAttribute('data-ibph'); paint(); var ta = $('#ib-in', m); if (ta) ta.focus(); return; }
+    if (e.target.closest('[data-ibback]')) { cur = ''; paint(); render(); return; }
+    if (e.target.closest('[data-ibnow]')) { e.target.textContent = 'Checking…'; inboxPoll(true).then(function(){ paint(); }); return; }
+    var tk = e.target.closest('[data-ibtk]'); if (tk) { var id = tk.getAttribute('data-ibtk'); m.remove(); S.view = 'tickets'; render(); openTicket(id); return; }
+    if (e.target.closest('#ib-send')) send();
+  });
+  m.addEventListener('input', function(e){ if (e.target.id === 'ib-in') { var v = smsClean(e.target.value), n = segs(v); $('#ib-cnt', m).textContent = v ? v.length + ' characters' + (n > 1 ? ' · ' + n + ' texts' : '') : ''; } });
+  m.addEventListener('keydown', function(e){ if (e.target.id === 'ib-in' && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
+  function send(){
+    var ta = $('#ib-in', m), b = $('#ib-send', m), v = String(ta.value || '').trim(), err = $('#ib-err', m);
+    if (!v) { err.textContent = 'Write something first.'; return; }
+    if (!/^\+1\d{10}$/.test(cur)) { err.textContent = 'That isn’t a US cell number.'; return; }
+    if (custNoText({phone: fmtPhone(cur)})) { err.textContent = 'They replied STOP. They have to text START first.'; return; }
+    err.textContent = ''; b.disabled = true; b.textContent = 'Sending…';
+    var w = whoTexted(cur);
+    queueText(cur, v, {kind: 'Reply', ticketId: w.t ? w.t.id : '', ticketNum: w.t ? w.t.num : 0}).then(function(){
+      ta.value = ''; $('#ib-cnt', m).textContent = ''; b.disabled = false; b.textContent = 'Send';
+      if (w.t) patchTicket(byId(w.t.id) || w.t, {}, [logEntry('texted the customer: “' + v.slice(0, 60) + (v.length > 60 ? '…' : '') + '”')]);
+      paint(true); var te = $('#ib-thread', m); if (te) te.scrollTop = te.scrollHeight; ta.focus();
+    }, function(){ b.disabled = false; b.textContent = 'Send'; err.textContent = 'Didn’t send. Check the connection and try again.'; });
+  }
+  var mo = new MutationObserver(function(){ if (!document.body.contains(m)) { mo.disconnect(); if (ibView && ibView.m === m) ibView = null; render(); } });
+  mo.observe(document.body, {childList:true});
+  paint();
+  if (Date.now() - ibLast > 30000) inboxPoll(true);
+}
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-ibopen]'); if (!b) return; e.preventDefault(); inboxBox(b.getAttribute('data-ibopen')); });
+function repliesPanel(){
+  if (S.settings.twilioOn !== true) return '';
+  var inc = fnUrl().replace(/\/[^\/]*$/, '/incoming'), err = S.inboxErr;
+  return '<div class="panel" id="replies-panel"><div class="phead"><h2>Customer replies</h2>' + (fnUrl() ? '<button class="btn sm ghost" data-act="inboxnow">Check now</button>' : '') + '</div><p class="d">When customers text the shop number back, their texts show up under 💬 Texts and on their ticket, and you can reply from the app.</p>' +
+    (err === 'old' ? '<div class="notice warn"><b>One-time Twilio update needed.</b> The Twilio function doesn’t know how to fetch replies yet.</div>' : err ? '<div class="notice warn">Couldn’t check for replies: ' + esc(err) + '</div>' : S.inboxAt ? '<div class="match ok">✓ Working. Last checked ' + esc(ownTime(S.inboxAt)) + '.</div>' : '') +
+    '<details class="adet" style="margin-top:10px"' + (err === 'old' ? ' open' : '') + '><summary class="link">Twilio setup steps</summary><ol class="steps">' +
+      '<li>In Twilio, open <b>Functions and Assets → Services</b> and your texts service.</li>' +
+      '<li>Open <b>/send</b>, replace all the code with the new send-text.js, and click <b>Save</b>.</li>' +
+      '<li>Click <b>Add → Add Function</b>, name it <b>/incoming</b>, paste incoming.js, click <b>Save</b>, and set it to <b>Protected</b>.</li>' +
+      '<li>Click <b>Deploy All</b>.</li>' +
+      '<li>Open <b>Messaging → Services</b>, your service, then <b>Integration</b>. Choose <b>Send a webhook</b>, paste <b>' + esc(inc || 'https://your-service.twil.io/incoming') + '</b> as the Request URL, and click <b>Save</b>.</li>' +
+    '</ol></details>' +
+    '<label class="check" style="margin-top:12px"><input type="checkbox" data-setting="pushTexts"' + (S.settings.pushTexts !== false ? ' checked' : '') + (S.canWrite ? '' : ' disabled') + '>Also send a phone alert (Pushover) when a customer texts</label>' +
+    '<p class="hint" style="margin-top:8px">The app checks every 2 minutes while it’s open on any device. Each check costs Twilio a tiny amount (about $1 a month if it’s open all day on two devices).</p></div>';
+}
 function textsList(t){
-  var ms = (S.msgs || []).filter(function(m){ return m.ticketId === t.id; });
+  var ms = (S.msgs || []).filter(function(m){ return m.ticketId === t.id; }), ph = (t.customer||{}).phone, d10 = phone10(ph);
+  var ins = d10 ? (S.inbox || []).filter(function(x){ return phone10(x.from) === d10 && (x.at || 0) > Date.now() - 30*86400e3; }) : [];
+  if (ins.length || (inboxOn() && /^\+1\d{10}$/.test(e164(ph)))) {
+    var un = ins.filter(function(x){ return !x.readAt && !x.stop; }).length, last = ins[0];
+    return '<div class="match ibmatch" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>' + (ins.length ? '💬 ' + (un ? un + ' new repl' + (un > 1 ? 'ies' : 'y') : 'Replies') : '💬 Texts') + '</b><button class="link" data-ibopen="' + esc(e164(ph)) + '">' + (ins.length ? 'Open the conversation' : 'Write a text') + '</button></div>' +
+      (last ? '<div style="margin-top:4px">“' + esc(String(last.body || 'Sent a photo').slice(0, 140)) + '” <span class="t2">· ' + esc(rel(last.at)) + '</span></div>' : '') +
+      ms.slice(0, 3).map(function(m){ return '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:4px"><span>' + esc(m.kind || 'Text') + ' · ' + esc(rel(m.createdAt)) + '</span><span class="t2">' + esc(msgStatus(m)) + '</span></div>'; }).join('') + '</div>';
+  }
   if (!ms.length) return '';
   return '<div class="match" style="margin-bottom:12px"><b>Texts this month</b>' + ms.slice(0, 5).map(function(m){ return '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:4px"><span>'+esc(m.kind || 'Text')+' · '+esc(rel(m.createdAt))+'</span><span class="t2">'+esc(msgStatus(m))+'</span></div>'; }).join('') + '</div>';
 }
@@ -1823,8 +2528,6 @@ function twilioPanel(){
   return '<div class="panel" id="tw-panel"><h2>Text messages</h2><p class="d">Text customers from the shop’s own number through Twilio instead of from your phone. Paste your Twilio send link below (see the setup guide), send yourself a test, then turn this on. Only customers who said yes to texts get them; for anyone else, “Text it” still opens your phone like before.</p>' +
     '<div class="field" style="margin-bottom:12px"><label for="tw-url">Twilio send link</label><div class="inline"><input class="in" id="tw-url" data-wsp placeholder="https://ifixphones-texts-1234.twil.io/send" value="'+esc(S.settings.twilioUrl||'')+'" autocomplete="off" spellcheck="false" style="max-width:420px"'+(S.canWrite?'':' disabled')+'><button class="btn" data-act="twurl"'+(S.canWrite?'':' disabled')+'>Save link</button></div><p class="hint">'+(fnUrl() ? 'Texts send through this link.' : S.settings.twilioUrl ? 'That link doesn’t look right. It should end in .twil.io/send.' : 'No link yet. Without one, texts wait for the Firebase add-on instead.')+'</p></div>' +
     '<label class="check"><input type="checkbox" data-setting="twilioOn"'+(on?' checked':'')+(S.canWrite?'':' disabled')+'><b>Send texts from the shop number (Twilio)</b></label>' +
-    '<label class="check" style="margin-top:8px"><input type="checkbox" data-setting="autoCheckin"'+(S.settings.autoCheckin!==false?' checked':'')+(S.canWrite?'':' disabled')+'>Text automatically when a ticket is checked in</label>' +
-    '<label class="check" style="margin-top:8px"><input type="checkbox" data-setting="autoReady"'+(S.settings.autoReady!==false?' checked':'')+(S.canWrite?'':' disabled')+'>Text automatically when it’s ready for pickup</label>' +
     '<div class="inline" style="margin-top:14px"><label class="sr" for="tw-to">Send a test text to</label><input class="in" id="tw-to" data-wsp inputmode="tel" placeholder="Your cell number" value="'+esc(S.settings.testTo||'')+'" style="max-width:220px"><button class="btn dark" data-act="twtest"'+(S.canWrite?'':' disabled')+'>Send a test text</button></div>' +
     (test ? '<p class="hint">Last test: <b>'+esc(msgStatus(test))+'</b> · '+esc(rel(test.createdAt))+'</p>' : '') +
     '<p class="hint" style="margin-top:8px">This month: <b>'+ms.length+'</b> text'+(ms.length===1?'':'s')+', about <b>'+money(cost)+'</b> in Twilio message fees (plus your number and registration).</p>' +
@@ -1933,13 +2636,10 @@ function dueTextEs(ts){
   return 'el ' + d.toLocaleDateString('es-US',{weekday:'long',day:'numeric',month:'short'}) + ' a las ' + time;
 }
 var WARR_ES = {'None':'Ninguna','30 days':'30 días','90 days':'90 días','6 months':'6 meses','1 year':'1 año'};
-function reviewMsg(t, lang){
-  var first = String((t.customer||{}).name||'').split(' ')[0] || 'there', url = (S.pub||{}).reviewUrl;
-  if (isEs(t, lang)) return 'Hola' + (first === 'there' ? '' : ' ' + first) + ', ¡gracias por elegir iFixPhones! Si cuidamos bien su ' + ((t.device||{}).model||'equipo') + ', ¿nos dejaría una reseña rápida en Google? Ayuda mucho a un negocio local pequeño.' + (url ? ' ' + url : '');
-  return 'Hi ' + first + ', thanks for choosing iFixPhones! If we took good care of your ' + ((t.device||{}).model||'device') + ', would you leave us a quick Google review? It really helps a small local shop.' + (url ? ' ' + url : '');
-}
+function reviewMsg(t, lang){ return autoMsg(t, 'review', lang); }
 function pickupMsg(t, lang){
   var first = String((t.customer||{}).name||'').split(' ')[0] || 'there', d = daysSince(readyAt(t));
+  if (d < 30) return autoMsg(t, 'remind', lang);
   if (isEs(t, lang)) {
     var dv = (t.device||{}).model||'equipo', nm = first === 'there' ? '' : ' ' + first;
     if (d >= 30) return 'Hola' + nm + ', le escribe iFixPhones. Su ' + dv + ' lleva ' + d + ' días listo. Según nuestra política de reparación, se cobra almacenamiento después de 30 días y los equipos que se dejan 90 días se consideran abandonados. Por favor recójalo en 9055 Marbach Rd, Suite 105 (lun–sáb 10–8, dom 12–6).';
@@ -2266,7 +2966,7 @@ function bbBox(item, pre){
     }).catch(writeErr);
   });
   var del = $('#bb-del', m);
-  if (del) del.addEventListener('click', function(){ if (!confirm('Delete this buyback record?')) return; m.remove(); S.db.doc('buybacks/'+item.id).delete().then(function(){ toast('Deleted'); }).catch(writeErr); });
+  if (del) del.addEventListener('click', async function(){ if (!(await needOwner('delete'))) return; if (!confirm('Delete this buyback record?')) return; m.remove(); S.db.doc('buybacks/'+item.id).delete().then(function(){ toast('Deleted'); }).catch(writeErr); });
 }
 
 /* ---------- photos ---------- */
@@ -2381,19 +3081,19 @@ function closeoutData(){
   var rg = dayRange(), a = rg[0], b = rg[1], inD = function(ts){ return ts >= a && ts < b; };
   var ev = ledger(a, b);
   var shop = ev.filter(function(e){ return e.kind !== 'buy' && e.kind !== 'bbsale'; });
-  var by = {}, credit = 0;
-  shop.forEach(function(e){ if (isCredit(e.m)) { if (e.kind !== 'refund') credit = r2(credit + e.a); return; } by[e.m] = r2((by[e.m]||0) + e.a); });
+  var by = {}, credit = 0, gcPaid = 0, gcSold = 0, gcBack = 0;
+  shop.forEach(function(e){ if (e.kind === 'gift') gcSold = r2(gcSold + e.a); if (e.kind === 'giftback') gcBack = r2(gcBack - e.a); if (e.m === GC) { if (e.kind !== 'refund') gcPaid = r2(gcPaid + e.a); return; } if (isCredit(e.m)) { if (e.kind !== 'refund') credit = r2(credit + e.a); return; } by[e.m] = r2((by[e.m]||0) + e.a); });
   var creditIssued = r2(shop.filter(function(e){ return e.kind === 'refund' && isCredit(e.m); }).reduce(function(s2,e){ return s2 - e.a; }, 0));
   var refunds = shop.filter(function(e){ return e.kind === 'refund' && !isCredit(e.m); });
   var paid = S.tickets.filter(function(t){ return t.paid && inD(t.paidAt); });
   var sales = (S.sales||[]).filter(function(x){ return inD(x.at); });
   var taxC = paid.reduce(function(s2,t){ return s2 + allTax(t); }, 0) + sales.reduce(function(s2,x){ return s2 + num(x.tax) + num(x.surTax); }, 0) - ev.filter(function(e){ return e.kind === 'refund'; }).reduce(function(s2,e){ return s2 + num(e.x.tax); }, 0);
-  var surC = paid.reduce(function(s2,t){ return s2 + cardFees(t); }, 0) + sales.reduce(function(s2,x){ return s2 + num(x.surcharge) - num(x.surTax); }, 0);
+  var surC = paid.reduce(function(s2,t){ return s2 + cardFees(t); }, 0) + sales.reduce(function(s2,x){ return s2 + num(x.surcharge) - num(x.surTax); }, 0) + (S.gcs||[]).filter(function(g){ return inD(g.at); }).reduce(function(s2,g){ return s2 + num(g.surcharge); }, 0);
   var deps = S.tickets.filter(function(t){ return num(t.deposit) && inD(t.depAt || t.createdAt); });
   var bbOut = (S.bb||[]).filter(function(x){ return inD(x.createdAt) && num(x.paid); });
   var bbIn = (S.bb||[]).filter(function(x){ return x.status === 'sold' && inD(x.soldAt); });
   var cash = ev.filter(function(e){ return e.m === 'Cash'; }).reduce(function(s2,e){ return s2 + e.a; }, 0);
-  return {day:new Date(a), by:by, total:r2(Object.keys(by).reduce(function(s2,k){ return s2 + by[k]; }, 0)), credit:credit, creditIssued:creditIssued,
+  return {day:new Date(a), by:by, total:r2(Object.keys(by).reduce(function(s2,k){ return s2 + by[k]; }, 0)), credit:credit, creditIssued:creditIssued, gcPaid:gcPaid, gcSold:gcSold, gcBack:gcBack,
     refunds:refunds, refundTotal:r2(refunds.reduce(function(s2,e){ return s2 - e.a; }, 0)), paid:paid, sales:sales, saleTotal:r2(sales.reduce(function(s2,x){ return s2 + num(x.total) + num(x.surcharge); }, 0)),
     taxC:r2(taxC), surC:r2(surC), deps:deps, depTotal:r2(deps.reduce(function(s2,t){ return s2 + num(t.deposit); }, 0)),
     checkedIn:S.tickets.filter(function(t){ return inD(t.createdAt); }).length, pickedUp:S.tickets.filter(function(t){ return t.status === 'done' && inD(t.pickedUpAt); }).length,
@@ -2408,12 +3108,14 @@ function closeoutPanel(){
     '<div class="g2" style="margin-top:12px"><div><table class="rtable"><tbody>' + (rows || '<tr><td class="muted">No money in yet today</td><td></td></tr>') +
       row('<b>Taken in</b>', '<b>'+money(d.total)+'</b>') +
       (d.credit ? row('<span class="t2">Paid with store credit (not cash)</span>', '<span class="t2">'+money(d.credit)+'</span>') : '') +
+      (d.gcPaid ? row('<span class="t2">Paid with gift cards (not cash)</span>', '<span class="t2">'+money(d.gcPaid)+'</span>') : '') +
       row('<span class="t2">Includes sales tax</span>', '<span class="t2">'+money(d.taxC)+'</span>') + (d.surC ? row('<span class="t2">Includes card fees</span>', '<span class="t2">'+money(d.surC)+'</span>') : '') +
     '</tbody></table></div>' +
     '<div><table class="rtable"><tbody>' + row('Checked in', d.checkedIn) + row('Picked up', d.pickedUp) + row('Deposits taken', money(d.depTotal)) +
       (d.sales.length ? row('Quick sales ('+d.sales.length+')', money(d.saleTotal)) : '') +
       (d.refunds.length ? row('Refunds ('+d.refunds.length+')', '−'+money(d.refundTotal)) : '') +
       (d.creditIssued ? row('Store credit given', money(d.creditIssued)) : '') +
+      (d.gcSold ? row('Gift cards sold', money(d.gcSold)) : '') + (d.gcBack ? row('Gift cards paid back', '−'+money(d.gcBack)) : '') +
       (d.bbOut.length || d.bbIn.length ? row('Phones bought', '−'+money(d.bbOutTotal)) + row('Phones sold', money(d.bbInTotal)) : '') +
       row('Still open / ready', d.open+' / '+d.ready) + '</tbody></table></div></div>' +
     '<div class="match" style="margin-top:12px">Cash in the drawer should be <b>'+money(d.cash)+'</b> more than this morning'+(d.bbOut.some(function(x){ return x.payMethod === 'Cash'; }) ? ' (after cash paid out for phones)' : '')+'. Card payments should match Square.</div></div>';
@@ -2423,11 +3125,11 @@ function closeoutDoc(){
   var tr = function(a, b){ return '<tr><td>'+a+'</td><td style="text-align:right">'+b+'</td></tr>'; };
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Close-out '+esc(dateOnly(d.day))+'</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:24px auto;padding:0 20px;font-size:13px;color:#1d1d1f}h1{font-size:20px;margin:0}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px solid #eee}.sig{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:24px}.sig div{border-top:1px solid #1d1d1f;padding-top:4px;font-size:11px;color:#555}</style></head><body>' +
     '<h1>iFixPhones · Close-out</h1><div>'+esc(d.day.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}))+' · printed by '+esc(who())+'</div>' +
-    '<h2>Money taken in</h2><table>' + Object.keys(d.by).map(function(k){ return tr(esc(k), money(d.by[k])); }).join('') + tr('<b>Total taken in</b>', '<b>'+money(d.total)+'</b>') + (d.credit ? tr('Paid with store credit (not cash)', money(d.credit)) : '') + tr('Sales tax collected (owed to Texas)', money(d.taxC)) + tr('Card fees', money(d.surC)) + tr('<b>Cash drawer should be up by</b>', '<b>'+money(d.cash)+'</b>') + '</table>' +
+    '<h2>Money taken in</h2><table>' + Object.keys(d.by).map(function(k){ return tr(esc(k), money(d.by[k])); }).join('') + tr('<b>Total taken in</b>', '<b>'+money(d.total)+'</b>') + (d.credit ? tr('Paid with store credit (not cash)', money(d.credit)) : '') + (d.gcPaid ? tr('Paid with gift cards (not cash)', money(d.gcPaid)) : '') + tr('Sales tax collected (owed to Texas)', money(d.taxC)) + tr('Card fees', money(d.surC)) + tr('<b>Cash drawer should be up by</b>', '<b>'+money(d.cash)+'</b>') + '</table>' +
     '<h2>Paid tickets</h2><table>' + (d.paid.map(function(t){ return tr('#'+esc(t.num)+' '+esc((t.customer||{}).name||'')+' · '+esc(repairsText(t)), money(r2(balance(t) + num(t.surcharge)))+' '+esc(payLabel(t))); }).join('') || tr('None','')) + '</table>' +
     (d.sales.length ? '<h2>Quick sales</h2><table>' + d.sales.map(function(x){ return tr(esc(saleText(x)), money(num(x.total) + num(x.surcharge)) + ' ' + esc(x.payMethod === 'Split' ? 'Split' : x.payMethod || '')); }).join('') + '</table>' : '') +
     (d.refunds.length ? '<h2>Refunds</h2><table>' + d.refunds.map(function(e){ return tr(esc(e.t ? '#' + e.t.num + ' ' + ((e.t.customer||{}).name||'') : 'Quick sale') + ' · ' + esc(e.x.reason||''), '−' + money(-e.a) + ' ' + esc(e.m)); }).join('') + '</table>' : '') +
-    '<h2>Other</h2><table>' + tr('Deposits taken', money(d.depTotal)) + tr('Checked in', d.checkedIn) + tr('Picked up', d.pickedUp) + tr('Phones bought (paid out)', money(d.bbOutTotal)) + tr('Phones sold', money(d.bbInTotal)) + (d.creditIssued ? tr('Store credit given', money(d.creditIssued)) : '') + tr('Still open / ready for pickup', d.open + ' / ' + d.ready) + '</table>' +
+    '<h2>Other</h2><table>' + tr('Deposits taken', money(d.depTotal)) + tr('Checked in', d.checkedIn) + tr('Picked up', d.pickedUp) + tr('Phones bought (paid out)', money(d.bbOutTotal)) + tr('Phones sold', money(d.bbInTotal)) + (d.creditIssued ? tr('Store credit given', money(d.creditIssued)) : '') + (d.gcSold ? tr('Gift cards sold', money(d.gcSold)) : '') + (d.gcBack ? tr('Gift cards paid back', money(d.gcBack)) : '') + tr('Still open / ready for pickup', d.open + ' / ' + d.ready) + '</table>' +
     '<h2>Drawer count</h2><table>' + tr('Cash counted', '$__________') + tr('Card total in Square', '$__________') + tr('Difference', '$__________') + '</table>' +
     '<div class="sig"><div>Counted by</div><div>Checked by</div></div></body></html>';
 }
@@ -2439,12 +3141,13 @@ function loyaltyVisit(){ return num(S.settings.loyaltyVisit) || 3; }
 function loyaltyPct(){ return S.settings.loyaltyPct == null || S.settings.loyaltyPct === '' ? 10 : num(S.settings.loyaltyPct); }
 function visitNo(t){ var k = custKey(t.customer); return S.tickets.filter(function(x){ return x.status !== 'cancel' && custKey(x.customer) === k && (x.createdAt||0) <= (t.createdAt||Date.now()); }).length; }
 function payBox(t){
-  var sr = surRate(), adds = {}, credit = creditOf(custKey(t.customer)), PAYX = PAY.concat(credit ? ['Store credit'] : []);
+  var sr = surRate(), adds = {}, credit = creditOf(custKey(t.customer)), PAYX = PAY.concat(credit ? ['Store credit'] : []).concat([GC]);
   var m = modalShell('py', 'Take payment · #' + esc(t.num),
     '<div class="f" style="margin-bottom:14px"><label>Add accessories</label><div class="chips" style="margin-top:4px;flex-wrap:wrap;overflow:visible">' + ACCS.map(function(a){ return '<button type="button" class="chip" data-acc="'+a.k+'" aria-pressed="false">'+esc(a.name)+' <i>'+money(accPrice(a.k))+'</i></button>'; }).join('') + '</div></div>' +
     '<div id="py-sum"></div>' +
     (credit ? '<div class="match" style="margin-top:12px">⭐ <b>'+money(credit)+' store credit</b> available. Choose “Store credit” below to use it.</div>' : '') +
     '<div class="f" style="margin-top:12px"><label for="py-m">Paid by</label><select class="in" id="py-m">'+PAYX.concat(['Split payment']).map(function(p){ return '<option'+(p===(S.lastPay||'Cash')?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></div>' +
+    '<div id="py-gcw" class="f" style="margin-top:12px"><label for="py-gc">Gift card code</label><input class="in gccode" id="py-gc" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" placeholder="e.g. K7QM-3XPD"><p class="hint" id="py-gch"></p></div>' +
     '<div id="py-cash" class="f" style="margin-top:12px"><label for="py-in">Cash received (optional)</label><input class="in" id="py-in" inputmode="decimal" placeholder="$"><p class="hint" id="py-chg"></p></div>' +
     '<div id="py-card" class="match" style="margin-top:12px"></div>' +
     '<div id="py-split" style="margin-top:12px"><div class="g2"><div class="f"><label for="py-m1">First payment</label><select class="in" id="py-m1">'+PAYX.map(function(p){ return '<option>'+p+'</option>'; }).join('')+'</select></div><div class="f"><label for="py-a1">Amount</label><input class="in" id="py-a1" inputmode="decimal"></div></div>' +
@@ -2474,9 +3177,19 @@ function payBox(t){
     $('#py-ctxh', m).textContent = cb.brk && a1 < nb ? 'Tax only on the ' + (m1 === 'Cash' ? m2 : m1).toLowerCase() + ' part. They pay ' + money(nb) + ' instead of ' + money(bal) + '.' : '';
     $('#py-splith', m).textContent = a1 && CARDISH.indexOf(m2) > -1 && sr ? 'Charge ' + money(withCard(r2(nb - a1), d)) + ' on Square for the card part (includes ' + sr + '%).' : '';
     var showAmt = sp ? (a1 && a1 < nb ? r2(nb + (CARDISH.indexOf(m1) > -1 && sr ? cardFee(a1, taxRateOf(d)).all : 0) + (CARDISH.indexOf(m2) > -1 && sr ? cardFee(r2(nb - a1), taxRateOf(d)).all : 0)) : nb) : (cardish ? withCard(bal, d) : bal);
+    var gcOn = meth === GC || (sp && (m1 === GC || m2 === GC));
+    $('#py-gcw', m).style.display = gcOn ? '' : 'none';
+    if (gcOn) { var gg = gcByCode($('#py-gc', m).value), gb = gcBal(gg); $('#py-gch', m).innerHTML = gcHint($('#py-gc', m).value, meth === GC ? bal : 0, upd) + (meth === GC && gb > 0 && gb < bal ? ' <button type="button" class="link" data-gcsplit>Use ' + money(gb) + ' now and pay the rest another way</button>' : ''); }
     $('#py-ok', m).textContent = 'Mark ' + money(showAmt) + ' paid';
   }
   m.addEventListener('click', function(e){ var c = e.target.closest('[data-acc]'); if (!c) return; var k = c.getAttribute('data-acc'); adds[k] = !adds[k]; c.setAttribute('aria-pressed', String(!!adds[k])); upd(); });
+  m.addEventListener('click', function(e){
+    if (!e.target.closest('[data-gcsplit]')) return;
+    var gg = gcByCode($('#py-gc', m).value); if (!gg) return;
+    $('#py-m', m).value = 'Split payment'; $('#py-m1', m).value = GC; $('#py-a1', m).value = gcBal(gg);
+    if ($('#py-m2', m).value === GC || isCredit($('#py-m2', m).value)) $('#py-m2', m).value = 'Cash';
+    upd();
+  });
   upd(); m.addEventListener('input', upd); m.addEventListener('change', upd);
   $('#py-ok', m).addEventListener('click', function(){
     var d = draft(), bal = balance(d), meth = $('#py-m', m).value, err = $('#py-err', m);
@@ -2485,6 +3198,13 @@ function payBox(t){
     if (added.length) f.items = d.items;
     var log = 'took payment of ' + money(bal);
     if (meth === 'Store credit' && bal > credit) { err.textContent = 'Store credit covers ' + money(credit) + '. Use Split payment for the rest.'; return; }
+    var gcIn = meth === GC || (meth === 'Split payment' && ($('#py-m1', m).value === GC || $('#py-m2', m).value === GC)), gg2 = gcIn ? gcByCode($('#py-gc', m).value) : null, gcAmt = 0;
+    if (gcIn) {
+      if (!gg2 || gg2.void) { err.textContent = $('#py-gc', m).value.trim() ? 'No gift card with that code.' : 'Type the gift card code.'; return; }
+      if (meth === 'Split payment' && $('#py-m1', m).value === GC && $('#py-m2', m).value === GC) { err.textContent = 'Use one gift card per payment.'; return; }
+      if (meth === GC && gcBal(gg2) < bal) { err.textContent = 'This card has ' + money(gcBal(gg2)) + ' left. Use Split payment for the rest.'; return; }
+      f.payGc = gg2.id;
+    }
     if (meth === 'Split payment') {
       var a1 = num($('#py-a1', m).value), m1 = $('#py-m1', m).value, m2 = $('#py-m2', m).value;
       var hasC = (m1 === 'Cash') !== (m2 === 'Cash') && taxRateOf(d) > 0, cb = hasC && $('#py-ctx', m).checked ? cashBreakFor(d, a1, m1, m2) : {brk:0, cash:0};
@@ -2493,19 +3213,23 @@ function payBox(t){
       var a2 = r2(bal - a1);
       if (!a1 || a1 >= bal) { err.textContent = 'Enter the first amount (less than ' + money(bal) + ').'; return; }
       if ((isCredit(m1) ? a1 : 0) + (isCredit(m2) ? a2 : 0) > credit) { err.textContent = 'Only ' + money(credit) + ' of store credit is available.'; return; }
-      f.payMethod = 'Split'; f.split = [{m:m1, a:a1}, {m:m2, a:a2}];
+      if (gcIn) { gcAmt = m1 === GC ? a1 : a2; if (gcAmt > gcBal(gg2)) { err.textContent = 'That gift card only has ' + money(gcBal(gg2)) + ' left.'; return; } }
+      f.payMethod = 'Split'; f.split = [{m:m1, a:a1}, {m:m2, a:a2}]; f.split.forEach(function(x){ if (x.m === GC) x.gc = gg2.id; });
       var sc = 0, stx = 0; f.split.forEach(function(x){ if (CARDISH.indexOf(x.m) > -1 && sr) { var cf = cardFee(x.a, taxRateOf(d)); sc += cf.all; stx += cf.tax; } }); f.surTax = r2(stx);
       if (sc) { f.surcharge = r2(sc); f.surMethod = 'Credit card'; }
       log += ' (' + f.split.map(function(x){ return x.m + ' ' + money(x.a); }).join(' + ') + ')' + (sc ? ' + ' + money(sc) + ' card fee' : '');
     } else {
-      log += ' by ' + meth;
+      log += ' by ' + meth + (meth === GC ? ' ' + gcFmt(gg2.id) : '');
+      if (meth === GC) gcAmt = bal;
       if (meth === 'Cash' && num($('#py-in', m).value)) { f.cashIn = num($('#py-in', m).value); if (f.cashIn < bal) { err.textContent = 'Cash received is less than the amount due.'; return; } }
       if (CARDISH.indexOf(meth) > -1 && sr) { var cf2 = cardFee(bal, taxRateOf(d)); f.surcharge = cf2.all; f.surTax = cf2.tax; f.surMethod = meth; log += ' + ' + money(f.surcharge) + ' credit card fee (' + sr + '%)'; }
     }
     if (added.length) log += '; added ' + added.map(function(a){ return a.name; }).join(', ');
-    S.lastPay = meth === 'Split payment' || isCredit(meth) ? S.lastPay : meth;
+    S.lastPay = meth === 'Split payment' || isStored(meth) ? S.lastPay : meth;
     m.remove();
     var live = byId(t.id); if (live) patchTicket(live, f, [logEntry(log)]);
+    if (gcIn && gcAmt > 0) gcUse(gg2.id, t.id, gcAmt, t.num);
+    var pl2 = byId(t.id); if (pl2 && pl2.status === 'done') receiptAuto(pl2);
     toast('Paid ' + money(r2(bal + f.surcharge)) + (f.cashIn ? ' · change ' + money(r2(f.cashIn - bal)) : ''));
   });
 }
@@ -2544,6 +3268,7 @@ function receiptDoc(t){
       (num(t.surcharge) ? tr('Credit card fee (with tax)', money(t.surcharge)) : '') +
       (num(t.deposit) ? tr('Deposit paid' + (t.depMethod ? ' (' + esc(t.depMethod) + ')' : ''), money(t.deposit)) : '') + (num(t.depSurcharge) ? tr('Credit card fee on deposit', money(t.depSurcharge)) : '') +
       tr('Paid' + (payLabel(t) ? ' · ' + esc(payLabel(t)) : ''), money(r2(balance(t) + num(t.surcharge))), 1) +
+      (t.payGc && gcByCode(t.payGc) ? tr('Left on gift card ' + esc(gcShort(t.payGc)), money(gcBal(gcByCode(t.payGc)))) : '') +
       (t.cashIn ? tr('Cash received / change', money(t.cashIn) + ' / ' + money(r2(t.cashIn - balance(t)))) : '') + '</table>' +
     '<p><b>Warranty:</b> ' + esc(t.warranty || 'None') + (we ? ' (until ' + esc(dateOnly(we)) + ')' : '') + (warrNote(repairsText(t)) ? '. ' + esc(warrNote(repairsText(t))) + '.' : '') + '<br>Warranty covers glitches in the part only; drops, cracks, pressure marks, damage or liquid void it. Full policy: ifixphones.net/policy.html</p>' + (/screen|oled|incell|lcd|display/i.test(repairsText(t)) ? '<p><b>Touch not responding?</b> Force restart: press volume up, then volume down, then hold the side button until the Apple logo appears. It doesn’t erase anything. ifixphones.net/#after</p>' : '') +
     '<p class="c" style="margin-top:16px">Thank you for choosing iFixPhones!</p></body></html>';
@@ -2618,18 +3343,139 @@ function saleReceiptDoc(x){
     '<p class="c" style="margin-top:16px">Thank you for choosing iFixPhones!</p></body></html>';
 }
 function saleSms(x){ return 'iFixPhones receipt: ' + saleText(x) + '. Total ' + money(r2(num(x.total) + num(x.surcharge))) + ' (' + (x.payMethod || '') + '). Thank you!'; }
+function gcCardHtml(g){
+  var u = g.uses || {}, uk = Object.keys(u).filter(function(k){ return u[k] && num(u[k].a) > 0; }).sort(function(a, b){ return (u[a].at || 0) - (u[b].at || 0); });
+  return '<div class="gccard' + (g.void ? ' void' : '') + '"><div class="gctop"><span>iFixPhones gift card</span><b>' + esc(gcFmt(g.id)) + '</b></div><div class="gcbal">' + money(gcBal(g)) + '<span>' + (g.void ? 'Cancelled' : 'left of ' + money(g.amt)) + '</span></div></div>' +
+    '<p class="t2" style="margin-top:10px">Sold ' + esc(dt(g.at)) + (g.buyer && g.buyer.name ? ' to ' + esc(g.buyer.name) : '') + (g.pay ? ' · ' + esc(g.pay) : '') + (g.by ? ' · by ' + esc(g.by) : '') + '</p>' +
+    (uk.length ? '<table class="rtable" style="margin-top:6px"><tbody>' + uk.map(function(k){ var x = u[k] || {}; return '<tr><td>' + (x.n ? 'Ticket #' + esc(x.n) : 'Quick sale') + '<div class="t2">' + esc(dt(x.at)) + (x.by ? ' · ' + esc(x.by) : '') + '</div></td><td class="right amt">−' + money(x.a) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="t2" style="margin-top:4px">Not used yet.</p>') +
+    (g.void ? '<p class="t2" style="margin-top:6px">Cancelled ' + esc(dt(g.voidAt)) + (num(g.voidAmt) ? ' · paid back ' + money(g.voidAmt) + ' (' + esc(g.voidHow || '') + ')' : '') + (g.voidBy ? ' · by ' + esc(g.voidBy) : '') + '</p>' : '');
+}
+function gcDoc(g){
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Gift card ' + esc(gcFmt(g.id)) + '</title><style>@page{margin:.6in}*{box-sizing:border-box}body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;margin:0}.card{width:5in;margin:0 auto;border:1.5px dashed #a1a1a6;border-radius:18px;padding:28px 30px}.brand{font-weight:700;font-size:20px;letter-spacing:-.02em}.brand span{font-weight:400;color:#6e6e73}.amt{font-size:48px;font-weight:700;letter-spacing:-.03em;margin:22px 0 2px}.lbl{font-size:11px;color:#6e6e73;text-transform:uppercase;letter-spacing:.1em;margin-top:16px}.code{font-family:Menlo,Consolas,monospace;font-size:26px;letter-spacing:.1em;margin-top:6px}.small{font-size:11px;color:#6e6e73;line-height:1.5;margin-top:18px}.cut{text-align:center;font-size:10.5px;color:#a1a1a6;margin-top:8px}</style></head><body>' +
+    '<div class="card"><div class="brand">iFixPhones <span>Gift card</span></div><div class="amt">' + money(g.amt) + '</div><div class="lbl">Gift card code</div><div class="code">' + esc(gcFmt(g.id)) + '</div>' +
+    '<div class="small">Use it on any repair or accessory at iFixPhones, ' + esc(SHOP.addr) + '. Keep the code private: anyone who has it can use the card. No expiration date. Not redeemable for cash unless the law requires it. Balance questions: ' + esc(SHOP.shop) + ' · ' + esc(SHOP.web) + '</div></div>' +
+    '<div class="cut">Sold ' + esc(dateOnly(g.at)) + ' · cut along the dashed line</div></body></html>';
+}
+function gcTextOk(ph){ return S.settings.twilioOn === true && /^\+1\d{10}$/.test(e164(ph)) && !custNoText({phone:ph}); }
+function gcText(g){
+  var ph = g && g.buyer && g.buyer.phone;
+  if (!g || !gcTextOk(ph)) return Promise.reject(new Error('Can’t text this number from the shop'));
+  return sendTextTo(e164(ph), 'Here’s your iFixPhones gift card for ' + money(g.amt) + '. Code: ' + gcFmt(g.id) + '. Show this text at the shop to use it on a repair or accessory. Questions? Call ' + SHOP.shop + '.', {kind:'Gift card'});
+}
+function gcVoidBox(g, after){
+  var left = gcBal(g);
+  var m = modalShell('gx', 'Cancel gift card ' + esc(gcFmt(g.id)),
+    '<p class="muted" style="margin-bottom:12px">' + (left ? 'Pay back the ' + money(left) + ' left on it. After that the code stops working.' : 'The code stops working.') + '</p>' +
+    (left ? '<div class="f"><label for="gx-m">Paid back by</label><select class="in" id="gx-m">' + PAY.map(function(p){ return '<option' + (p === (g.pay || 'Cash') ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></div>' : ''),
+    '<button class="btn ghost" data-mclose>Go back</button><button class="btn danger" id="gx-ok">Cancel the card</button>');
+  $('#gx-ok', m).addEventListener('click', function(){
+    var o = {void:true, voidAt:Date.now(), voidBy:who(), voidAmt:left, voidHow:left ? $('#gx-m', m).value : ''};
+    Object.assign(g, o); m.remove();
+    enqueue('giftcards/' + g.id, function(){ return retryOnce(function(){ return S.db.doc('giftcards/' + g.id).update(o); }); }).catch(writeErr);
+    toast('Gift card cancelled'); render(); if (after) after();
+  });
+}
+function giftBox(mode, code){
+  if (!S.me) { whoBox(); return; }
+  mode = mode || 'sell';
+  var amt = 0, cur = gcNorm(code), fresh = false, sr = surRate();
+  var m = modalShell('gc', 'Gift cards',
+    '<div class="seg" role="group" aria-label="Sell or check a gift card"><button type="button" data-gcm="sell">Sell a gift card</button><button type="button" data-gcm="check">Check a balance</button></div><div id="gc-body" style="margin-top:16px"></div>',
+    '<button class="btn ghost" data-mclose>Close</button><button class="btn" id="gc-ok">Sell</button>');
+  var body = $('#gc-body', m), ok = $('#gc-ok', m), err = $('#gc-err', m);
+  function sellUpd(){
+    var pm = $('#gc-pm', m).value, fee = CARDISH.indexOf(pm) > -1 && sr && amt ? cardFee(amt, 0).all : 0, cw = $('#gc-card', m);
+    cw.style.display = fee ? '' : 'none';
+    if (fee) cw.innerHTML = 'Charge on Square: <b style="font-size:18px">' + money(r2(amt + fee)) + '</b><br><span class="muted" style="font-size:13px">Includes the ' + sr + '% credit card fee.</span>';
+    $('#gc-txw', m).style.display = gcTextOk($('#gc-ph', m).value) ? '' : 'none';
+    ok.disabled = !S.canWrite; ok.textContent = amt ? 'Sell ' + money(amt) + ' gift card' : 'Sell';
+  }
+  function showCard(){
+    var res = $('#gc-res', m); if (!res) return;
+    var g = gcByCode(cur);
+    if (!g) {
+      if (cur.length >= 8) gcFetch(cur, showCard);
+      res.innerHTML = cur.length < 8 ? '' : '<p class="t2">' + (gcExtra[cur] === 'wait' ? 'Looking it up…' : 'No gift card with that code.') + '</p>';
+      return;
+    }
+    res.innerHTML = (fresh ? '<div class="match ok" style="margin-bottom:12px"><b>✓ Sold.</b> Give the customer the code, or print it.</div>' : '') + gcCardHtml(g) +
+      '<div class="acts" style="margin-top:12px"><button type="button" class="btn sm dark" data-gcdo="print">Print</button>' +
+      (!g.void && g.buyer && gcTextOk(g.buyer.phone) ? '<button type="button" class="btn sm ghost" data-gcdo="text">Text it to ' + esc(fmtPhone(g.buyer.phone)) + '</button>' : '') +
+      (!g.void && S.canWrite ? '<button type="button" class="btn sm ghost" data-gcdo="void">Cancel card</button>' : '') + '</div>';
+  }
+  function paint(){
+    m.querySelectorAll('[data-gcm]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-gcm') === mode)); });
+    err.textContent = '';
+    if (mode === 'sell') {
+      body.innerHTML = '<div class="f"><label>Amount</label><div class="gcamts">' + GC_AMTS.map(function(v){ return '<button type="button" class="chip" data-gcamt="' + v + '" aria-pressed="' + (amt === v) + '">$' + v + '</button>'; }).join('') + '<label class="sr" for="gc-amt">Other amount</label><input class="in" id="gc-amt" inputmode="decimal" placeholder="Other $" value="' + (amt && GC_AMTS.indexOf(amt) < 0 ? amt : '') + '"></div></div>' +
+        '<div class="g2" style="margin-top:12px"><div class="f"><label for="gc-nm">Buyer’s name (optional)</label><input class="in" id="gc-nm" maxlength="60" autocomplete="off"></div><div class="f"><label for="gc-ph">Buyer’s phone (optional)</label><input class="in" id="gc-ph" type="tel" inputmode="tel" placeholder="(210) 555-0123"></div></div>' +
+        '<label class="check" id="gc-txw" style="margin-top:10px"><input type="checkbox" id="gc-tx" checked>Text the code to their phone</label>' +
+        '<div class="f" style="margin-top:12px"><label for="gc-pm">Paid by</label><select class="in" id="gc-pm">' + PAY.map(function(p){ return '<option' + (p === (S.lastPay || 'Cash') ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></div>' +
+        '<div id="gc-card" class="match" style="margin-top:12px"></div>' +
+        '<p class="hint" style="margin-top:10px">No sales tax on gift cards. Tax is added when the card is used on a repair or accessory.</p>';
+      ok.style.display = ''; sellUpd();
+    } else {
+      body.innerHTML = '<div class="f"><label for="gc-code">Gift card code</label><input class="in gccode" id="gc-code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" placeholder="e.g. K7QM-3XPD" value="' + esc(gcFmt(cur)) + '"></div><div id="gc-res" style="margin-top:14px"></div>';
+      ok.style.display = 'none'; showCard();
+      if (!cur) setTimeout(function(){ var c = $('#gc-code', m); if (c) c.focus(); }, 60);
+    }
+  }
+  m.addEventListener('click', function(e){
+    var sb = e.target.closest('[data-gcm]'); if (sb) { mode = sb.getAttribute('data-gcm'); fresh = false; paint(); return; }
+    var ab = e.target.closest('[data-gcamt]');
+    if (ab) { amt = +ab.getAttribute('data-gcamt'); $('#gc-amt', m).value = ''; m.querySelectorAll('[data-gcamt]').forEach(function(b){ b.setAttribute('aria-pressed', String(b === ab)); }); err.textContent = ''; sellUpd(); return; }
+    var db2 = e.target.closest('[data-gcdo]'); if (!db2) return;
+    var g = gcByCode(cur); if (!g) return;
+    var what = db2.getAttribute('data-gcdo');
+    if (what === 'print') printHtml(gcDoc(g));
+    else if (what === 'text') gcText(g).then(function(){ toast('Texted the code'); }, function(e2){ toast((e2 && e2.message) || 'Couldn’t text it'); });
+    else if (what === 'void') needOwner('refund').then(function(yes){ if (yes) gcVoidBox(g, function(){ fresh = false; showCard(); }); });
+  });
+  m.addEventListener('input', function(e){
+    if (e.target.id === 'gc-amt') { amt = r2(num(e.target.value)); m.querySelectorAll('[data-gcamt]').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); }); sellUpd(); }
+    else if (e.target.id === 'gc-ph') sellUpd();
+    else if (e.target.id === 'gc-code') { cur = gcNorm(e.target.value); fresh = false; showCard(); }
+  });
+  m.addEventListener('change', function(e){ if (e.target.id === 'gc-pm') sellUpd(); });
+  ok.addEventListener('click', function(){
+    if (mode !== 'sell' || !S.canWrite) return;
+    var nm = $('#gc-nm', m).value.trim(), ph = $('#gc-ph', m).value.trim(), pm = $('#gc-pm', m).value;
+    if (!(amt >= 1)) { err.textContent = 'Pick or type an amount.'; return; }
+    if (amt > 2000) { err.textContent = 'Gift cards go up to $2,000.'; return; }
+    if (ph && digits(ph).length < 10) { err.textContent = 'Check the phone number, or leave it empty.'; return; }
+    var code = gcNewCode(), fee = CARDISH.indexOf(pm) > -1 && sr ? cardFee(amt, 0).all : 0;
+    var g = {amt:r2(amt), at:Date.now(), by:who(), pay:pm, surcharge:fee, surMethod:fee ? pm : '', buyer:{name:nm.slice(0, 60), phone:ph ? fmtPhone(ph) : ''}, uses:{}, void:false};
+    S.gcs = [Object.assign({id:code}, g)].concat(S.gcs || []);
+    S.lastPay = pm;
+    retryOnce(function(){ return S.db.doc('giftcards/' + code).set(g); }).catch(writeErr);
+    var tx = $('#gc-tx', m);
+    if (ph && tx && tx.checked && gcTextOk(ph)) gcText(gcByCode(code)).then(function(){ toast('Texted the code'); }, function(){});
+    toast('Gift card sold');
+    mode = 'check'; cur = code; fresh = true; amt = 0; paint(); render();
+  });
+  paint();
+}
+function gcBlock(a, b){
+  var all = S.gcs || [], sold = all.filter(function(g){ return g.at >= a && g.at < b; }), used = 0;
+  all.forEach(function(g){ var u = g.uses || {}; Object.keys(u).forEach(function(k){ if (u[k] && u[k].at >= a && u[k].at < b) used += num(u[k].a); }); });
+  var owed = r2(all.reduce(function(s2, g){ return s2 + gcBal(g); }, 0)), recent = all.slice().sort(function(x, y){ return y.at - x.at; }).slice(0, 8);
+  return '<div class="gcstats"><div><b>' + money(sold.reduce(function(s2, g){ return s2 + num(g.amt); }, 0)) + '</b><span>Sold (' + sold.length + ')</span></div><div><b>' + money(used) + '</b><span>Used</span></div><div><b>' + money(owed) + '</b><span>Still on cards</span></div></div>' +
+    '<table class="rtable" style="margin-top:10px"><tbody>' + recent.map(function(g){ return '<tr><td><button class="link gccode" data-act="gcopen" data-v="' + esc(g.id) + '">' + esc(gcFmt(g.id)) + '</button><div class="t2">' + esc(dateOnly(g.at)) + (g.buyer && g.buyer.name ? ' · ' + esc(g.buyer.name) : '') + '</div></td><td class="right amt">' + (g.void ? '<span class="t2">Cancelled</span>' : money(gcBal(g)) + '<div class="t2">of ' + money(g.amt) + '</div>') + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '<div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-act="gift">Sell or check a gift card</button></div>';
+}
 function quickSale(){
   if (!S.me) { whoBox(); return; }
   var cart = [], sr = surRate(), rate = S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate);
   var items = qsItems();
   var m = modalShell('qs', 'Quick sale',
-    '<div class="qsgrid">' + items.map(function(it){ return '<button type="button" class="qsitem" data-qadd="'+esc(it.k)+'"><b>'+esc(it.name)+'</b><span>'+money(it.price)+'</span></button>'; }).join('') + '<button type="button" class="qsitem other" data-qother><b>Something else</b><span>Type a name and price</span></button></div>' +
+    '<div class="qsgrid">' + items.map(function(it){ return '<button type="button" class="qsitem" data-qadd="'+esc(it.k)+'"><b>'+esc(it.name)+'</b><span>'+money(it.price)+'</span></button>'; }).join('') + '<button type="button" class="qsitem other" data-qother><b>Something else</b><span>Type a name and price</span></button><button type="button" class="qsitem gift" data-qgift><b>🎁 Gift card</b><span>Sell one or check a balance</span></button></div>' +
     '<div id="qs-other" class="hidden" style="margin-top:10px"><div class="inline" style="max-width:none"><input class="in" id="qs-on" placeholder="What is it? e.g. USB-C charger" maxlength="60"><input class="in" id="qs-op" inputmode="decimal" placeholder="$" style="max-width:100px"><button type="button" class="btn dark" data-qaddo>Add</button></div></div>' +
     '<div id="qs-cart" style="margin-top:14px"></div>' +
     '<details style="margin-top:12px"><summary class="link">Add the customer (optional)</summary><div class="g2" style="margin-top:10px"><div class="f"><label for="qs-ph">Phone</label><input class="in" id="qs-ph" type="tel" inputmode="tel" placeholder="(210) 555-0123"></div><div class="f"><label for="qs-nm">Name</label><input class="in" id="qs-nm"></div></div><p class="hint" id="qs-cr"></p></details>' +
     '<label class="check" style="margin-top:12px"><input type="checkbox" id="qs-tex">No sales tax on this sale</label>' +
     '<div id="qs-sum" style="margin-top:12px"></div>' +
     '<div class="f" style="margin-top:12px"><label for="qs-m">Paid by</label><select class="in" id="qs-m"></select></div>' +
+    '<div id="qs-gcw" class="f" style="margin-top:12px"><label for="qs-gc">Gift card code</label><input class="in gccode" id="qs-gc" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" placeholder="e.g. K7QM-3XPD"><p class="hint" id="qs-gch"></p></div>' +
     '<div id="qs-cash" class="f" style="margin-top:12px"><label for="qs-in">Cash received (optional)</label><input class="in" id="qs-in" inputmode="decimal" placeholder="$"><p class="hint" id="qs-chg"></p></div>' +
     '<div id="qs-card" class="match" style="margin-top:12px"></div>',
     '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="qs-ok" disabled>Charge</button>', true);
@@ -2648,7 +3494,7 @@ function quickSale(){
     credit = creditOf(ck);
     $('#qs-cr', m).innerHTML = credit ? '⭐ <b>'+money(credit)+' store credit</b> available.' : '';
     var sel = $('#qs-m', m), cur = sel.value || S.lastPay || 'Cash';
-    sel.innerHTML = PAY.concat(credit ? ['Store credit'] : []).map(function(p){ return '<option'+(p===cur?' selected':'')+'>'+p+'</option>'; }).join('');
+    sel.innerHTML = PAY.concat(credit ? ['Store credit'] : []).concat([GC]).map(function(p){ return '<option'+(p===cur?' selected':'')+'>'+p+'</option>'; }).join('');
   }
   function upd(){
     var d = draft(), meth = $('#qs-m', m).value;
@@ -2660,12 +3506,15 @@ function quickSale(){
     if (cc) $('#qs-card', m).innerHTML = 'Charge on Square: <b style="font-size:18px">' + money(withCard(d.total, {taxRate:d.taxRate})) + '</b><br><span class="muted" style="font-size:13px">Includes the ' + sr + '% credit card fee plus tax on the fee, the same as Square.</span>';
     var cin = num($('#qs-in', m).value);
     $('#qs-chg', m).textContent = cin ? (cin >= d.total ? 'Change: ' + money(r2(cin - d.total)) : 'That’s ' + money(r2(d.total - cin)) + ' short') : '';
+    $('#qs-gcw', m).style.display = meth === GC && cart.length ? '' : 'none';
+    if (meth === GC && cart.length) $('#qs-gch', m).innerHTML = gcHint($('#qs-gc', m).value, d.total, upd);
     var ok = $('#qs-ok', m); ok.disabled = !cart.length; ok.textContent = cart.length ? 'Charge ' + money(cc ? withCard(d.total, {taxRate:d.taxRate}) : d.total) : 'Charge';
   }
   custUpd(); upd();
   m.addEventListener('click', function(e){
     var a = e.target.closest('[data-qadd]');
     if (a) { var it = items.filter(function(z){ return z.k === a.getAttribute('data-qadd'); })[0]; if (!it) return; var ex = cart.filter(function(c){ return c.k === it.k; })[0]; if (ex) ex.qty++; else cart.push({k:it.k, name:it.name, price:it.price, qty:1}); a.classList.add('bump'); setTimeout(function(){ a.classList.remove('bump'); }, 180); upd(); return; }
+    if (e.target.closest('[data-qgift]')) { giftBox('sell'); return; }
     if (e.target.closest('[data-qother]')) { $('#qs-other', m).classList.remove('hidden'); $('#qs-on', m).focus(); return; }
     if (e.target.closest('[data-qaddo]')) { var nm = $('#qs-on', m).value.trim(), pr = num($('#qs-op', m).value); if (!nm || !pr) { $('#qs-err', m).textContent = 'Type a name and a price.'; return; } $('#qs-err', m).textContent = ''; cart.push({k:'o_' + uid(), name:nm.slice(0,60), price:pr, qty:1}); $('#qs-on', m).value = ''; $('#qs-op', m).value = ''; upd(); return; }
     var q = e.target.closest('[data-qq]');
@@ -2678,17 +3527,21 @@ function quickSale(){
     var d = draft(), meth = $('#qs-m', m).value, err = $('#qs-err', m);
     if (!cart.length) return;
     if (isCredit(meth) && d.total > credit) { err.textContent = 'Store credit covers ' + money(credit) + '. Take the rest another way.'; return; }
+    var qg2 = meth === GC ? gcByCode($('#qs-gc', m).value) : null;
+    if (meth === GC) { if (!qg2 || qg2.void) { err.textContent = $('#qs-gc', m).value.trim() ? 'No gift card with that code.' : 'Type the gift card code.'; return; } if (gcBal(qg2) < d.total) { err.textContent = 'This card has ' + money(gcBal(qg2)) + ' left. Pay another way, or use it on a repair.'; return; } }
     var cin = num($('#qs-in', m).value);
     if (meth === 'Cash' && cin && cin < d.total) { err.textContent = 'Cash received is less than the total.'; return; }
     var x = {at:Date.now(), by:who(), items:cart.map(function(c){ return {k:c.k, name:c.name, price:c.price, qty:c.qty}; }), sub:d.sub, taxRate:d.taxRate, taxExempt:d.taxExempt, tax:d.tax, total:d.total, payMethod:meth, split:[], surcharge:0, surTax:0, surMethod:'', cashIn: meth === 'Cash' ? cin : 0, refunds:[]};
+    if (qg2) x.payGc = qg2.id;
     var ph = $('#qs-ph', m).value.trim(), nm2 = $('#qs-nm', m).value.trim();
     if (digits(ph).length >= 10 || nm2) x.cust = {name:nm2.slice(0,80), phone:fmtPhone(ph)};
     if (CARDISH.indexOf(meth) > -1 && sr) { var cf = cardFee(d.total, d.taxRate); x.surcharge = cf.all; x.surTax = cf.tax; x.surMethod = meth; }
-    if (!isCredit(meth)) S.lastPay = meth;
+    if (!isStored(meth)) S.lastPay = meth;
     var ref = S.db.collection('sales').doc(); x.id = ref.id;
     S.sales = [x].concat(S.sales||[]); render();
     m.remove();
     retryOnce(function(){ var o = clone(x); delete o.id; return ref.set(o); }).catch(writeErr);
+    if (qg2) gcUse(qg2.id, x.id, x.total, '');
     saleDone(x);
   });
 }
@@ -3321,6 +4174,51 @@ function closeSheet(){
   if (sh) { sh.classList.remove('on'); sc.classList.remove('on'); setTimeout(function(){ if (!S.openId) layer.innerHTML = ''; }, 260); }
 }
 
+function nofixBox(t){
+  var fee = num(S.settings.diagFee), hasDiag = (t.items||[]).some(function(i){ return i.diag; });
+  var m = modalShell('nf', 'Couldn’t fix it?',
+    '<p>The repairs come off the bill' + (hasDiag ? ' and the diagnostic fee stays.' : '.') + ' When you tap <b>Ready</b>, the customer gets the “couldn’t fix” text instead of the usual one.</p>' +
+    (!hasDiag && fee ? '<label class="check" style="margin-top:14px"><input type="checkbox" id="nf-fee" checked>Charge the diagnostic fee (' + money(fee) + ')</label>' : '') +
+    '<div class="f" style="margin-top:14px"><label for="nf-why">What happened? (optional, goes in the notes)</label><input class="in" id="nf-why" maxlength="120" placeholder="Board damage, no power after screen swap…"></div>',
+    '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="nf-ok">Mark couldn’t fix</button>');
+  $('#nf-ok', m).addEventListener('click', function(){
+    var live = byId(t.id) || t, items = clone(live.items||[]).map(function(i){ if (!i.diag && i.repair !== 'Accessory') i.nofix = true; return i; });
+    var fb = $('#nf-fee', m); if (fb && fb.checked) items.push({repair:'Diagnostic', part:'', price:fee, diag:true});
+    var why = $('#nf-why', m).value.trim(), logs = [logEntry('marked it couldn’t fix' + (fb && fb.checked ? ' (diagnostic fee ' + money(fee) + ')' : ''))];
+    if (why) logs.push({t:Date.now(), who:who(), what:why, kind:'note'});
+    patchTicket(live, {nofix:true, items:items}, logs); m.remove(); toast('Marked couldn’t fix');
+  });
+}
+function loanerOut(t){ return !!(t && t.loaner && t.loaner.id && !t.loaner.back); }
+function loanersOut(){ var o = {}; S.tickets.forEach(function(t){ if (loanerOut(t)) o[t.loaner.id] = t; }); return o; }
+function loanerCard(t, ro){
+  var list = S.settings.loaners || [];
+  if (!list.length && !t.loaner) return '';
+  var out = loanersOut(), ln = t.loaner;
+  var body = loanerOut(t)
+    ? '<p><b>' + esc(ln.name) + '</b> <span class="t2">· given ' + esc(rel(ln.at)) + (ln.by ? ' by ' + esc(ln.by) : '') + '</span></p>' + (ro ? '' : '<div class="acts"><button class="btn sm dark" data-act="loanback">Got it back</button></div>')
+    : (ln && ln.back ? '<p class="hint" style="margin:0 0 8px">' + esc(ln.name) + ' returned ' + esc(rel(ln.back)) + '.</p>' : '') +
+      (ro ? '' : (function(){ var free = list.filter(function(x){ return !out[x.id]; }); return free.length
+        ? '<div class="inline"><label class="sr" for="ln-pick">Loaner phone</label><select class="in" id="ln-pick">' + free.map(function(x){ return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '</select><button class="btn sm ghost" data-act="loangive">Give loaner</button></div>'
+        : '<p class="hint" style="margin:0">All loaner phones are out right now.</p>'; })());
+  return '<div class="card"><h3>Loaner phone</h3>' + body + '</div>';
+}
+function bhIn(t, w, ro){
+  if (devKind(t.device) !== 'iphone') return '';
+  return '<div class="inline bhrow"><label for="'+w+'">Battery health</label><input class="in" id="'+w+'" data-act="bh" data-w="'+w+'" inputmode="numeric" maxlength="3" value="'+esc(t[w]||'')+'" placeholder="—"'+(ro?' disabled':'')+'><span class="t2">%</span>' + (w === 'bhPost' && num(t.bhPre) && num(t.bhPost) ? '<span class="t2">was ' + num(t.bhPre) + '% before</span>' : '') + '</div>';
+}
+function txtLine(t, ro){
+  if (S.settings.twilioOn !== true) return '';
+  var d10 = phone10((t.customer||{}).phone), unr = d10 ? unreadTexts().filter(function(x){ return phone10(x.from) === d10; }).length : 0;
+  var ib = inboxOn() && d10 ? ' <button class="link" data-ibopen="' + esc(e164(t.customer.phone)) + '">' + (unr ? '💬 ' + unr + ' new text' + (unr > 1 ? 's' : '') : '💬 Texts') + '</button>' : '';
+  return txtLine0(t, ro).replace(/<\/p>$/, ib + '</p>');
+}
+function txtLine0(t, ro){
+  var why = noTextWhy(t), c = t.customer || {};
+  if (!why) return '<p class="txtst ok">✓ Texts on · automatic updates go to '+esc(fmtPhone(c.phone))+'</p>';
+  if (t.textOk === false && !custNoText(c) && /^\+1\d{10}$/.test(e164(c.phone))) return '<p class="txtst">Texts off: they haven’t said yes.' + (ro ? '' : ' <button class="link" data-act="textok">They said yes</button>') + '</p>';
+  return '<p class="txtst">Texts off: ' + esc(why) + '.</p>';
+}
 function renderSheet(){
   var sheet = $('#layer .sheet'); if (!sheet) return;
   var t = byId(S.openId);
@@ -3358,7 +4256,7 @@ function renderSheet(){
 
   var checklist = function(which){
     var m = t[which] || {};
-    return '<div class="cl">' + CHECKS.map(function(ch){
+    return '<div class="cl">' + checksFor(d).map(function(ch){
       var v = m[ch[0]] || '';
       var b = function(val, sym, lab){ return '<button type="button" data-act="chk" data-w="'+which+'" data-k="'+ch[0]+'" data-v="'+val+'" aria-pressed="'+(v===val)+'" aria-label="'+esc(ch[1])+': '+lab+'" '+(ro?'disabled':'')+'>'+sym+'</button>'; };
       return '<div class="cli"><span>'+esc(ch[1])+'</span><span class="tri">'+b('ok','✓','Works')+b('bad','✕','Not working')+b('na','–','Can’t test')+'</span></div>';
@@ -3379,18 +4277,20 @@ function renderSheet(){
     '<div class="shead"><div class="grow"><h2 id="sh-title">#'+esc(t.num)+' · '+esc(c.name)+'</h2><div class="sub">Checked in '+esc(dt(t.createdAt))+' by '+esc(t.createdBy||'Staff')+(t.type==='mobile'?' · Mobile repair':'')+(t.warrantyReturn?' · Warranty return':'')+(t.lang==='es'?' · Prefers Spanish':'')+'</div></div>' +
       '<button class="x" data-act="close" aria-label="Close ticket">✕</button></div>' +
     '<div class="sbody">' +
-      '<div class="card"><h3>Status '+pill(t.status)+'</h3><div class="steps" role="group" aria-label="Set status">'+steps+'</div>' +
+      '<div class="card"><h3>Status '+pill(t.status)+(ACTIVE.indexOf(t.status) > -1 ? '<button class="rushbtn" data-act="rush" aria-pressed="'+(!!t.rush)+'"'+(ro?' disabled':'')+'>Rush</button>' : '')+'</h3><div class="steps" role="group" aria-label="Set status">'+steps+'</div>' +
         (['in','part','repair'].indexOf(t.status) > -1 ? '<div class="f" style="margin-top:14px;max-width:280px"><label for="due">Promised by'+(isOverdue(t)?' <span style="color:var(--red)">(past due)</span>':'')+'</label><input class="in" id="due" type="datetime-local" value="'+esc(toLocalInput(t.dueAt))+'" data-act="due" '+(ro?'disabled':'')+'></div>' : '') +
         (['in','part','repair'].indexOf(t.status) > -1 || t.benchOn || num(t.benchMs) ? '<div class="timer'+(t.benchOn?' on':'')+'"><span>⏱ '+(t.benchOn ? '<b>Repair timer running</b> · '+esc(fmtDur(benchMs(t)))+(t.benchBy?' · '+esc(t.benchBy):'') : num(t.benchMs) ? 'Time on the bench: <b>'+esc(fmtDur(benchMs(t)))+'</b>' : 'Repair timer')+'</span>' + (ro || ['in','part','repair'].indexOf(t.status) < 0 ? '' : '<button class="btn sm '+(t.benchOn?'dark':'ghost')+'" data-act="timer">'+(t.benchOn?'Stop':'Start')+'</button>') + '</div>' : '') +
-        (t.status==='cancel' ? '' : (ro?'':'<div class="acts"><button class="link red" data-act="status" data-v="cancel">Cancel ticket</button></div>')) +
+        (t.nofix ? '<div class="notice warn" style="margin:12px 0 0">Couldn’t fix it. The repairs aren’t charged' + (t.paid || ro ? '' : ' · <button class="link" data-act="undofix">Undo</button>') + '</div>' : '') +
+        (t.status==='cancel' ? '' : (ro?'':'<div class="acts">' + (!t.nofix && !t.paid && ['in','part','repair'].indexOf(t.status) > -1 ? '<button class="link" data-act="nofix">Couldn’t fix it?</button>' : '') + '<button class="link red" data-act="status" data-v="cancel">Cancel ticket</button></div>')) +
         (t.status==='ready' && daysSince(readyAt(t)) >= 30 ? '<div class="notice warn" style="margin:12px 0 0">Waiting '+daysSince(readyAt(t))+' days. Your policy allows a storage fee after 30 days and treats devices as abandoned after 90 days with notice.</div>' : '') +
-        (t.status==='ready' ? '<div class="match" style="margin-top:12px"><b>Let the customer know.</b> <a href="sms:'+esc(e164(c.phone))+'?&body='+encodeURIComponent(readyMsg)+'">Text '+esc(fmtPhone(c.phone))+'</a> or <button class="link" data-act="copymsg" data-msg="'+esc(readyMsg)+'">copy the message</button>.</div>' : '') +
+        (t.status==='ready' && t.readyTextAt ? '<div class="match ok" style="margin-top:12px">✓ Texted them automatically ' + esc(rel(t.readyTextAt)) + '.</div>' : '') + (t.status==='ready' && !t.readyTextAt ? '<div class="match" style="margin-top:12px"><b>Let the customer know.</b> <a href="sms:'+esc(e164(c.phone))+'?&body='+encodeURIComponent(readyMsg)+'">Text '+esc(fmtPhone(c.phone))+'</a> or <button class="link" data-act="copymsg" data-msg="'+esc(readyMsg)+'">copy the message</button>.</div>' : '') +
       '</div>' +
 
       '<div class="card"><h3>Customer'+(ro?'':'<button class="link" data-act="edit">Edit details</button>')+'</h3>' +
         '<div class="big"><button class="nameb" data-act="profile" data-key="'+esc(custKey(c))+'">'+esc(c.name)+'</button></div><div class="muted">'+esc(fmtPhone(c.phone))+'</div>' +
         '<div class="acts"><a class="btn sm ghost" href="tel:'+esc(e164(c.phone))+'">Call</a><a class="btn sm ghost" href="sms:'+esc(e164(c.phone))+'">Text</a><button class="btn sm ghost" data-act="msgs">Message templates</button>' +
-        '<button class="btn sm ghost" data-act="profile" data-key="'+esc(custKey(c))+'">Customer profile'+(past?' · '+past+' past':'')+'</button></div>' +
+        '<button class="btn sm ghost" data-act="profile" data-key="'+esc(custKey(c))+'">Customer profile'+(past?' · '+past+' past':'')+'</button>' + (ro ? '' : '<button class="btn sm ghost" data-act="another">+ Another device</button>') + '</div>' +
+        txtLine(t, ro) +
         (!(t.type==='mobile' && t.address) && c.address ? '<dl class="kv" style="margin-top:12px"><dt>Address</dt><dd>'+esc(c.address)+'</dd></dl>' : '') +
         (t.type==='mobile' && t.address ? '<dl class="kv" style="margin-top:12px"><dt>Address</dt><dd><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.address)+'">'+esc(t.address)+'</a></dd></dl>' : '') +
       '</div>' +
@@ -3399,6 +4299,7 @@ function renderSheet(){
         '<dt>Model</dt><dd>'+esc(d.model||'—')+(d.brand && d.brand !== 'Other' ? ' <span class="muted">· '+esc(d.brand)+'</span>' : '')+'</dd>' +
         (d.color?'<dt>Color</dt><dd>'+esc(d.color)+'</dd>':'') +
         '<dt>IMEI / serial</dt><dd>'+esc(d.imei||'—')+'</dd>' +
+        (t.status === 'done' || t.status === 'cancel' ? '' : '<dt><label for="bin">Shelf / bin</label></dt><dd><input class="in binin" id="bin" data-act="bin" list="binlist" maxlength="12" value="'+esc(t.bin||'')+'" placeholder="e.g. A3"'+(ro?' disabled':'')+'><datalist id="binlist">'+(S.settings.bins||[]).map(function(b){ return '<option value="'+esc(b)+'">'; }).join('')+'</datalist></dd>') +
         '<dt>Passcode</dt><dd>' + (d.passcode ? '<span id="pc" data-pc="'+esc(d.passcode)+'">••••</span> <button class="link" data-act="showpc">Show</button>' : (d.pattern ? '' : '<span class="muted">'+(t.status==='done'||t.status==='cancel'?'Deleted after pickup':'Not given')+'</span>')) + (d.pattern ? '<div class="patview"><span id="pt" class="pathide">'+patternSvg(d.pattern, 72)+'</span><button class="link" data-act="showpt">Show pattern</button></div>' : '') + '</dd>' +
         '<dt>Liquid signs</dt><dd>'+(t.liquid?'<b style="color:var(--red)">Yes</b>':'No')+'</dd>' +
         '<dt>Existing damage</dt><dd>'+esc(t.damage||'None noted')+'</dd>' +
@@ -3416,16 +4317,19 @@ function renderSheet(){
         '<div class="g2" style="margin-top:14px"><div class="f"><label for="asg">Technician</label><select class="in" id="asg" data-act="assign" '+(ro?'disabled':'')+'>'+techOpts+'</select></div>' +
         '<div class="f"><label for="war">Warranty</label><select class="in" id="war" data-act="warranty" '+(ro?'disabled':'')+'>'+warrOpts+'</select></div></div>' +
         (warrNote(repairsText(t)) ? '<p class="hint">'+esc(warrNote(repairsText(t)))+'.</p>' : '') +
+        (unkRisk(t.items, t.device) ? (t.unkTold ? '<p class="hint">✓ Told about the iPhone “Unknown Part” message.</p>' : '<div class="match" style="margin-top:12px"><b>Tell the customer:</b> ' + esc(UNK_TXT) + (ro ? '' : ' <button class="link" data-act="unktold">Done, I told them</button>') + '</div>') : '') +
         (t.status==='done' && warrantyEnd(t) ? (warrantyEnd(t) > Date.now() ? '<div class="match" style="margin-top:12px">Warranty active until <b>'+esc(dateOnly(warrantyEnd(t)))+'</b>.</div>' : '<p class="hint">Warranty ended '+esc(dateOnly(warrantyEnd(t)))+'.</p>') : '') +
         (num(partsCost(t)) && tot ? '<p class="hint">Part costs '+money(partsCost(t))+' · after parts '+money(tot - partsCost(t))+'</p>' : '') +
       '</div>' +
       partsCard(t, ro) +
+      loanerCard(t, ro) +
       approvalsCard(t, ro) +
       photosCard(t, ro) +
 
+      (t.pickSig ? '<div class="card"><h3>Pickup signature</h3><img class="sigimg" alt="Pickup signature" src="'+esc(t.pickSig)+'"><p class="hint">Signed '+esc(dt(t.pickSigAt))+'</p></div>' : '') +
       '<div class="card"><h3>Customer signature</h3>' + (t.sig ? '<img class="sigimg" alt="Customer signature" src="'+esc(t.sig)+'"><p class="hint">Signed '+esc(dt(t.sigAt))+'</p>' : '<p class="hint">Not signed yet.</p>') + (ro ? '' : '<div class="acts"><button class="btn sm ghost" data-act="sign">'+(t.sig?'Sign again':'Get signature')+'</button></div>') + '</div>' +
-      '<div class="card"><h3>Before repair</h3>'+checklist('pre')+'</div>' +
-      '<div class="card"><h3>After repair</h3>'+checklist('post')+'</div>' +
+      '<div class="card"><h3>Before repair</h3>'+checklist('pre')+bhIn(t, 'bhPre', ro)+'</div>' +
+      '<div class="card"><h3>After repair'+(S.settings.reqPost && t.status !== 'done' && t.status !== 'cancel' && !postDone(t) ? ' <span class="tagk" style="background:#fff1e0;color:#a04a00">Needed before Ready</span>' : '')+'</h3>'+checklist('post')+bhIn(t, 'bhPost', ro)+'</div>' +
 
       '<div class="card"><h3>Notes and history</h3>' +
         (ro ? '' : '<div class="f"><label for="note">Add a note</label><textarea class="in" id="note" data-keep placeholder="Part ordered from MobileSentrix, customer approved $40 extra…"></textarea></div><div class="acts"><button class="btn sm dark" data-act="note">Add note</button></div>') +
@@ -3472,6 +4376,7 @@ function setPartStatus(t, pid, v, orderNo){
   if (v === 'ordered' && t.status === 'in') { fields.status = 'part'; logs.push(logEntry('changed status to Waiting on part')); }
   patchTicket(t, fields, logs);
   if (v === 'arrived' && t.status === 'part' && !openParts({parts:parts}).length) toast('All parts are in for #' + t.num);
+  if (v === 'ordered') autoText(byId(t.id) || t, 'Part ordered');
 }
 
 function orderBox(t, pid){
@@ -3491,6 +4396,11 @@ function orderBox(t, pid){
 }
 
 function templates(t, lang){
+  var std = templates0(t, lang).map(function(x){ var k = AUTO_KIND[x[0]]; return k && k !== 'review' && k !== 'remind' ? [x[0], autoMsg(t, k, lang)] : x; });
+  if (t.nofix) std.splice(2, 0, ['Couldn’t fix', autoMsg(t, 'nofix', lang)]);
+  return std;
+}
+function templates0(t, lang){
   var c = t.customer||{}, d = t.device||{};
   var first = (c.name||'').split(' ')[0] || 'there';
   var dev = d.model || 'device';
@@ -3548,6 +4458,10 @@ function msgBox(t, lang){
 /* ---------- status / actions ---------- */
 async function setStatus(t, k){
   if (t.status === k) return;
+  if ((k === 'done' || k === 'cancel') && loanerOut(t)) {
+    var back = await confirmBox('Get the loaner back', 'They have ' + t.loaner.name + '. Did you get it back?', 'Got it back');
+    if (back) { var l0 = Object.assign({}, t.loaner, {back: Date.now()}); patchTicket(t, {loaner: l0}, [logEntry('got the loaner back (' + l0.name + ')')]); t = byId(t.id) || t; }
+  }
   if (k === 'done' && !t.paid && balance(t) > 0) {
     var ok = await confirmBox('Mark as picked up?', 'This ticket still shows ' + money(balance(t)) + ' unpaid. Mark it picked up anyway?', 'Picked up, unpaid');
     if (!ok) return;
@@ -3556,9 +4470,12 @@ async function setStatus(t, k){
     var ok2 = await confirmBox('Cancel this ticket?', 'The ticket stays in your history as Cancelled. The passcode will be deleted.', 'Cancel ticket', true);
     if (!ok2) return;
   }
+  if (k === 'ready' && S.settings.reqPost && !postDone(t)) { var okPc = await postCheckBox(t); if (!okPc) return; t = byId(t.id) || t; }
+  if (k === 'done' && S.settings.pickSig && !t.pickSig) { var sgd = await pickSigBox(t); if (sgd === null) return; t = byId(t.id) || t; }
   var fields = {status:k};
   var logs = [logEntry('changed status to ' + SMAP[k].label)];
   if (k === 'done') fields.pickedUpAt = Date.now();
+  if ((k === 'done' || k === 'cancel') && t.bin) { fields.bin = ''; logs.push(logEntry('took it off shelf ' + t.bin)); }
   if ((k === 'done' || k === 'cancel') && t.device && (t.device.passcode || t.device.pattern)) {
     fields.device = Object.assign({}, t.device, {passcode:'', pattern:''});
     logs.push(logEntry('deleted the passcode'));
@@ -3566,7 +4483,8 @@ async function setStatus(t, k){
   if ((k === 'ready' || k === 'done' || k === 'cancel') && t.benchOn) { fields.benchMs = r2(benchMs(t)); fields.benchOn = 0; logs.push(logEntry('stopped the repair timer at ' + fmtDur(fields.benchMs))); }
   patchTicket(t, fields, logs);
   toast(SMAP[k].label);
-  if (k === 'ready') autoText(byId(t.id) || t, 'Ready for pickup');
+  if (k === 'done') { var pt = byId(t.id) || t; if (pt.paid) receiptAuto(pt); }
+  if (k === 'ready') { var lt = byId(t.id) || t; autoText(lt, lt.nofix ? 'Couldn’t fix' : 'Ready for pickup'); }
 }
 
 function confirmBox(title, text, okLabel, danger){
@@ -3620,6 +4538,18 @@ function whoBox(){
 
 /* ---------- new / edit ticket form ---------- */
 var NT = null;
+function formChecks(list, vals){
+  return list.map(function(ch){
+    var v = vals[ch[0]] || '';
+    var b = function(val, sym, lab){ return '<button type="button" data-tfchk="'+ch[0]+'" data-v="'+val+'" aria-pressed="'+(v===val)+'" aria-label="'+esc(ch[1])+': '+lab+'">'+sym+'</button>'; };
+    return '<div class="cli"><span>'+esc(ch[1])+'</span><span class="tri">'+b('ok','✓','Works')+b('bad','✕','Not working')+b('na','–','Can’t test')+'</span></div>';
+  }).join('');
+}
+function paintUnk(){
+  var box = $('#tf-unk'); if (!box || !NT) return;
+  var dv = {brand: ($('#tf-brand')||{}).value, model: ($('#tf-model')||{}).value};
+  box.innerHTML = unkRisk(NT.items, dv) ? '<div class="match" style="margin-top:12px"><b>Tell the customer:</b> ' + esc(UNK_TXT) + '<label class="check" style="margin-top:8px"><input type="checkbox" id="tf-unk-ok"'+(NT.unkTold?' checked':'')+'>I told them</label></div>' : '';
+}
 function ticketForm(existing, prefill){
   var t = existing ? clone(existing) : null;
   NT = {
@@ -3633,7 +4563,9 @@ function ticketForm(existing, prefill){
     preSigAt: (!t && prefill && prefill.sigAt) || 0,
     kioskInfo: (!t && prefill && prefill.kioskInfo) || '',
     stkOff: {}, stk: [],
-    taxRate: t ? num(t.taxRate) : (S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate))
+    taxRate: t ? num(t.taxRate) : (S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate)),
+    unkTold: !!(t && t.unkTold),
+    textOk: t ? t.textOk !== false : (prefill && prefill.textOk === true ? true : prefill && prefill.textOk === false && prefill.reqId ? false : null)
   };
   var c = t && t.customer || (prefill ? clone(prefill) : {}), d = t && t.device || (prefill && prefill.model ? {model:prefill.model, brand:guessBrand(prefill.model)} : {});
   var pre = t && t.pre || {};
@@ -3649,7 +4581,9 @@ function ticketForm(existing, prefill){
         '<div class="g2"><div class="f"><label for="tf-phone">Phone</label><input class="in" id="tf-phone" type="tel" inputmode="tel" autocomplete="off" value="'+esc(fmtPhone(c.phone))+'" placeholder="(210) 555-0123"></div>' +
         '<div class="f"><label for="tf-name">Name</label><input class="in" id="tf-name" autocomplete="off" value="'+esc(c.name)+'" placeholder="First and last name"></div></div>' +
         '<div id="tf-match"></div>' +
-        '<label class="check" style="margin-top:10px"><input type="checkbox" id="tf-text"'+((t ? t.textOk !== false : !!(prefill && prefill.textOk)) ? ' checked' : '')+'>Customer said yes to texts about this repair <span class="t2">(ask: “Can we text you when it’s ready?”)</span></label>' +
+        '<div class="txtq" style="margin-top:12px"><div class="lbl" id="tf-txtl">Can we text them about this repair? <span class="t2">Ask: “Can we text you when it’s ready?”</span></div>' +
+          '<div class="seg" role="group" aria-labelledby="tf-txtl"><button type="button" data-tftxt="1" aria-pressed="'+(NT.textOk===true)+'">Yes, text updates</button><button type="button" data-tftxt="0" aria-pressed="'+(NT.textOk===false)+'">No texts</button></div>' +
+          '<input type="checkbox" id="tf-text" hidden'+(NT.textOk===true?' checked':'')+'></div>' +
         '<label class="check" style="margin-top:8px"><input type="checkbox" id="tf-es"'+((t ? t.lang === 'es' : prefill && prefill.lang === 'es') ? ' checked' : '')+'>Prefers Spanish (texts and receipts in Spanish)</label>' +
         (function(){ var hv = t ? (t.heard||'') : (prefill && prefill.heard) || ''; var list = HEARD.concat(hv && HEARD.indexOf(hv) < 0 ? [hv] : []); return '<div class="f" style="margin-top:12px;max-width:320px"><label for="tf-heard">How did they find us? (optional)</label><select class="in" id="tf-heard"><option value="">Didn’t ask</option>' + list.map(function(h){ return '<option'+(h===hv?' selected':'')+'>'+esc(h)+'</option>'; }).join('') + '</select></div>'; })() +
         '<div style="margin-top:12px" class="seg" role="group" aria-label="Where"><button type="button" data-tftype="shop" aria-pressed="'+(NT.type==='shop')+'">At the shop</button><button type="button" data-tftype="mobile" aria-pressed="'+(NT.type==='mobile')+'">Mobile</button></div>' +
@@ -3661,7 +4595,8 @@ function ticketForm(existing, prefill){
         '<div class="f"><label for="tf-model">Model</label><input class="in" id="tf-model" list="tf-models" autocomplete="off" value="'+esc(d.model)+'" placeholder="Start typing, e.g. 15 Pro Max"><datalist id="tf-models"></datalist></div>' +
         '<div class="f"><label for="tf-color">Color (optional)</label><input class="in" id="tf-color" autocomplete="off" value="'+esc(d.color)+'"></div>' +
         '<div class="f"><label for="tf-imei">IMEI or serial (optional)</label><input class="in" id="tf-imei" autocomplete="off" value="'+esc(d.imei)+'"></div>' +
-        '<div class="f"><label for="tf-pc">Passcode (optional)</label><input class="in" id="tf-pc" autocomplete="off" value="'+esc(d.passcode)+'"></div></div>' +
+        '<div class="f"><label for="tf-pc">Passcode (optional)</label><input class="in" id="tf-pc" autocomplete="off" value="'+esc(d.passcode)+'"></div>' +
+        '<div class="f"><label for="tf-bin">Shelf / bin (optional)</label><input class="in" id="tf-bin" list="tf-binlist" maxlength="12" autocomplete="off" value="'+esc(t && t.bin || '')+'" placeholder="Where you’ll keep it, e.g. A3"><datalist id="tf-binlist">'+(S.settings.bins||[]).map(function(b){ return '<option value="'+esc(b)+'">'; }).join('')+'</datalist></div></div>' +
         '<div class="patrow"><span id="tf-patv">'+(NT.pattern ? patternSvg(NT.pattern, 44) : '')+'</span><button type="button" class="link" data-tfpat>'+(NT.pattern ? 'Change unlock pattern' : 'Android? Draw the unlock pattern')+'</button>'+(NT.pattern ? '<button type="button" class="link red" data-tfpatx>Remove</button>' : '')+'</div>' +
         '<p class="hint">Passcodes and patterns are deleted automatically when the ticket is picked up.</p>' +
       '</div>' +
@@ -3677,16 +4612,13 @@ function ticketForm(existing, prefill){
         '<div class="f"><label for="tf-tech">Technician</label><select class="in" id="tf-tech">'+techOpts+'</select></div>' +
         '<div class="f"><label for="tf-war">Warranty</label><select class="in" id="tf-war">'+warrOpts+'</select></div></div>' +
         '<div class="g2" style="margin-top:12px"><div class="f"><label for="tf-due">Promised by (optional)</label><input class="in" id="tf-due" type="datetime-local" value="'+esc(toLocalInput(t && t.dueAt))+'"></div>' +
-        '<div class="f" style="justify-content:flex-end"><label class="check" style="min-height:42px;align-items:center"><input type="checkbox" id="tf-wret" '+(t&&t.warrantyReturn?'checked':'')+'>Warranty return</label></div></div>' +
+        '<div class="f" style="justify-content:flex-end;gap:4px"><label class="check" style="min-height:42px;align-items:center"><input type="checkbox" id="tf-wret" '+(t&&t.warrantyReturn?'checked':'')+'>Warranty return</label><label class="check" style="min-height:30px;align-items:center"><input type="checkbox" id="tf-rush" '+(t&&t.rush?'checked':'')+'>Rush (they’re waiting)</label></div></div>' +
         '<div class="acts" style="margin-top:8px"><button type="button" class="chip" data-due="1">In 1 hour</button><button type="button" class="chip" data-due="eod">Today by close</button><button type="button" class="chip" data-due="tmr">Tomorrow 2 PM</button></div>' +
-        '<div id="tf-stock"></div><div id="tf-sums" style="margin-top:14px"></div><div class="tot b"><span>Total</span><span id="tf-total">$0</span></div><div id="tf-card"></div>' +
+        '<div id="tf-unk"></div><div id="tf-stock"></div><div id="tf-sums" style="margin-top:14px"></div><div class="tot b"><span>Total</span><span id="tf-total">$0</span></div><div id="tf-card"></div>' +
       '</div>' +
       '<div class="msec"><h3><span class="n">4</span>Condition at check-in</h3>' +
-        '<div class="cl">' + CHECKS.map(function(ch){
-          var v = pre[ch[0]] || '';
-          var b = function(val, sym, lab){ return '<button type="button" data-tfchk="'+ch[0]+'" data-v="'+val+'" aria-pressed="'+(v===val)+'" aria-label="'+esc(ch[1])+': '+lab+'">'+sym+'</button>'; };
-          return '<div class="cli"><span>'+esc(ch[1])+'</span><span class="tri">'+b('ok','✓','Works')+b('bad','✕','Not working')+b('na','–','Can’t test')+'</span></div>';
-        }).join('') + '</div><div class="cllegend">✓ works · ✕ not working · – can’t test. <button type="button" class="link" data-allok>Mark all as works</button></div>' +
+        '<div class="cl" id="tf-cl">' + formChecks(checksFor(d), pre) + '</div><div class="cllegend">✓ works · ✕ not working · – can’t test. <button type="button" class="link" data-allok>Mark all as works</button></div>' +
+        '<div class="f'+(devKind(d) === 'iphone' ? '' : ' hidden')+'" id="tf-bhw" style="margin-top:12px;max-width:240px"><label for="tf-bh">Battery health % (optional)</label><input class="in" id="tf-bh" inputmode="numeric" maxlength="3" value="'+esc(t && t.bhPre || '')+'" placeholder="Settings → Battery, e.g. 78"></div>' +
         '<div class="f" style="margin-top:14px"><label for="tf-dmg">Existing damage</label><textarea class="in" id="tf-dmg" placeholder="Cracked back glass, dent on bottom left corner, scratches on screen…">'+esc(t&&t.damage)+'</textarea></div>' +
         '<label class="check" style="margin-top:12px"><input type="checkbox" id="tf-liq" '+(t&&t.liquid?'checked':'')+'>Signs of liquid damage</label>' +
       '</div>' +
@@ -3713,6 +4645,8 @@ function ticketForm(existing, prefill){
     if (el.closest('[data-tf-close]')) { closeForm(); return; }
     if (el.closest('[data-sigclear]')) { if (SIG) SIG.clear(); return; }
     if (el.closest('[data-sigredo]')) { NT.preSig = ''; NT.preSigAt = 0; var sd = $('#tf-sigdone', m); if (sd) sd.remove(); $('#tf-sigw', m).classList.remove('hidden'); SIG = sigPad($('#tf-sig', m), function(){ var a = $('#tf-agree', m); if (a) a.checked = true; }); m._sig = SIG; return; }
+    var tx = el.closest('[data-tftxt]');
+    if (tx) { NT.textOk = tx.getAttribute('data-tftxt') === '1'; $$('[data-tftxt]', m).forEach(function(b){ b.setAttribute('aria-pressed', String(b === tx)); }); var cb = $('#tf-text', m); if (cb) cb.checked = NT.textOk; var tq = $('.txtq', m); if (tq) tq.classList.remove('bad'); return; }
     var ty = el.closest('[data-tftype]');
     if (ty) { NT.type = ty.getAttribute('data-tftype'); $$('[data-tftype]', m).forEach(function(b){ b.setAttribute('aria-pressed', String(b === ty)); }); $('#tf-addrl').textContent = NT.type === 'mobile' ? 'Address (where we’re going)' : 'Address (optional)'; if (NT.type==='mobile') $('#tf-addr').focus(); return; }
     if (el.closest('[data-additem]')) { syncItems(); NT.items.push({repair:'Battery', part:'', price:''}); renderItems(); var r = $$('.irow select', m); if (r.length) r[r.length-2].focus(); return; }
@@ -3720,7 +4654,7 @@ function ticketForm(existing, prefill){
     if (del) { syncItems(); NT.items.splice(+del.getAttribute('data-delitem'), 1); if (!NT.items.length) NT.items.push({repair:'Screen', part:'', price:''}); renderItems(); return; }
     var ck = el.closest('[data-tfchk]');
     if (ck) { var k = ck.getAttribute('data-tfchk'), v = ck.getAttribute('data-v'); var cur = m._pre[k]; m._pre[k] = cur === v ? '' : v; $$('[data-tfchk="'+k+'"]', m).forEach(function(b){ b.setAttribute('aria-pressed', String(m._pre[k] === b.getAttribute('data-v'))); }); return; }
-    if (el.closest('[data-allok]')) { CHECKS.forEach(function(ch){ m._pre[ch[0]] = 'ok'; }); $$('[data-tfchk]', m).forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === 'ok')); }); return; }
+    if (el.closest('[data-allok]')) { checksFor({brand:$('#tf-brand', m).value, model:$('#tf-model', m).value}).forEach(function(ch){ m._pre[ch[0]] = 'ok'; }); $$('[data-tfchk]', m).forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === 'ok')); }); return; }
     var dq = el.closest('[data-due]');
     if (dq) {
       var v = dq.getAttribute('data-due'), d = new Date();
@@ -3757,11 +4691,19 @@ function ticketForm(existing, prefill){
       updateTotal(); hintPrices();
     }
     if (e.target.id === 'tf-brand') { fillModels(); $('#tf-model').focus(); }
+    if (e.target.id === 'tf-brand' || e.target.id === 'tf-model') paintChecks();
+    if (e.target.id === 'tf-unk-ok') NT.unkTold = e.target.checked;
   });
   $('#tf-model', m).addEventListener('input', hintPrices);
   $('#tf-model', m).addEventListener('change', function(){ var br = $('#tf-brand', m); if (br && !br.value) { var g = guessBrand(this.value); if (g && g !== 'Other') { br.value = g; fillModels(); } } });
   $('form', m).addEventListener('submit', function(e){ e.preventDefault(); submitForm(t, m, closeForm); });
 
+  function paintChecks(){
+    var dv = {brand: $('#tf-brand', m).value, model: $('#tf-model', m).value}, box = $('#tf-cl', m); if (!box) return;
+    var html = formChecks(checksFor(dv), m._pre || {}); if (box.innerHTML !== html) box.innerHTML = html;
+    var bw = $('#tf-bhw', m); if (bw) bw.classList.toggle('hidden', devKind(dv) !== 'iphone');
+    paintUnk();
+  }
   function paintPat(){
     var row = $('.patrow', m); if (!row) return;
     row.innerHTML = '<span id="tf-patv">'+(NT.pattern ? patternSvg(NT.pattern, 44) : '')+'</span><button type="button" class="link" data-tfpat>'+(NT.pattern ? 'Change unlock pattern' : 'Android? Draw the unlock pattern')+'</button>'+(NT.pattern ? '<button type="button" class="link red" data-tfpatx>Remove</button>' : '');
@@ -3840,6 +4782,7 @@ function syncItems(){
 }
 function diagItem(){ var cb = $('#tf-diag'); if (!cb || !cb.checked || !NT) return null; return {repair:'Diagnostic', part:'', price: NT.diag || num(S.settings.diagFee), diag:true}; }
 function updateTotal(){
+  paintUnk();
   var di = diagItem();
   var tmp = {items: di ? NT.items.concat([di]) : NT.items, discount: num(($('#tf-disc')||{}).value), taxExempt: !!(($('#tf-tex')||{}).checked), taxRate: NT.taxRate};
   var el = $('#tf-total'); if (el) el.textContent = money(total(tmp));
@@ -3864,6 +4807,7 @@ function submitForm(t, m, closeForm){
   if (NT.type === 'mobile' && !$('#tf-addr').value.trim()) bad.push('tf-addr');
   bad.forEach(function(id){ $('#'+id).classList.add('bad'); });
   if (bad.length) { err.textContent = digits(phone).length && digits(phone).length < 10 ? 'Enter a 10-digit phone number.' : 'Fill in the highlighted fields.'; $('#'+bad[0]).focus(); return; }
+  if (NT.textOk == null) { err.textContent = 'Ask if we can text them, then tap Yes or No.'; var tq = $('.txtq', m); if (tq) { tq.classList.add('bad'); tq.scrollIntoView({block:'center'}); } return; }
   if (!t && !$('#tf-agree').checked) { err.textContent = 'Confirm the customer agreed to the repair policy.'; $('#tf-agree').focus(); return; }
 
   var needDesc = NT.items.filter(function(i){ return (i.repair === 'Other repair' || i.repair === 'Other') && !String(i.desc||'').trim(); });
@@ -3872,7 +4816,7 @@ function submitForm(t, m, closeForm){
   var di = diagItem(); if (di) items.push(di);
   var data = {
     lang: ($('#tf-es')||{}).checked ? 'es' : '',
-    textOk: !!($('#tf-text')||{}).checked,
+    textOk: NT.textOk === true,
     type: NT.type,
     address: NT.type === 'mobile' ? $('#tf-addr').value.trim() : '',
     customer: {name:name, phone:fmtPhone(phone), address:$('#tf-addr').value.trim(), email:$('#tf-email').value.trim()},
@@ -3893,7 +4837,11 @@ function submitForm(t, m, closeForm){
     damage: $('#tf-dmg').value.trim(),
     liquid: $('#tf-liq').checked,
     dueAt: fromLocalInput($('#tf-due').value),
-    warrantyReturn: $('#tf-wret').checked
+    warrantyReturn: $('#tf-wret').checked,
+    bhPre: (function(){ var v = Math.round(num(($('#tf-bh')||{}).value)); return v > 0 && v <= 100 ? v : 0; })(),
+    unkTold: !!(($('#tf-unk-ok')||{}).checked) || !!(t && t.unkTold),
+    bin: (($('#tf-bin')||{}).value || '').trim().slice(0, 12),
+    rush: !!($('#tf-rush')||{}).checked
   };
   var btn = $('#tf-save'); btn.disabled = true; btn.textContent = 'Saving…';
 
@@ -3944,7 +4892,7 @@ function submitForm(t, m, closeForm){
 function ticketDoc(t){
   var c = t.customer||{}, d = t.device||{};
   var rows = (t.items||[]).map(function(i){ return '<tr><td>'+esc(itemName(i))+(i.part?'<br><small>'+esc(i.part)+'</small>':'')+'</td><td style="text-align:right">'+(num(i.price)?money(i.price):'')+'</td></tr>'; }).join('');
-  var pre = CHECKS.map(function(ch){ var v = (t.pre||{})[ch[0]]; return '<span>'+esc(ch[1])+': <b>'+(v==='ok'?'Works':v==='bad'?'Not working':v==='na'?'Can’t test':'—')+'</b></span>'; }).join('');
+  var pre = checksFor(d).map(function(ch){ var v = (t.pre||{})[ch[0]]; return '<span>'+esc(ch[1])+': <b>'+(v==='ok'?'Works':v==='bad'?'Not working':v==='na'?'Can’t test':'—')+'</b></span>'; }).join('');
   var tot = total(t), dep = num(t.deposit);
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>iFixPhones ticket #'+esc(t.num)+'</title><style>' +
     'body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;max-width:720px;margin:24px auto;padding:0 20px;font-size:13px;line-height:1.45}' +
@@ -3965,7 +4913,8 @@ function ticketDoc(t){
     (t.paid?(num(t.surcharge)?'<tr><td>Credit card surcharge</td><td style="text-align:right">'+money(t.surcharge)+'</td></tr>':'')+'<tr><td>Paid'+(payLabel(t)?' ('+esc(payLabel(t))+')':'')+'</td><td style="text-align:right">'+esc(dt(t.paidAt))+'</td></tr>':'') + '</table>' +
     (surRate() ? '<p style="font-size:11px;color:#555">Credit card payments include a '+surRate()+'% surcharge. No surcharge on debit cards or cash.</p>' : '') +
     (t.dueAt?'<p><b>Promised by:</b> '+esc(dt(t.dueAt))+'</p>':'')+'<p><b>Warranty:</b> '+esc(t.warranty||'None')+(warrNote(repairsText(t))?' ('+esc(warrNote(repairsText(t)))+')':'')+' · <b>Technician:</b> '+esc(t.assigned||'—')+'</p>' +
-    '<h2>Condition at check-in</h2><div class="cl">'+pre+'</div>' +
+    '<h2>Condition at check-in</h2><div class="cl">'+pre+(t.bhPre ? '<span>Battery health: <b>'+esc(t.bhPre)+'%</b></span>' : '')+'</div>' +
+    (t.unkTold ? '<p><b>Told the customer:</b> '+esc(UNK_TXT)+'</p>' : '') +
     '<p><b>Existing damage:</b> '+esc(t.damage||'None noted')+(t.liquid?' · <b>Signs of liquid damage</b>':'')+'</p>' +
     '<div class="box"><b>Please read.</b> Back up your data; we aren’t responsible for data loss. Opening a phone carries risks even when done correctly, including damage to the original screen, loss of water resistance and parts notices in Settings. Soft OLED screens have a 30-day warranty for glitches only, not breakage or drops. Incell screens have no warranty. Other parts are covered only when our supplier warranties them. Any new cracks, pressure marks, frame damage or liquid voids the warranty. Payment is due when the repair is done. Full policy: ifixphones.net/policy.html</div>' +
     '<div style="display:flex;gap:14px;align-items:center;margin-top:14px;border:1px solid #ddd;border-radius:8px;padding:8px 12px">' + qrSvg(statusUrl(t), 84) + '<div><b>Check your repair anytime</b><br>Scan the code or visit <b>ifixphones.net/status.html</b><br>Ticket #'+esc(t.num)+' · last 4 of your phone number</div></div>' +
@@ -4097,7 +5046,14 @@ document.addEventListener('click', async function(e){
   var act = a.getAttribute('data-act');
   var t = S.openId ? byId(S.openId) : null;
   switch (act) {
-    case 'view': S.view = a.getAttribute('data-v'); S.q = ''; render(); window.scrollTo(0,0); break;
+    case 'view': { var nv = a.getAttribute('data-v'); if ((nv === 'reports' || nv === 'settings') && S.view !== nv && !(await needOwner(nv))) break; S.view = nv; S.q = ''; render(); window.scrollTo(0,0); break; }
+    case 'ownunlock': { var uv = a.getAttribute('data-v'); if (await ownAsk(uv ? 'Enter the owner PIN ' + LOCK_WHY[uv] + '.' : '')) { render(); toast('Unlocked'); } break; }
+    case 'ownlock': ownLock(); render(); toast('Locked'); break;
+    case 'gift': giftBox('sell'); break;
+    case 'inbox': inboxBox(''); break;
+    case 'inboxnow': a.textContent = 'Checking…'; inboxPoll(true).then(function(){ render(); toast(S.inboxErr ? 'Couldn’t check for replies' : 'Checked for replies'); }); break;
+    case 'gcopen': giftBox('check', a.getAttribute('data-v')); break;
+    case 'ownpin': if (!S.canWrite) break; if (a.getAttribute('data-v') === 'off') await ownOffFlow(); else await ownSetFlow(); render(); break;
     case 'filter': S.filter = a.getAttribute('data-v'); S.view = 'tickets'; render(); break;
     case 'clearq': S.q = ''; S.filter = 'all'; render(); break;
     case 'new': if (!S.me) { whoBox(); return; } ticketForm(null); break;
@@ -4143,10 +5099,40 @@ document.addEventListener('click', async function(e){
       break;
     }
     case 'status': if (t && !a.disabled) setStatus(t, a.getAttribute('data-v')); break;
+    case 'nofix': { if (t) nofixBox(t); break; }
+    case 'unktold': { if (t) patchTicket(t, {unkTold:true}, [logEntry('told the customer about the iPhone “Unknown Part” message')]); break; }
+    case 'undofix': {
+      if (!t) break;
+      var its0 = clone(t.items||[]).map(function(i){ delete i.nofix; return i; });
+      patchTicket(t, {nofix:false, items:its0}, [logEntry('undid “couldn’t fix”')]); toast('Repairs are back on the bill');
+      break;
+    }
+    case 'rush': { if (t) { patchTicket(t, {rush: !t.rush}, [logEntry(t.rush ? 'took off Rush' : 'marked it Rush')]); } break; }
+    case 'loangive': {
+      if (!t) break;
+      var lid = ($('#ln-pick')||{}).value, lo = (S.settings.loaners||[]).filter(function(x){ return x.id === lid; })[0]; if (!lo) break;
+      if (loanersOut()[lid]) { toast(lo.name + ' is already out'); break; }
+      patchTicket(t, {loaner:{id:lo.id, name:lo.name, at:Date.now(), by:who()}}, [logEntry('gave a loaner phone (' + lo.name + ')')]); toast('Loaner given');
+      break;
+    }
+    case 'loanback': { if (t && loanerOut(t)) { var lb = Object.assign({}, t.loaner, {back:Date.now()}); patchTicket(t, {loaner:lb}, [logEntry('got the loaner back (' + lb.name + ')')]); toast('Loaner back'); } break; }
+    case 'another': {
+      if (!t) break;
+      var cc = t.customer || {};
+      ticketForm(null, {name:cc.name, phone:cc.phone, email:cc.email||'', address:cc.address||'', lang:t.lang||'', heard:t.heard||'', textOk: t.textOk === true ? true : undefined});
+      break;
+    }
+    case 'textok': {
+      if (!t) break;
+      patchTicket(t, {textOk:true}, [logEntry('noted the customer said yes to texts')]);
+      toast('Texts on for this ticket');
+      if (t.status === 'ready' && !t.readyTextAt) setTimeout(function(){ var lt = byId(t.id); if (lt) autoText(lt, lt.nofix ? 'Couldn’t fix' : 'Ready for pickup'); }, 300);
+      break;
+    }
     case 'chk': {
       if (!t) break;
       var w = a.getAttribute('data-w'), k = a.getAttribute('data-k'), v = a.getAttribute('data-v');
-      var m = Object.assign({}, t[w]||{}); var label = (CHECKS.filter(function(c){ return c[0]===k; })[0]||[,''])[1];
+      var m = Object.assign({}, t[w]||{}); var label = (checksFor(t.device).filter(function(c){ return c[0]===k; })[0]||[,''])[1];
       m[k] = m[k] === v ? '' : v;
       var o = {}; o[w] = m;
       var vtxt = m[k]==='ok'?'works':m[k]==='bad'?'not working':m[k]==='na'?'can’t test':'cleared';
@@ -4154,26 +5140,28 @@ document.addEventListener('click', async function(e){
       break;
     }
     case 'pay': if (t) payBox(t); break;
-    case 'refund': if (t) refundBox(t, false); break;
+    case 'refund': if (t && await needOwner('refund')) refundBox(byId(t.id) || t, false); break;
     case 'timer': {
       if (!t) break;
       if (t.benchOn) { var ms = r2(benchMs(t)); patchTicket(t, {benchOn:0, benchMs:ms}, [logEntry('stopped the repair timer at ' + fmtDur(ms))]); }
       else { var tf = {benchOn:Date.now(), benchBy:who()}, tl = [logEntry('started the repair timer')]; if (t.status === 'in' || t.status === 'part') { tf.status = 'repair'; tl.push(logEntry('changed status to Repairing')); } patchTicket(t, tf, tl); }
       break;
     }
-    case 'srefund': { var rsx = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (rsx) refundBox(rsx, true); break; }
+    case 'srefund': { if (!(await needOwner('refund'))) break; var rsx = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (rsx) refundBox(rsx, true); break; }
     case 'sreceipt': { var rsr = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (rsr) printHtml(saleReceiptDoc(rsr)); break; }
     case 'qsale': quickSale(); break;
     case 'setsec': S.setSec = a.getAttribute('data-v'); try { localStorage.setItem('ifx_setsec', S.setSec); } catch(x) {} render(); window.scrollTo(0,0); break;
     case 'qsrm': saveSettings({qsExtra:(S.settings.qsExtra||[]).filter(function(x){ return x.id !== a.getAttribute('data-id'); })}); break;
-    case 'credit': creditBox(a.getAttribute('data-key')); break;
+    case 'credit': if (await needOwner('credit')) creditBox(a.getAttribute('data-key')); break;
     case 'showpt': { var ptv = $('#pt'); if (ptv) { var hid = ptv.classList.toggle('pathide'); a.textContent = hid ? 'Show pattern' : 'Hide pattern'; } break; }
     case 'receipt': if (t) printHtml(receiptDoc(t)); break;
     case 'unpay': {
       if (!t) break;
+      if (!(await needOwner('refund'))) break;
+      t = byId(t.id) || t;
       if (refundsOf(t).length) { toast('This ticket has refunds. Undo isn’t available; give another refund instead.'); break; }
       var okU = await confirmBox('Undo this payment?', 'The ticket goes back to unpaid. Use this if the payment was entered by mistake.', 'Undo payment');
-      if (okU) patchTicket(t, {paid:false, payMethod:'', paidAt:0, surcharge:0, surTax:0, surMethod:'', split:[], cashIn:0, cashBreak:0, cashBreakOn:0}, [logEntry('undid the payment')]);
+      if (okU) { var ugc = t.payGc; patchTicket(t, {paid:false, payMethod:'', paidAt:0, surcharge:0, surTax:0, surMethod:'', split:[], cashIn:0, cashBreak:0, cashBreakOn:0, payGc:''}, [logEntry('undid the payment' + (ugc ? ', the gift card got its money back' : ''))]); if (ugc) gcUnuse(ugc, t.id); }
       break;
     }
     case 'note': {
@@ -4262,6 +5250,8 @@ document.addEventListener('click', async function(e){
     case 'sign': if (t) signBox(t); break;
     case 'delete': {
       if (!t) break;
+      if (!(await needOwner('delete'))) break;
+      t = byId(t.id) || t;
       var ok3 = await confirmBox('Delete ticket #' + t.num + '?', 'This removes the ticket and its history for everyone. It can’t be undone. To keep a record, cancel it instead.', 'Delete ticket', true);
       if (!ok3) break;
       var id = t.id; dropStatus(t); closeSheet();
@@ -4273,6 +5263,16 @@ document.addEventListener('click', async function(e){
   }
 });
 
+document.addEventListener('click', function(e){
+  if (!S.canWrite || !e.target.closest) return;
+  var br = e.target.closest('[data-binrm]'); if (br) { var bv = br.getAttribute('data-binrm'); saveSettings({bins: (S.settings.bins||[]).filter(function(x){ return x !== bv; })}); toast('Removed'); return; }
+  var lr = e.target.closest('[data-lnrm]'); if (lr) { var lv = lr.getAttribute('data-lnrm'); saveSettings({loaners: (S.settings.loaners||[]).filter(function(x){ return x.id !== lv; })}); toast('Removed'); }
+});
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-tplreset]'); if (!b || !S.canWrite) return;
+  var k = b.getAttribute('data-tplreset'), tp = Object.assign({}, S.settings.tpl||{}); tp[k] = ''; tp[k + '_es'] = '';
+  saveSettings({tpl: tp}); toast('Back to the standard wording');
+});
 document.addEventListener('change', function(e){
   if (e.target.closest('.modal')) return;
   var el = e.target;
@@ -4282,6 +5282,14 @@ document.addEventListener('change', function(e){
   if (cm) { var co = Object.assign({}, S.settings.commission||{}); co[cm] = num(el.value); saveSettings({commission: co}); toast('Saved'); return; }
   var sk = el.getAttribute('data-setting');
   if (sk) { var o = {}; o[sk] = el.type === 'checkbox' ? el.checked : el.value; saveSettings(o); toast('Saved'); return; }
+  var ak = el.getAttribute('data-auto');
+  if (ak) { var au = Object.assign({}, S.settings.auto||{}); au[ak] = el.checked; saveSettings({auto: au}); toast(el.checked ? 'Turned on' : 'Turned off'); return; }
+  var tk = el.getAttribute('data-tpl');
+  if (tk) { var tp = Object.assign({}, S.settings.tpl||{}); tp[tk] = String(el.value||'').trim().slice(0, 480); saveSettings({tpl: tp}); toast('Saved'); return; }
+  var olk = el.getAttribute('data-ownlock');
+  if (olk) { if (!ownerOk() || !S.canWrite) { render(); return; } var ol = Object.assign({}, ownLocks()); ol[olk] = el.checked; saveSettings({ownerLock: ol}); toast(el.checked ? 'Needs the PIN now' : 'No PIN needed for that'); return; }
+  var ck2 = el.getAttribute('data-autocfg');
+  if (ck2) { var cf = Object.assign({}, S.settings.autoCfg||{}); var nv = Math.round(num(el.value)); cf[ck2] = nv > 0 ? nv : AUTO_CFG[ck2]; saveSettings({autoCfg: cf}); toast('Saved'); return; }
   var t = S.openId ? byId(S.openId) : null;
   if (!t) return;
   if (el.getAttribute('data-act') === 'assign') {
@@ -4291,6 +5299,14 @@ document.addEventListener('change', function(e){
   if (el.getAttribute('data-act') === 'due') {
     var ts = fromLocalInput(el.value);
     patchTicket(t, {dueAt:ts}, [logEntry(ts ? 'set promised time to ' + dueText(ts) : 'cleared the promised time')]);
+  }
+  if (el.getAttribute('data-act') === 'bh') {
+    var bw = el.getAttribute('data-w'), bv2 = Math.round(num(el.value)); if (!(bv2 > 0 && bv2 <= 100)) bv2 = 0;
+    if (bv2 !== num(t[bw])) { var bo = {}; bo[bw] = bv2; patchTicket(t, bo, [logEntry((bw === 'bhPre' ? 'battery health before: ' : 'battery health after: ') + (bv2 ? bv2 + '%' : 'cleared'))]); }
+  }
+  if (el.getAttribute('data-act') === 'bin') {
+    var bv = String(el.value||'').trim().slice(0, 12);
+    if (bv !== (t.bin||'')) patchTicket(t, {bin:bv}, [logEntry(bv ? 'put it on shelf ' + bv : 'cleared the shelf')]);
   }
   if (el.getAttribute('data-act') === 'warranty') {
     patchTicket(t, {warranty:el.value}, [logEntry('set warranty to ' + el.value)]);
@@ -4319,6 +5335,16 @@ document.addEventListener('submit', function(e){
     $('#pn').value = ''; $('#pc2').value = '';
     patchTicket(t, {parts:(t.parts||[]).concat([part])}, [logEntry('added part “' + part.name + '” from ' + sup)]);
     return;
+  }
+  if (f.getAttribute('data-form') === 'addbin') {
+    var bn = $('#bin-new').value.trim().slice(0, 12); if (!bn) return;
+    var bl = (S.settings.bins||[]).slice(); if (bl.indexOf(bn) < 0) bl.push(bn);
+    saveSettings({bins: bl}); toast('Shelf added'); return;
+  }
+  if (f.getAttribute('data-form') === 'addloaner') {
+    var ln = $('#ln-new').value.trim().slice(0, 40); if (!ln) return;
+    var ll = (S.settings.loaners||[]).concat([{id: uid(), name: ln}]);
+    saveSettings({loaners: ll}); toast('Loaner added'); return;
   }
   if (f.getAttribute('data-form') === 'rpdates') {
     var okDay = function(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v||'') && +v.slice(0,4) >= 2015 && +v.slice(0,4) <= 2100; };
