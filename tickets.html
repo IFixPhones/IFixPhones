@@ -587,8 +587,8 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 .bubt.tx{align-self:flex-end;text-align:right}
 .ibreply{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
 .ibreply textarea{flex:1;min-height:46px;max-height:160px;resize:vertical}
-.steps{margin:8px 0 0 20px;font-size:14px;line-height:1.5}
-.steps li{margin-bottom:4px}
+.howto{margin:8px 0 0 20px;padding:0;font-size:14px;line-height:1.5}
+.howto li{margin-bottom:4px}
 .msgbtn{position:relative;padding:9px 14px}
 .msgbtn .tbadge{position:absolute;top:-6px;right:-6px;margin:0;box-shadow:0 0 0 2px #fff}
 @media (max-width:1280px){.msgbtn .newtxt{display:none}.msgbtn{padding:9px 12px}}
@@ -657,6 +657,15 @@ var PAY = ['Cash','Credit card','Debit card','Apple / Google Pay','Zelle','Cash 
 var CARDISH = ['Credit card','Apple / Google Pay','Card'];
 var HEARD = ['Google','Google Maps','Apple Maps','TikTok','Instagram','Facebook','Friend or family','Drove by','Been here before','Other'];
 var REFUND_WHY = ['Couldn’t fix it','Customer changed their mind','Warranty problem','Charged too much','Other'];
+function cardAll(){ return !!S.settings.cardAll && surRate() > 0; }
+function isCardM(m){ return CARDISH.indexOf(m) > -1 || (cardAll() && m === 'Debit card'); }
+function cardWord(es){ return cardAll() ? (es ? 'Precio con tarjeta (+' : 'Card price (+') + surRate() + '%)' : (es ? 'Cargo por tarjeta' : 'Credit card fee'); }
+function cardPrice(v){ return r2(num(v) * (1 + surRate() / 100)); }
+function balTxt(t, bal, es){
+  if (!bal) return '';
+  if (cardAll()) return es ? 'Saldo pendiente: ' + money(withCard(bal, t)) + ' con tarjeta o ' + money(bal) + ' en efectivo.' : 'Balance due: ' + money(withCard(bal, t)) + ' with a card or ' + money(bal) + ' cash.';
+  return (es ? 'Saldo pendiente: ' : 'Balance due: ') + money(bal) + '.';
+}
 function surRate(){ return S.settings.surchargeOff ? 0 : (num(S.settings.surchargeRate) > 0 ? Math.min(3, num(S.settings.surchargeRate)) : 3); }
 function r2(n){ return Math.round((Number(n)||0) * 100) / 100; }
 var DEFAULT_TECHS = ['Mark','Ray','David'];
@@ -721,8 +730,12 @@ function rHE(n){ // round to cents, half to even (same as Square)
   return c / 100;
 }
 function taxAmt(t){ return rHE((subtotal(t) - discountAmt(t)) * taxRateOf(t) / 100); }
-function cardFee(amount, taxRate){ // Square: 3% of the amount (tax included), then sales tax on that fee
+function cardFee(amount, taxRate){ // credit-card mode: 3% of the amount (tax included), then sales tax on that fee
   var sr = surRate(); if (!sr || !amount) return {fee:0, tax:0, all:0};
+  if (cardAll()) { // card price mode: the card price is 3% over the cash price; part of the extra is sales tax
+    var all = rHE(amount * sr / 100), tr = num(taxRate), tx0 = tr > 0 ? rHE(all * tr / (100 + tr)) : 0;
+    return {fee:r2(all - tx0), tax:tx0, all:all};
+  }
   var fee = rHE(amount * sr / 100), tx = rHE(fee * num(taxRate) / 100);
   return {fee:fee, tax:tx, all:r2(fee + tx)};
 }
@@ -1993,13 +2006,23 @@ function setTeam(){
     (S.canWrite ? '<form class="inline" data-form="addtech"><label class="sr" for="newtech">Name</label><input class="in" id="newtech" placeholder="Add a name" maxlength="30" autocomplete="off"><button class="btn dark" type="submit">Add</button></form>' : '') +
     comm + '</div>' + clockPanel();
 }
+function cardSignDoc(){
+  var p = surRate();
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Card price sign</title><style>@page{size:letter;margin:.7in}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;text-align:center}' +
+    '.wrap{border:3px solid #1d1d1f;border-radius:28px;padding:64px 48px;margin-top:40px}.brand{font-size:22px;font-weight:700;letter-spacing:-.02em}.h{font-size:58px;font-weight:700;letter-spacing:-.035em;line-height:1.05;margin:34px 0 18px}.s{font-size:30px;line-height:1.3;color:#1d1d1f}.s b{font-weight:700}.es{margin-top:44px;padding-top:30px;border-top:1px solid #d2d2d7;font-size:24px;line-height:1.35;color:#424245}.small{margin-top:30px;font-size:15px;color:#6e6e73}</style></head><body><div class="wrap">' +
+    '<div class="brand">iFixPhones</div><div class="h">Our prices are<br>card prices.</div><div class="s">Pay with <b>cash</b> and save <b>' + p + '%</b>.</div>' +
+    '<div class="es">Nuestros precios son con tarjeta.<br>Pague en <b>efectivo</b> y ahorre <b>' + p + '%</b>.</div>' +
+    '<div class="small">Card price applies to credit and debit cards. Sales tax is added to every sale.</div></div></body></html>';
+}
 function setPrices(){
   var ex = (S.settings.qsExtra||[]);
-  return '<div class="panel"><h2>Sales tax and card fee</h2><p class="d">New tickets add sales tax automatically. Texas taxes phone repair (parts and labor). San Antonio’s rate is 8.25%.</p>' +
+  return '<div class="panel" id="card-panel"><h2>Sales tax and card price</h2><p class="d">New tickets add sales tax automatically. Texas taxes phone repair (parts and labor). San Antonio’s rate is 8.25%.</p>' +
     '<div class="g2" style="max-width:520px"><div class="f"><label for="set-tax">Sales tax %</label><input class="in" id="set-tax" inputmode="decimal" data-setting="taxRate" value="'+esc(S.settings.taxRate == null ? 8.25 : S.settings.taxRate)+'"></div>' +
-    '<div class="f"><label for="set-sur">Credit card surcharge %</label><input class="in" id="set-sur" inputmode="decimal" data-setting="surchargeRate" value="'+esc(surRate() || 3)+'"></div></div>' +
-    '<label class="check" style="margin-top:10px"><input type="checkbox" data-setting="surchargeOff"'+(S.settings.surchargeOff?' checked':'')+'>Turn the credit card surcharge off</label>' +
-    '<div class="match" style="margin-top:12px"><b>Card surcharge:</b> turn it on in <b>Square</b> (Dashboard → Settings → Payments → Credit card surcharges) and use the same % here. Square only charges it on credit cards, never debit, and prints it on the receipt. Debit cards and cash don’t pay it.</div></div>' +
+    '<div class="f"><label for="set-sur">Card %</label><input class="in" id="set-sur" inputmode="decimal" data-setting="surchargeRate" value="'+esc(surRate() || 3)+'"></div></div>' +
+    '<label class="check" style="margin-top:12px"><input type="checkbox" data-setting="cardAll"'+(S.settings.cardAll?' checked':'')+(S.settings.surchargeOff?' disabled':'')+'><span><b>Card price on all cards, debit too</b><span class="hint" style="display:block;margin:2px 0 0">Cash discount pricing. You keep typing cash prices. Any card pays '+(surRate()||3)+'% more, and the app shows what to type into Square.</span></span></label>' +
+    '<label class="check" style="margin-top:10px"><input type="checkbox" data-setting="surchargeOff"'+(S.settings.surchargeOff?' checked':'')+'>Turn card pricing off (cards pay the same as cash)</label>' +
+    (cardAll() ? '<div class="match" style="margin-top:12px"><div style="flex:1;min-width:0"><b>Card price is on.</b> Credit and debit pay '+surRate()+'% more than cash.<ul class="howto" style="margin-top:6px"><li>In <b>Square</b>, turn <b>off</b> Credit card surcharges (Dashboard → Settings → Payments), or credit cards get charged twice. Type the amount the app shows into Square.</li><li>Customers have to see the card price first. The tablet, texted quotes, ready texts, the tracking page and printed tickets now show it. Put the sign up at the counter too.</li><li>Website price guide: type card prices there.</li></ul><div class="acts" style="margin-top:8px"><button class="btn sm dark" data-act="cardsign">Print the counter sign</button></div></div></div>'
+      : '<div class="match" style="margin-top:12px"><b>Card surcharge:</b> turn it on in <b>Square</b> (Dashboard → Settings → Payments → Credit card surcharges) and use the same % here. Square only charges it on credit cards, never debit, and prints it on the receipt. Debit cards and cash don’t pay it.</div>') + '</div>' +
   '<div class="panel"><h2>Quick sale and add-ons</h2><p class="d">Shown in <b>Quick sale</b> and offered at checkout on repairs. Tax is added automatically.</p>' +
     '<div class="g2" style="max-width:520px">' + ACCS.map(function(a){ return '<div class="f"><label for="acc-'+a.k+'">'+esc(a.name)+'</label><input class="in" id="acc-'+a.k+'" inputmode="decimal" data-setting="acc_'+a.k+'" value="'+esc(accPrice(a.k))+'"></div>'; }).join('') + '</div>' +
     (ex.length ? '<h3 class="sh3">Your other items</h3><table class="rtable" style="max-width:520px"><tbody>' + ex.map(function(x){ return '<tr><td>'+esc(x.name)+'</td><td class="right amt">'+money(x.price)+'</td><td class="right" style="width:70px"><button class="link red" data-act="qsrm" data-id="'+esc(x.id)+'">Remove</button></td></tr>'; }).join('') + '</tbody></table>' : '') +
@@ -2041,7 +2064,7 @@ function statusUrl(t){ var d = digits(t.customer && t.customer.phone).slice(-4);
 function pubStatus(t){
   return {n: t.num, st: t.status, dev: (t.device && t.device.model) || '', rep: (t.items||[]).filter(function(i){ return i.apvSt !== 'pending'; }).map(function(i){ return itemName(i); }).join(', '),
     due: (['in','part','repair'].indexOf(t.status) > -1 && t.dueAt) ? t.dueAt : 0, upd: Date.now(), mobile: t.type === 'mobile',
-    bal: (!t.paid && t.status === 'ready') ? balance(t) : 0, wait: (t.items||[]).some(function(i){ return i.apvSt === 'pending'; })};
+    bal: (!t.paid && t.status === 'ready') ? (cardAll() ? withCard(balance(t), t) : balance(t)) : 0, cash: (!t.paid && t.status === 'ready' && cardAll()) ? balance(t) : 0, wait: (t.items||[]).some(function(i){ return i.apvSt === 'pending'; })};
 }
 var stTimers = {};
 function syncStatusSoon(t, oldKey){
@@ -2209,7 +2232,7 @@ function tplCtx(t, es){
   var c = t.customer || {}, d = t.device || {}, bal = !t.paid && t.status !== 'cancel' ? balance(t) : 0;
   var first = String(c.name || '').trim().split(/\s+/)[0] || '';
   return {first: first || (es ? '' : 'there'), device: d.model || (es ? 'equipo' : 'device'), ticket: t.num ? '#' + t.num : '', link: t.num ? statusUrl(t) : '',
-    balance: bal ? (es ? 'Saldo pendiente: ' : 'Balance due: ') + money(bal) + '.' : '',
+    balance: balTxt(t, bal, es),
     due: t.dueAt && ['in','part','repair'].indexOf(t.status) > -1 ? (es ? ' y esperamos tenerlo listo ' + dueTextEs(t.dueAt) : ' and expect it ready ' + dueText(t.dueAt)) : '',
     review: (S.pub||{}).reviewUrl || '', when: '', repairs: repairsText(t), paid: paidTxt(t, es), warranty: warrTxt(t, es), reviewask: ''};
 }
@@ -2532,7 +2555,7 @@ function repliesPanel(){
   var inc = fnUrl().replace(/\/[^\/]*$/, '/incoming'), err = S.inboxErr;
   return '<div class="panel" id="replies-panel"><div class="phead"><h2>Customer replies</h2>' + (fnUrl() ? '<button class="btn sm ghost" data-act="inboxnow">Check now</button>' : '') + '</div><p class="d">When customers text the shop number back, their texts show up under 💬 Texts and on their ticket, and you can reply from the app.</p>' +
     (err === 'old' ? '<div class="notice warn"><b>One-time Twilio update needed.</b> The Twilio function doesn’t know how to fetch replies yet.</div>' : err ? '<div class="notice warn">Couldn’t check for replies: ' + esc(err) + '</div>' : S.inboxAt ? '<div class="match ok">✓ Working. Last checked ' + esc(ownTime(S.inboxAt)) + '.</div>' : '') +
-    '<details class="adet" style="margin-top:10px"' + (err === 'old' ? ' open' : '') + '><summary class="link">Twilio setup steps</summary><ol class="steps">' +
+    '<details class="adet" style="margin-top:10px"' + (err === 'old' ? ' open' : '') + '><summary class="link">Twilio setup steps</summary><ol class="howto">' +
       '<li>In Twilio, open <b>Functions and Assets → Services</b> and your texts service.</li>' +
       '<li>Open <b>/send</b>, replace all the code with the new send-text.js, and click <b>Save</b>.</li>' +
       '<li>Click <b>Add → Add Function</b>, name it <b>/incoming</b>, paste incoming.js, click <b>Save</b>, and set it to <b>Protected</b>.</li>' +
@@ -2629,9 +2652,9 @@ function kioskPublish(){
   if (!S.db || !S.canWrite || !S.invLoaded || !S.settingsLoaded) return;
   var stock = {}, acc = {};
   (S.inv||[]).forEach(function(i){ if (i.brand && i.model && i.part && num(i.qty) > 0) stock[i.id] = true; });
-  ACCS.forEach(function(a){ if (/^sp/.test(a.k)) acc[a.k] = accPrice(a.k); });
+  ACCS.forEach(function(a){ if (/^sp/.test(a.k)) acc[a.k] = cardAll() ? cardPrice(accPrice(a.k)) : accPrice(a.k); });
   var screens = {}, sp = S.settings.screenPrices || {};
-  Object.keys(sp).forEach(function(m){ var o = {}, any = false; SP_TIERS.forEach(function(t){ var v = num((sp[m]||{})[t[0]]); if (v > 0) { o[t[0]] = v; any = true; } }); if (any) screens[spKey(m)] = o; });
+  Object.keys(sp).forEach(function(m){ var o = {}, any = false; SP_TIERS.forEach(function(t){ var v = num((sp[m]||{})[t[0]]); if (v > 0) { o[t[0]] = cardAll() ? cardPrice(v) : v; any = true; } }); if (any) screens[spKey(m)] = o; });
   var want = normFeed(stock, acc, screens);
   (S.kiosks||[]).forEach(function(k){
     if (!k.pairedAt || normFeed(k.stock, k.acc, k.screens) === want) return;
@@ -2653,7 +2676,7 @@ function siteSettingsPanel(){
     '<div class="f" style="max-width:520px"><label for="revurl">Google review link</label><div class="inline" style="margin:0"><input class="in" id="revurl" placeholder="https://g.page/r/…/review" value="'+esc(pub.reviewUrl||'')+'"><button class="btn dark" data-act="saverev">Save</button></div>' +
     '<p class="hint">Google Business Profile → <b>Ask for reviews</b> → copy the link. It’s used for the website’s review button and the review texts.</p></div>' +
     '<div class="acts" style="margin-top:14px"><button class="btn sm ghost" data-act="checkinsign">Print counter sign (scan to check in)</button></div>' +
-    '<h3 style="margin-top:20px;font-size:15px">Price guide</h3><p class="hint" style="margin-bottom:8px">Starting prices shown on the website. Leave empty to hide the price guide.</p>' +
+    '<h3 style="margin-top:20px;font-size:15px">Price guide</h3><p class="hint" style="margin-bottom:8px">Starting prices shown on the website. Leave empty to hide the price guide.' + (cardAll() ? ' <b>Type card prices here</b> (cash price + ' + surRate() + '%), since the website has to show the card price.' : '') + '</p>' +
     (rows ? '<table class="rtable"><tbody>'+rows+'</tbody></table>' : '') +
     '<form class="inline" data-form="addprice" style="flex-wrap:wrap"><input class="in" id="pg-model" placeholder="Model, e.g. iPhone 13" style="flex:2;min-width:150px"><select class="in" id="pg-rep" style="flex:1.4;min-width:130px">'+['Screen','Screen (OLED)','Screen (Original)','Battery','Charging port','Back glass','Camera'].map(function(x){ return '<option>'+x+'</option>'; }).join('')+'</select><input class="in" id="pg-from" inputmode="decimal" placeholder="From $" style="flex:.8;min-width:80px"><button class="btn dark" type="submit">Add</button></form>' +
   '</div>';
@@ -2676,10 +2699,10 @@ function pickupMsg(t, lang){
   if (isEs(t, lang)) {
     var dv = (t.device||{}).model||'equipo', nm = first === 'there' ? '' : ' ' + first;
     if (d >= 30) return 'Hola' + nm + ', le escribe iFixPhones. Su ' + dv + ' lleva ' + d + ' días listo. Según nuestra política de reparación, se cobra almacenamiento después de 30 días y los equipos que se dejan 90 días se consideran abandonados. Por favor recójalo en 9055 Marbach Rd, Suite 105 (lun–sáb 10–8, dom 12–6).';
-    return 'Hola' + nm + ', le recordamos que su ' + dv + ' está listo en iFixPhones, 9055 Marbach Rd, Suite 105. Abierto lun–sáb 10–8, dom 12–6.' + (!t.paid && balance(t) ? ' Saldo pendiente: ' + money(balance(t)) + '.' : '');
+    return 'Hola' + nm + ', le recordamos que su ' + dv + ' está listo en iFixPhones, 9055 Marbach Rd, Suite 105. Abierto lun–sáb 10–8, dom 12–6.' + (!t.paid && balance(t) ? ' ' + balTxt(t, balance(t), true) : '');
   }
   if (d >= 30) return 'Hi ' + first + ', this is iFixPhones. Your ' + ((t.device||{}).model||'device') + ' has been ready for ' + d + ' days. Per our repair policy, storage fees apply after 30 days and devices left 90 days are considered abandoned. Please pick it up at 9055 Marbach Rd, Suite 105 (Mon–Sat 10–8, Sun 12–6).';
-  return 'Hi ' + first + ', a friendly reminder that your ' + ((t.device||{}).model||'device') + ' is ready at iFixPhones, 9055 Marbach Rd, Suite 105. Open Mon–Sat 10–8, Sun 12–6.' + (!t.paid && balance(t) ? ' Balance due: ' + money(balance(t)) + '.' : '');
+  return 'Hi ' + first + ', a friendly reminder that your ' + ((t.device||{}).model||'device') + ' is ready at iFixPhones, 9055 Marbach Rd, Suite 105. Open Mon–Sat 10–8, Sun 12–6.' + (!t.paid && balance(t) ? ' ' + balTxt(t, balance(t), false) : '');
 }
 function followups(){
   var out = [], now = Date.now(), sod = new Date(); sod.setHours(0,0,0,0);
@@ -3196,9 +3219,10 @@ function payBox(t){
     $('#py-sum', m).innerHTML = '<div class="tot"><span>Repairs'+(Object.keys(adds).some(function(k){ return adds[k]; })?' + accessories':'')+'</span><span>'+money(subtotal(d))+'</span></div>' + (discountAmt(d)?'<div class="tot"><span>Discount</span><span>−'+money(discountAmt(d))+'</span></div>':'') + (taxAmt(d)?'<div class="tot"><span>Sales tax ('+taxRateOf(d)+'%)</span><span>'+money(taxAmt(d))+'</span></div>':'') + (num(d.deposit)?'<div class="tot"><span>Deposit paid</span><span>−'+money(d.deposit)+'</span></div>':'') + '<div class="tot b" style="font-size:20px"><span>Amount due</span><span>'+money(bal)+'</span></div>';
     $('#py-cash', m).style.display = meth === 'Cash' ? '' : 'none';
     $('#py-split', m).style.display = meth === 'Split payment' ? '' : 'none';
-    var cardish = CARDISH.indexOf(meth) > -1 && sr;
+    var cardish = isCardM(meth) && sr;
     $('#py-card', m).style.display = cardish ? '' : 'none';
-    if (cardish) $('#py-card', m).innerHTML = 'Charge on Square: <b style="font-size:18px">' + money(withCard(bal, d)) + '</b><br><span class="muted" style="font-size:13px">Includes the ' + sr + '% credit card fee (' + money(cardFee(bal, taxRateOf(d)).fee) + ') plus ' + money(cardFee(bal, taxRateOf(d)).tax) + ' tax on the fee, the same as Square. If Square shows it as a <b>debit</b> card, choose Debit card above instead.</span>';
+    if (cardish) $('#py-card', m).innerHTML = cardAll() ? 'Type into Square: <b style="font-size:18px">' + money(withCard(bal, d)) + '</b><br><span class="muted" style="font-size:13px">The card price, ' + sr + '% more than the cash price of ' + money(bal) + '. Same for credit and debit.</span>'
+      : 'Charge on Square: <b style="font-size:18px">' + money(withCard(bal, d)) + '</b><br><span class="muted" style="font-size:13px">Includes the ' + sr + '% credit card fee (' + money(cardFee(bal, taxRateOf(d)).fee) + ') plus ' + money(cardFee(bal, taxRateOf(d)).tax) + ' tax on the fee, the same as Square. If Square shows it as a <b>debit</b> card, choose Debit card above instead.</span>';
     var cin = num($('#py-in', m).value);
     $('#py-chg', m).textContent = cin ? (cin >= bal ? 'Change: ' + money(r2(cin - bal)) : 'That’s ' + money(r2(bal - cin)) + ' short') : '';
     var a1 = num($('#py-a1', m).value), m1 = $('#py-m1', m).value, m2 = $('#py-m2', m).value, sp = meth === 'Split payment';
@@ -3208,8 +3232,8 @@ function payBox(t){
     var nb = cb.brk ? balance(Object.assign({}, d, {cashBreak:r2(num(d.cashBreak) + cb.brk)})) : bal;
     $('#py-a2', m).value = a1 ? r2(Math.max(0, nb - a1)) : '';
     $('#py-ctxh', m).textContent = cb.brk && a1 < nb ? 'Tax only on the ' + (m1 === 'Cash' ? m2 : m1).toLowerCase() + ' part. They pay ' + money(nb) + ' instead of ' + money(bal) + '.' : '';
-    $('#py-splith', m).textContent = a1 && CARDISH.indexOf(m2) > -1 && sr ? 'Charge ' + money(withCard(r2(nb - a1), d)) + ' on Square for the card part (includes ' + sr + '%).' : '';
-    var showAmt = sp ? (a1 && a1 < nb ? r2(nb + (CARDISH.indexOf(m1) > -1 && sr ? cardFee(a1, taxRateOf(d)).all : 0) + (CARDISH.indexOf(m2) > -1 && sr ? cardFee(r2(nb - a1), taxRateOf(d)).all : 0)) : nb) : (cardish ? withCard(bal, d) : bal);
+    $('#py-splith', m).textContent = a1 && isCardM(m2) && sr ? (cardAll() ? 'Type ' + money(withCard(r2(nb - a1), d)) + ' into Square for the card part (card price).' : 'Charge ' + money(withCard(r2(nb - a1), d)) + ' on Square for the card part (includes ' + sr + '%).') : '';
+    var showAmt = sp ? (a1 && a1 < nb ? r2(nb + (isCardM(m1) && sr ? cardFee(a1, taxRateOf(d)).all : 0) + (isCardM(m2) && sr ? cardFee(r2(nb - a1), taxRateOf(d)).all : 0)) : nb) : (cardish ? withCard(bal, d) : bal);
     var gcOn = meth === GC || (sp && (m1 === GC || m2 === GC));
     $('#py-gcw', m).style.display = gcOn ? '' : 'none';
     if (gcOn) { var gg = gcByCode($('#py-gc', m).value), gb = gcBal(gg); $('#py-gch', m).innerHTML = gcHint($('#py-gc', m).value, meth === GC ? bal : 0, upd) + (meth === GC && gb > 0 && gb < bal ? ' <button type="button" class="link" data-gcsplit>Use ' + money(gb) + ' now and pay the rest another way</button>' : ''); }
@@ -3248,14 +3272,14 @@ function payBox(t){
       if ((isCredit(m1) ? a1 : 0) + (isCredit(m2) ? a2 : 0) > credit) { err.textContent = 'Only ' + money(credit) + ' of store credit is available.'; return; }
       if (gcIn) { gcAmt = m1 === GC ? a1 : a2; if (gcAmt > gcBal(gg2)) { err.textContent = 'That gift card only has ' + money(gcBal(gg2)) + ' left.'; return; } }
       f.payMethod = 'Split'; f.split = [{m:m1, a:a1}, {m:m2, a:a2}]; f.split.forEach(function(x){ if (x.m === GC) x.gc = gg2.id; });
-      var sc = 0, stx = 0; f.split.forEach(function(x){ if (CARDISH.indexOf(x.m) > -1 && sr) { var cf = cardFee(x.a, taxRateOf(d)); sc += cf.all; stx += cf.tax; } }); f.surTax = r2(stx);
-      if (sc) { f.surcharge = r2(sc); f.surMethod = 'Credit card'; }
+      var sc = 0, stx = 0; f.split.forEach(function(x){ if (isCardM(x.m) && sr) { var cf = cardFee(x.a, taxRateOf(d)); sc += cf.all; stx += cf.tax; } }); f.surTax = r2(stx);
+      if (sc) { f.surcharge = r2(sc); f.surMethod = f.split.filter(function(x){ return isCardM(x.m); }).map(function(x){ return x.m; })[0] || 'Credit card'; }
       log += ' (' + f.split.map(function(x){ return x.m + ' ' + money(x.a); }).join(' + ') + ')' + (sc ? ' + ' + money(sc) + ' card fee' : '');
     } else {
       log += ' by ' + meth + (meth === GC ? ' ' + gcFmt(gg2.id) : '');
       if (meth === GC) gcAmt = bal;
       if (meth === 'Cash' && num($('#py-in', m).value)) { f.cashIn = num($('#py-in', m).value); if (f.cashIn < bal) { err.textContent = 'Cash received is less than the amount due.'; return; } }
-      if (CARDISH.indexOf(meth) > -1 && sr) { var cf2 = cardFee(bal, taxRateOf(d)); f.surcharge = cf2.all; f.surTax = cf2.tax; f.surMethod = meth; log += ' + ' + money(f.surcharge) + ' credit card fee (' + sr + '%)'; }
+      if (isCardM(meth) && sr) { var cf2 = cardFee(bal, taxRateOf(d)); f.surcharge = cf2.all; f.surTax = cf2.tax; f.surMethod = meth; log += ' + ' + money(f.surcharge) + (cardAll() ? ' card price (' + sr + '%)' : ' credit card fee (' + sr + '%)'); }
     }
     if (added.length) log += '; added ' + added.map(function(a){ return a.name; }).join(', ');
     S.lastPay = meth === 'Split payment' || isStored(meth) ? S.lastPay : meth;
@@ -3272,7 +3296,7 @@ function receiptText(t){
     var ln = ['Recibo de iFixPhones · Ticket #' + t.num, ((t.device||{}).model||'') + ': ' + repairsText(t)];
     if (discountAmt(t)) ln.push((num(t.cashBreak) && !num(t.discount) ? 'Descuento por pago en efectivo' : 'Descuento') + ': -' + money(discountAmt(t)));
     if (taxAmt(t)) ln.push('Impuesto: ' + money(taxAmt(t)));
-    if (cardFees(t)) ln.push('Cargo por tarjeta: ' + money(cardFees(t)));
+    if (cardFees(t)) ln.push(cardWord(true) + ': ' + money(cardFees(t)));
     ln.push('Total pagado: ' + money(collected(t)) + (payLabel(t) ? ' (' + payLabel(t) + ')' : ''));
     ln.push('Política: ifixphones.net/policy.html');
     if (/screen|oled|incell|lcd|display/i.test(repairsText(t))) ln.push('¿La pantalla no responde al tacto? Reinicio forzado: presione subir volumen, luego bajar volumen, y mantenga presionado el botón lateral hasta ver el logo de Apple. ifixphones.net/#after');
@@ -3282,7 +3306,7 @@ function receiptText(t){
   var lines = ['iFixPhones receipt · Ticket #' + t.num, ((t.device||{}).model||'') + ': ' + repairsText(t)];
   if (discountAmt(t)) lines.push((num(t.cashBreak) && !num(t.discount) ? 'Cash discount' : 'Discount') + ': -' + money(discountAmt(t)));
   if (taxAmt(t)) lines.push('Sales tax: ' + money(taxAmt(t)));
-  if (cardFees(t)) lines.push('Credit card fee: ' + money(cardFees(t)));
+  if (cardFees(t)) lines.push(cardWord() + ': ' + money(cardFees(t)));
   lines.push('Total paid: ' + money(collected(t)) + (payLabel(t) ? ' (' + payLabel(t) + ')' : ''));
   lines.push('Policy: ifixphones.net/policy.html'); if (/screen|oled|incell|lcd|display/i.test(repairsText(t))) lines.push('Touch not responding? Force restart: press volume up, then volume down, then hold the side button until the Apple logo. ifixphones.net/#after');
   lines.push('Thank you, ' + (String(c.name||'').split(' ')[0] || 'friend') + '!');
@@ -3298,9 +3322,10 @@ function receiptDoc(t){
     '<p style="margin-top:14px"><b>Receipt · Ticket #'+esc(t.num)+'</b><br>'+esc(dt(t.paidAt||Date.now()))+'<br>'+esc(c.name||'')+' · '+esc(d.model||'')+'</p>' +
     '<table>' + rows + tr('Subtotal', money(subtotal(t))) + (discountAmt(t) ? tr((num(t.cashBreak) && !num(t.discount) ? 'Cash discount' : 'Discount') + (discWhy(t) ? ' (' + esc(discWhy(t)) + ')' : ''), '−' + money(discountAmt(t))) : '') +
       tr('Sales tax' + (taxRateOf(t) ? ' (' + taxRateOf(t) + '%)' : t.taxExempt ? ' (exempt)' : ''), money(taxAmt(t))) + tr('Total', money(total(t)), 1) +
-      (num(t.surcharge) ? tr('Credit card fee (with tax)', money(t.surcharge)) : '') +
-      (num(t.deposit) ? tr('Deposit paid' + (t.depMethod ? ' (' + esc(t.depMethod) + ')' : ''), money(t.deposit)) : '') + (num(t.depSurcharge) ? tr('Credit card fee on deposit', money(t.depSurcharge)) : '') +
+      (num(t.surcharge) ? tr(cardWord() + ' (with tax)', money(t.surcharge)) : '') +
+      (num(t.deposit) ? tr('Deposit paid' + (t.depMethod ? ' (' + esc(t.depMethod) + ')' : ''), money(t.deposit)) : '') + (num(t.depSurcharge) ? tr(cardWord() + ' on deposit', money(t.depSurcharge)) : '') +
       tr('Paid' + (payLabel(t) ? ' · ' + esc(payLabel(t)) : ''), money(r2(balance(t) + num(t.surcharge))), 1) +
+      (cardAll() && t.paid && !cardFees(t) && /^(Cash|Zelle)$/.test(t.payMethod || '') && collected(t) ? tr('You saved by paying ' + esc(String(t.payMethod).toLowerCase()), money(cardFee(collected(t), taxRateOf(t)).all)) : '') +
       (t.payGc && gcByCode(t.payGc) ? tr('Left on gift card ' + esc(gcShort(t.payGc)), money(gcBal(gcByCode(t.payGc)))) : '') +
       (t.cashIn ? tr('Cash received / change', money(t.cashIn) + ' / ' + money(r2(t.cashIn - balance(t)))) : '') + '</table>' +
     '<p><b>Warranty:</b> ' + esc(t.warranty || 'None') + (we ? ' (until ' + esc(dateOnly(we)) + ')' : '') + (warrNote(repairsText(t)) ? '. ' + esc(warrNote(repairsText(t))) + '.' : '') + '<br>Warranty covers glitches in the part only; drops, cracks, pressure marks, damage or liquid void it. Full policy: ifixphones.net/policy.html</p>' + (/screen|oled|incell|lcd|display/i.test(repairsText(t)) ? '<p><b>Touch not responding?</b> Force restart: press volume up, then volume down, then hold the side button until the Apple logo appears. It doesn’t erase anything. ifixphones.net/#after</p>' : '') +
@@ -3372,7 +3397,7 @@ function saleReceiptDoc(x){
   var tr = function(a, b, bold){ return '<tr'+(bold?' style="font-weight:700"':'')+'><td>'+a+'</td><td style="text-align:right">'+b+'</td></tr>'; };
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;max-width:420px;margin:20px auto;padding:0 16px;font-size:13px;line-height:1.45}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}td{padding:5px 0;border-bottom:1px solid #eee}.c{text-align:center}.m{color:#555}</style></head><body>' +
     '<div class="c"><h1>iFixPhones</h1><div class="m">'+esc(SHOP.addr)+'<br>'+esc(SHOP.shop)+' · '+esc(SHOP.web)+'</div></div><p style="margin-top:14px"><b>Receipt</b><br>'+esc(dt(x.at))+(x.cust && x.cust.name ? '<br>'+esc(x.cust.name) : '')+'</p>' +
-    '<table>' + (x.items||[]).map(function(i){ return tr(esc(i.name) + (num(i.qty) > 1 ? ' × ' + i.qty : ''), money(num(i.price) * (num(i.qty)||1))); }).join('') + tr('Subtotal', money(x.sub)) + tr('Sales tax' + (x.taxExempt ? ' (exempt)' : ' (' + num(x.taxRate) + '%)'), money(x.tax)) + tr('Total', money(x.total), 1) + (num(x.surcharge) ? tr('Credit card fee (with tax)', money(x.surcharge)) : '') + tr('Paid · ' + esc(x.payMethod === 'Split' && x.split ? x.split.map(function(z){ return z.m + ' ' + money(z.a); }).join(' + ') : x.payMethod), money(r2(num(x.total) + num(x.surcharge))), 1) + (x.cashIn ? tr('Cash received / change', money(x.cashIn) + ' / ' + money(r2(x.cashIn - num(x.total)))) : '') + refundsOf(x).map(function(r){ return tr('Refunded · ' + esc(r.how), '−' + money(r.amt)); }).join('') + '</table>' +
+    '<table>' + (x.items||[]).map(function(i){ return tr(esc(i.name) + (num(i.qty) > 1 ? ' × ' + i.qty : ''), money(num(i.price) * (num(i.qty)||1))); }).join('') + tr('Subtotal', money(x.sub)) + tr('Sales tax' + (x.taxExempt ? ' (exempt)' : ' (' + num(x.taxRate) + '%)'), money(x.tax)) + tr('Total', money(x.total), 1) + (num(x.surcharge) ? tr(cardWord() + ' (with tax)', money(x.surcharge)) : '') + tr('Paid · ' + esc(x.payMethod === 'Split' && x.split ? x.split.map(function(z){ return z.m + ' ' + money(z.a); }).join(' + ') : x.payMethod), money(r2(num(x.total) + num(x.surcharge))), 1) + (x.cashIn ? tr('Cash received / change', money(x.cashIn) + ' / ' + money(r2(x.cashIn - num(x.total)))) : '') + refundsOf(x).map(function(r){ return tr('Refunded · ' + esc(r.how), '−' + money(r.amt)); }).join('') + '</table>' +
     '<p class="c" style="margin-top:16px">Thank you for choosing iFixPhones!</p></body></html>';
 }
 function saleSms(x){ return 'iFixPhones receipt: ' + saleText(x) + '. Total ' + money(r2(num(x.total) + num(x.surcharge))) + ' (' + (x.payMethod || '') + '). Thank you!'; }
@@ -3417,9 +3442,9 @@ function giftBox(mode, code){
     '<button class="btn ghost" data-mclose>Close</button><button class="btn" id="gc-ok">Sell</button>');
   var body = $('#gc-body', m), ok = $('#gc-ok', m), err = $('#gc-err', m);
   function sellUpd(){
-    var pm = $('#gc-pm', m).value, fee = CARDISH.indexOf(pm) > -1 && sr && amt ? cardFee(amt, 0).all : 0, cw = $('#gc-card', m);
+    var pm = $('#gc-pm', m).value, fee = isCardM(pm) && sr && amt ? cardFee(amt, 0).all : 0, cw = $('#gc-card', m);
     cw.style.display = fee ? '' : 'none';
-    if (fee) cw.innerHTML = 'Charge on Square: <b style="font-size:18px">' + money(r2(amt + fee)) + '</b><br><span class="muted" style="font-size:13px">Includes the ' + sr + '% credit card fee.</span>';
+    if (fee) cw.innerHTML = (cardAll() ? 'Type into Square: ' : 'Charge on Square: ') + '<b style="font-size:18px">' + money(r2(amt + fee)) + '</b><br><span class="muted" style="font-size:13px">' + (cardAll() ? 'The card price, ' + sr + '% more than cash.' : 'Includes the ' + sr + '% credit card fee.') + '</span>';
     $('#gc-txw', m).style.display = gcTextOk($('#gc-ph', m).value) ? '' : 'none';
     ok.disabled = !S.canWrite; ok.textContent = amt ? 'Sell ' + money(amt) + ' gift card' : 'Sell';
   }
@@ -3476,7 +3501,7 @@ function giftBox(mode, code){
     if (!(amt >= 1)) { err.textContent = 'Pick or type an amount.'; return; }
     if (amt > 2000) { err.textContent = 'Gift cards go up to $2,000.'; return; }
     if (ph && digits(ph).length < 10) { err.textContent = 'Check the phone number, or leave it empty.'; return; }
-    var code = gcNewCode(), fee = CARDISH.indexOf(pm) > -1 && sr ? cardFee(amt, 0).all : 0;
+    var code = gcNewCode(), fee = isCardM(pm) && sr ? cardFee(amt, 0).all : 0;
     var g = {amt:r2(amt), at:Date.now(), by:who(), pay:pm, surcharge:fee, surMethod:fee ? pm : '', buyer:{name:nm.slice(0, 60), phone:ph ? fmtPhone(ph) : ''}, uses:{}, void:false};
     S.gcs = [Object.assign({id:code}, g)].concat(S.gcs || []);
     S.lastPay = pm;
@@ -3534,9 +3559,9 @@ function quickSale(){
     $('#qs-cart', m).innerHTML = cart.length ? '<table class="items">' + cart.map(function(c, i){ return '<tr><td>'+esc(c.name)+'</td><td style="width:120px"><span class="qty"><button type="button" data-qq="'+i+'" data-v="-1" aria-label="One less">−</button><b>'+c.qty+'</b><button type="button" data-qq="'+i+'" data-v="1" aria-label="One more">+</button></span></td><td class="right amt" style="width:80px">'+money(c.price * c.qty)+'</td></tr>'; }).join('') + '</table>' : '<p class="muted" style="text-align:center;padding:10px 0">Tap what they’re buying.</p>';
     $('#qs-sum', m).innerHTML = cart.length ? '<div class="tot"><span>Subtotal</span><span>'+money(d.sub)+'</span></div><div class="tot"><span>Sales tax'+(d.taxExempt?' (none)':' ('+rate+'%)')+'</span><span>'+money(d.tax)+'</span></div><div class="tot b" style="font-size:20px"><span>Total</span><span>'+money(d.total)+'</span></div>' : '';
     $('#qs-cash', m).style.display = meth === 'Cash' && cart.length ? '' : 'none';
-    var cc = CARDISH.indexOf(meth) > -1 && sr && d.total;
+    var cc = isCardM(meth) && sr && d.total;
     $('#qs-card', m).style.display = cc ? '' : 'none';
-    if (cc) $('#qs-card', m).innerHTML = 'Charge on Square: <b style="font-size:18px">' + money(withCard(d.total, {taxRate:d.taxRate})) + '</b><br><span class="muted" style="font-size:13px">Includes the ' + sr + '% credit card fee plus tax on the fee, the same as Square.</span>';
+    if (cc) $('#qs-card', m).innerHTML = (cardAll() ? 'Type into Square: ' : 'Charge on Square: ') + '<b style="font-size:18px">' + money(withCard(d.total, {taxRate:d.taxRate})) + '</b><br><span class="muted" style="font-size:13px">' + (cardAll() ? 'The card price, ' + sr + '% more than the cash price of ' + money(d.total) + '. Same for credit and debit.' : 'Includes the ' + sr + '% credit card fee plus tax on the fee, the same as Square.') + '</span>';
     var cin = num($('#qs-in', m).value);
     $('#qs-chg', m).textContent = cin ? (cin >= d.total ? 'Change: ' + money(r2(cin - d.total)) : 'That’s ' + money(r2(d.total - cin)) + ' short') : '';
     $('#qs-gcw', m).style.display = meth === GC && cart.length ? '' : 'none';
@@ -3568,7 +3593,7 @@ function quickSale(){
     if (qg2) x.payGc = qg2.id;
     var ph = $('#qs-ph', m).value.trim(), nm2 = $('#qs-nm', m).value.trim();
     if (digits(ph).length >= 10 || nm2) x.cust = {name:nm2.slice(0,80), phone:fmtPhone(ph)};
-    if (CARDISH.indexOf(meth) > -1 && sr) { var cf = cardFee(d.total, d.taxRate); x.surcharge = cf.all; x.surTax = cf.tax; x.surMethod = meth; }
+    if (isCardM(meth) && sr) { var cf = cardFee(d.total, d.taxRate); x.surcharge = cf.all; x.surTax = cf.tax; x.surMethod = meth; }
     if (!isStored(meth)) S.lastPay = meth;
     var ref = S.db.collection('sales').doc(); x.id = ref.id;
     S.sales = [x].concat(S.sales||[]); render();
@@ -3941,14 +3966,16 @@ function guessRepair(r){
     : /charg|port|plug|cable/i.test(x) ? 'Charging port' : /camera|lens/i.test(x) ? 'Rear camera' : /speaker|mic\b|sound|hear/i.test(x) ? 'Loudspeaker' : '';
 }
 function quoteDraft(r){
-  var es = r.lang === 'es', dev = r.device || (es ? 'equipo' : 'phone'), rep = guessRepair(r), price = '';
+  var es = r.lang === 'es', dev = r.device || (es ? 'equipo' : 'phone'), rep = guessRepair(r), price = '', cp = cardAll();
+  var cpMoney = function(v){ return money(cp ? cardPrice(v) : v); };
+  var tail = cp ? (es ? ' con tarjeta, más impuesto. En efectivo es ' + surRate() + '% menos.' : ' with a card, plus tax. Cash is ' + surRate() + '% less.') : (es ? ', más impuesto.' : ', plus tax.');
   if (rep === 'Screen') {
-    var tiers = [['incell','Incell','Incell'],['oled','OLED','OLED'],['original','original quality','calidad original']].map(function(x){ var p = screenPrice(r.device, x[0]); return p ? money(p) + ' (' + (es ? x[2] : x[1]) + ')' : ''; }).filter(Boolean);
+    var tiers = [['incell','Incell','Incell'],['oled','OLED','OLED'],['original','original quality','calidad original']].map(function(x){ var p = screenPrice(r.device, x[0]); return p ? cpMoney(p) + ' (' + (es ? x[2] : x[1]) + ')' : ''; }).filter(Boolean);
     var list = tiers.length > 1 ? tiers.slice(0, -1).join(', ') + (es ? ' o ' : ' or ') + tiers[tiers.length - 1] : tiers[0];
-    if (list) price = (es ? 'Una pantalla nueva cuesta ' : 'A new screen is ') + list + (es ? ', más impuesto.' : ', plus tax.');
+    if (list) price = (es ? 'Una pantalla nueva cuesta ' : 'A new screen is ') + list + tail;
   } else if (rep) {
     var lp = lastPrice(r.device, rep, '');
-    if (lp) price = (es ? 'La reparación cuesta ' : 'A ' + rep.toLowerCase() + ' repair is ') + money(lp) + (es ? ', más impuesto.' : ', plus tax.');
+    if (lp) price = (es ? 'La reparación cuesta ' : 'A ' + rep.toLowerCase() + ' repair is ') + cpMoney(lp) + tail;
   }
   var head = es ? 'Hola, le escribe iFixPhones sobre la cotización para su ' + dev + '. ' : 'Hi, this is iFixPhones about your ' + dev + ' quote. ';
   if (!price) return head + (es ? 'El precio es $' : 'The price is $');
@@ -4322,12 +4349,12 @@ function renderSheet(){
   }).join('');
   var tot = total(t), dep = num(t.deposit), bal = balance(t);
   var payBlock = t.paid
-    ? (num(t.surcharge) ? '<div class="tot"><span>Credit card fee (with tax)</span><span>'+money(t.surcharge)+'</span></div>' : '') +
+    ? (num(t.surcharge) ? '<div class="tot"><span>'+esc(cardWord())+' (with tax)</span><span>'+money(t.surcharge)+'</span></div>' : '') +
       '<div class="tot" style="color:var(--green);font-weight:600"><span>Paid'+(payLabel(t)?' · '+esc(payLabel(t)):'')+'</span><span>'+esc(dt(t.paidAt))+'</span></div>' +
       (t.cashIn ? '<div class="tot t2"><span>Cash received / change</span><span>'+money(t.cashIn)+' / '+money(r2(t.cashIn - (t.payMethod==='Cash' ? bal : 0)))+'</span></div>' : '') +
       refundLines(t) +
       '<div class="acts"><button class="btn sm ghost" data-act="receipt">Print receipt</button><a class="btn sm ghost" href="sms:'+esc(e164(c.phone))+'?&body='+encodeURIComponent(receiptText(t))+'">Text receipt</a>' + (ro?'':(refundLeft(t) > 0 ? '<button class="btn sm ghost" data-act="refund">Refund</button>' : '') + (refundsOf(t).length ? '' : '<button class="link" data-act="unpay">Undo payment</button>')) + '</div>'
-    : (surRate() && bal ? '<div class="tot t2"><span>If paid by credit card (+'+surRate()+'%)</span><span>'+money(withCard(bal, t))+'</span></div>' : '') + refundLines(t) + (ro ? '' : '<div class="acts">' + (t.status === 'cancel' ? '' : '<button class="btn sm" data-act="pay">Take payment · '+money(bal)+'</button>') + (num(t.deposit) && refundLeft(t) > 0 && t.status === 'cancel' ? '<button class="btn sm ghost" data-act="refund">Refund deposit</button>' : '') + '</div>');
+    : (surRate() && bal ? (cardAll() ? '<div class="tot" style="color:var(--blue)"><span>Card price (any card)</span><span>'+money(withCard(bal, t))+'</span></div>' : '<div class="tot t2"><span>If paid by credit card (+'+surRate()+'%)</span><span>'+money(withCard(bal, t))+'</span></div>') : '') + refundLines(t) + (ro ? '' : '<div class="acts">' + (t.status === 'cancel' ? '' : '<button class="btn sm" data-act="pay">Take payment · '+money(bal)+'</button>') + (num(t.deposit) && refundLeft(t) > 0 && t.status === 'cancel' ? '<button class="btn sm ghost" data-act="refund">Refund deposit</button>' : '') + '</div>');
 
   var checklist = function(which){
     var m = t[which] || {};
@@ -4387,7 +4414,7 @@ function renderSheet(){
         (discountAmt(t) ? '<div class="tot"><span>Discount'+(discWhy(t)?' · '+esc(discWhy(t)):'')+'</span><span>−'+money(discountAmt(t))+'</span></div>' : '') +
         (taxAmt(t) ? '<div class="tot"><span>Sales tax ('+taxRateOf(t)+'%)</span><span>'+money(taxAmt(t))+'</span></div>' : (t.taxExempt ? '<div class="tot"><span>Sales tax</span><span class="t2">Exempt</span></div>' : '')) +
         '<div class="tot b"><span>Total</span><span>'+money(tot)+'</span></div>' +
-        (dep ? '<div class="tot"><span>Deposit'+(t.depMethod?' ('+esc(t.depMethod)+')':'')+(num(t.depSurcharge)?' <span class="t2">+ '+money(t.depSurcharge)+' card fee</span>':'')+'</span><span>−'+money(dep)+'</span></div><div class="tot"><span>Balance</span><span>'+money(bal)+'</span></div>' : '') +
+        (dep ? '<div class="tot"><span>Deposit'+(t.depMethod?' ('+esc(t.depMethod)+')':'')+(num(t.depSurcharge)?' <span class="t2">+ '+money(t.depSurcharge)+(cardAll()?' card price':' card fee')+'</span>':'')+'</span><span>−'+money(dep)+'</span></div><div class="tot"><span>Balance</span><span>'+money(bal)+'</span></div>' : '') +
         payBlock +
         '<div class="g2" style="margin-top:14px"><div class="f"><label for="asg">Technician</label><select class="in" id="asg" data-act="assign" '+(ro?'disabled':'')+'>'+techOpts+'</select></div>' +
         '<div class="f"><label for="war">Warranty</label><select class="in" id="war" data-act="warranty" '+(ro?'disabled':'')+'>'+warrOpts+'</select></div></div>' +
@@ -4866,9 +4893,9 @@ function updateTotal(){
   if (sm) sm.innerHTML = (di ? '<div class="tot t2"><span>Diagnostic fee'+(diagWaived(tmp)?' (waived, they’re doing the repair)':'')+'</span><span>'+(diagWaived(tmp)?'<s>'+money(di.price)+'</s>':money(di.price))+'</span></div>' : '') + '<div class="tot"><span>Subtotal</span><span>'+money(subtotal(tmp))+'</span></div>' + (discountAmt(tmp) ? '<div class="tot"><span>Discount</span><span>−'+money(discountAmt(tmp))+'</span></div>' : '') +
     '<div class="tot"><span>Sales tax'+(tmp.taxExempt ? ' (exempt)' : ' ('+num(NT.taxRate)+'%)')+'</span><span>'+money(taxAmt(tmp))+'</span></div>' + (num(($('#tf-dep')||{}).value) ? '<div class="tot"><span>Deposit</span><span>−'+money(num($('#tf-dep').value))+'</span></div>' : '');
   var sr = surRate(), tc = $('#tf-card');
-  if (tc) tc.innerHTML = sr && total(tmp) ? '<div class="tot" style="color:var(--blue)"><span>If paid by credit card (+'+sr+'%)</span><span>'+money(withCard(total(tmp), tmp))+'</span></div>' : '';
+  if (tc) tc.innerHTML = sr && total(tmp) ? '<div class="tot" style="color:var(--blue)"><span>'+(cardAll() ? 'Card price (any card)' : 'If paid by credit card (+'+sr+'%)')+'</span><span>'+money(withCard(total(tmp), tmp))+'</span></div>' : '';
   var dh = $('#tf-dephint'), dv = num(($('#tf-dep')||{}).value), dm = ($('#tf-depm')||{}).value;
-  if (dh) dh.innerHTML = sr && dv && CARDISH.indexOf(dm) > -1 ? 'Charge <b>'+money(withCard(dv, tmp))+'</b> on Square (deposit + '+sr+'% card fee)' : '';
+  if (dh) dh.innerHTML = sr && dv && isCardM(dm) ? 'Charge <b>'+money(withCard(dv, tmp))+'</b> on Square (deposit + '+sr+(cardAll() ? '%, card price)' : '% card fee)') : '';
 }
 
 function submitForm(t, m, closeForm){
@@ -4900,8 +4927,8 @@ function submitForm(t, m, closeForm){
     items: items,
     deposit: num($('#tf-dep').value),
     depMethod: num($('#tf-dep').value) ? $('#tf-depm').value : '',
-    depSurcharge: num($('#tf-dep').value) && CARDISH.indexOf($('#tf-depm').value) > -1 ? cardFee(num($('#tf-dep').value), $('#tf-tex').checked ? 0 : NT.taxRate).all : 0,
-    depSurTax: num($('#tf-dep').value) && CARDISH.indexOf($('#tf-depm').value) > -1 ? cardFee(num($('#tf-dep').value), $('#tf-tex').checked ? 0 : NT.taxRate).tax : 0,
+    depSurcharge: num($('#tf-dep').value) && isCardM($('#tf-depm').value) ? cardFee(num($('#tf-dep').value), $('#tf-tex').checked ? 0 : NT.taxRate).all : 0,
+    depSurTax: num($('#tf-dep').value) && isCardM($('#tf-depm').value) ? cardFee(num($('#tf-dep').value), $('#tf-tex').checked ? 0 : NT.taxRate).tax : 0,
     discount: num($('#tf-disc').value),
     discountNote: $('#tf-discn').value.trim().slice(0,40),
     taxExempt: $('#tf-tex').checked,
@@ -4983,10 +5010,10 @@ function ticketDoc(t){
     '<div style="text-align:right"><div style="font-size:20px;font-weight:700">Ticket #'+esc(t.num)+'</div><div>'+esc(dt(t.createdAt))+'</div><div>'+esc(t.type==='mobile'?'Mobile repair':'In-store repair')+'</div></div></div>' +
     '<h2>Customer and device</h2><div class="g"><div><b>'+esc(c.name)+'</b><br>'+esc(fmtPhone(c.phone))+(t.address?'<br>'+esc(t.address):'')+'</div>' +
     '<div><b>'+esc(d.model)+'</b>'+(d.color?'<br>'+esc(d.color):'')+(d.imei?'<br>IMEI/serial: '+esc(d.imei):'')+'</div></div>' +
-    '<h2>Repairs</h2><table>'+rows+(discountAmt(t)?'<tr><td>Discount</td><td style="text-align:right">−'+money(discountAmt(t))+'</td></tr>':'')+'<tr><td>Sales tax'+(taxRateOf(t)?' ('+taxRateOf(t)+'%)':t.taxExempt?' (exempt)':'')+'</td><td style="text-align:right">'+money(taxAmt(t))+'</td></tr><tr><td><b>Total</b></td><td style="text-align:right"><b>'+money(tot)+'</b></td></tr>' +
+    '<h2>Repairs</h2><table>'+rows+(discountAmt(t)?'<tr><td>Discount</td><td style="text-align:right">−'+money(discountAmt(t))+'</td></tr>':'')+'<tr><td>Sales tax'+(taxRateOf(t)?' ('+taxRateOf(t)+'%)':t.taxExempt?' (exempt)':'')+'</td><td style="text-align:right">'+money(taxAmt(t))+'</td></tr>' + (cardAll() && !t.paid && tot ? '<tr><td><b>Total with a card</b></td><td style="text-align:right"><b>'+money(withCard(tot, t))+'</b></td></tr><tr><td>Total with cash</td><td style="text-align:right">'+money(tot)+'</td></tr>' : '<tr><td><b>Total</b></td><td style="text-align:right"><b>'+money(tot)+'</b></td></tr>') +
     (dep?'<tr><td>Deposit</td><td style="text-align:right">−'+money(dep)+'</td></tr><tr><td>Balance</td><td style="text-align:right">'+money(Math.max(0,tot-dep))+'</td></tr>':'') +
-    (t.paid?(num(t.surcharge)?'<tr><td>Credit card surcharge</td><td style="text-align:right">'+money(t.surcharge)+'</td></tr>':'')+'<tr><td>Paid'+(payLabel(t)?' ('+esc(payLabel(t))+')':'')+'</td><td style="text-align:right">'+esc(dt(t.paidAt))+'</td></tr>':'') + '</table>' +
-    (surRate() ? '<p style="font-size:11px;color:#555">Credit card payments include a '+surRate()+'% surcharge. No surcharge on debit cards or cash.</p>' : '') +
+    (t.paid?(num(t.surcharge)?'<tr><td>'+esc(cardWord())+'</td><td style="text-align:right">'+money(t.surcharge)+'</td></tr>':'')+'<tr><td>Paid'+(payLabel(t)?' ('+esc(payLabel(t))+')':'')+'</td><td style="text-align:right">'+esc(dt(t.paidAt))+'</td></tr>':'') + '</table>' +
+    (surRate() ? '<p style="font-size:11px;color:#555">' + (cardAll() ? 'Our prices are card prices (credit and debit). Pay with cash and save '+surRate()+'%.' : 'Credit card payments include a '+surRate()+'% surcharge. No surcharge on debit cards or cash.') + '</p>' : '') +
     (t.dueAt?'<p><b>Promised by:</b> '+esc(dt(t.dueAt))+'</p>':'')+'<p><b>Warranty:</b> '+esc(t.warranty||'None')+(warrNote(repairsText(t))?' ('+esc(warrNote(repairsText(t)))+')':'')+' · <b>Technician:</b> '+esc(t.assigned||'—')+'</p>' +
     '<h2>Condition at check-in</h2><div class="cl">'+pre+(t.bhPre ? '<span>Battery health: <b>'+esc(t.bhPre)+'%</b></span>' : '')+'</div>' +
     (t.unkTold ? '<p><b>Told the customer:</b> '+esc(UNK_TXT)+'</p>' : '') +
@@ -5125,6 +5152,7 @@ document.addEventListener('click', async function(e){
     case 'ownunlock': { var uv = a.getAttribute('data-v'); if (await ownAsk(uv ? 'Enter the owner PIN ' + LOCK_WHY[uv] + '.' : '')) { render(); toast('Unlocked'); } break; }
     case 'ownlock': ownLock(); render(); toast('Locked'); break;
     case 'gift': giftBox('sell'); break;
+    case 'cardsign': printHtml(cardSignDoc()); break;
     case 'inbox': inboxBox(''); break;
     case 'inboxnow': a.textContent = 'Checking…'; inboxPoll(true).then(function(){ render(); toast(S.inboxErr ? 'Couldn’t check for replies' : 'Checked for replies'); }); break;
     case 'gcopen': giftBox('check', a.getAttribute('data-v')); break;
