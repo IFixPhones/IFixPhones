@@ -1589,15 +1589,17 @@ function taxBlock(){
   var n = new Date(), rows = [];
   for (var i = 0; i < 12; i++) {
     var a = new Date(n.getFullYear(), n.getMonth() - i, 1).getTime(), b = new Date(n.getFullYear(), n.getMonth() - i + 1, 1).getTime(), st = rStats(a, b);
-    var taxable = r2(st.paid.filter(function(t){ return !t.taxExempt; }).reduce(function(s2,t){ return s2 + netSales(t); }, 0) + st.sales.filter(function(x){ return !x.taxExempt; }).reduce(function(s2,x){ return s2 + num(x.sub); }, 0) - st.refundPre);
+    var fees = r2(st.paid.filter(function(t){ return !t.taxExempt; }).reduce(function(s2,t){ return s2 + cardFees(t); }, 0) + st.sales.filter(function(x){ return !x.taxExempt; }).reduce(function(s2,x){ return s2 + num(x.surcharge) - num(x.surTax); }, 0));
+    var taxable = r2(st.paid.filter(function(t){ return !t.taxExempt; }).reduce(function(s2,t){ return s2 + netSales(t); }, 0) + st.sales.filter(function(x){ return !x.taxExempt; }).reduce(function(s2,x){ return s2 + num(x.sub); }, 0) + fees - st.refundPre);
+    var exempt = r2(st.paid.filter(function(t){ return t.taxExempt; }).reduce(function(s2,t){ return s2 + netSales(t) + cardFees(t); }, 0) + st.sales.filter(function(x){ return x.taxExempt; }).reduce(function(s2,x){ return s2 + num(x.sub) + num(x.surcharge); }, 0));
     if (i > 0 && !st.paid.length && !st.sales.length && !st.refunds.length) continue;
-    rows.push({label:new Date(a).toLocaleDateString('en-US', {month:'long', year:'numeric'}), taxable:taxable, tax:st.taxC});
+    rows.push({label:new Date(a).toLocaleDateString('en-US', {month:'long', year:'numeric'}), taxable:taxable, tax:st.taxC, fees:fees, exempt:exempt});
   }
   return rows;
 }
 function taxTable(){
   var rows = taxBlock();
-  return '<table class="rtable"><thead><tr><th>Month</th><th class="right">Taxable sales</th><th class="right">Sales tax collected</th></tr></thead><tbody>' + rows.map(function(r){ return '<tr><td>'+esc(r.label)+'</td><td class="right amt">'+money(r.taxable)+'</td><td class="right amt">'+money(r.tax)+'</td></tr>'; }).join('') + '</tbody></table>';
+  return '<table class="rtable"><thead><tr><th>Month</th><th class="right">Taxable sales</th><th class="right">Sales tax collected</th></tr></thead><tbody>' + rows.map(function(r){ return '<tr><td>'+esc(r.label)+'</td><td class="right amt">'+money(r.taxable)+(r.fees ? '<div class="t2">incl. '+money(r.fees)+' card fees</div>' : '')+'</td><td class="right amt">'+money(r.tax)+'</td></tr>'; }).join('') + '</tbody></table>';
 }
 function expBlock(st){
   var byC = {}; st.exps.forEach(function(x){ byC[x.cat] = (byC[x.cat]||0) + num(x.amt); });
@@ -1650,7 +1652,7 @@ function reportsView(){
     '<div class="g2r"><div class="panel"><div class="phead"><h2>Expenses</h2><b>'+money(st.expTotal)+'</b></div><p class="d">Rent, parts orders, supplies and more for this period.</p>'+expBlock(st)+(S.canWrite ? '<div class="acts"><button class="btn sm ghost" data-act="expadd">+ Add expense</button></div>' : '')+'</div>' +
     '<div class="panel"><h2>Quick sales and refunds</h2><p class="d">In this period.</p>'+salesList(st)+'</div></div>' +
     ((S.gcs||[]).length ? '<div class="panel"><h2>Gift cards</h2><p class="d">Sold and used in this period. A card counts as a sale when it’s used, not when it’s sold. “Still on cards” is what customers can still spend.</p>' + gcBlock(R.a, R.b) + '</div>' : '') +
-    '<div class="panel"><div class="phead"><h2>Sales tax by month</h2><button class="btn sm ghost" data-act="taxprint">Print</button></div><p class="d">For your Texas sales tax return. Tax on card fees is included.</p>'+taxTable()+'</div>' +
+    '<div class="panel"><div class="phead"><h2>Sales tax by month</h2><button class="btn sm ghost" data-act="taxprint">Print</button></div><p class="d">For your Texas sales tax return. Taxable sales include card fees, since Texas taxes them along with the repair. Gift cards aren’t taxed when sold, so they aren’t in here.</p>'+taxTable()+'</div>' +
     '<p class="muted" style="font-size:13px">Sales don’t include sales tax (that money goes to Texas). Profit = sales − part costs − expenses + profit on resold phones. Part costs come from tickets.</p>';
 }
 function expBox(){
@@ -1703,7 +1705,7 @@ function reportDoc(){
 }
 function taxDoc(){
   var rows = taxBlock();
-  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sales tax by month</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:24px auto;padding:0 20px;font-size:13px;color:#1d1d1f}h1{font-size:20px}table{width:100%;border-collapse:collapse}td,th{padding:6px 0;border-bottom:1px solid #ddd;text-align:left}td+td,th+th{text-align:right}</style></head><body><h1>iFixPhones · Sales tax by month</h1><p>'+esc(SHOP.addr)+' · printed '+esc(dateOnly(Date.now()))+'</p><table><tr><th>Month</th><th>Taxable sales</th><th>Sales tax collected</th></tr>' + rows.map(function(r){ return '<tr><td>'+esc(r.label)+'</td><td>'+money(r.taxable)+'</td><td>'+money(r.tax)+'</td></tr>'; }).join('') + '</table><p style="color:#555">Taxable sales are before tax and after refunds. Tax collected includes tax on credit card fees. Check these against Square before filing.</p></body></html>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sales tax by month</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:24px auto;padding:0 20px;font-size:13px;color:#1d1d1f}h1{font-size:20px}table{width:100%;border-collapse:collapse}td,th{padding:6px 0;border-bottom:1px solid #ddd;text-align:left}td+td,th+th{text-align:right}</style></head><body><h1>iFixPhones · Sales tax by month</h1><p>'+esc(SHOP.addr)+' · printed '+esc(dateOnly(Date.now()))+'</p><table><tr><th>Month</th><th>Taxable sales</th><th>Card fees (in taxable)</th><th>Not taxed</th><th>Sales tax collected</th></tr>' + rows.map(function(r){ return '<tr><td>'+esc(r.label)+'</td><td>'+money(r.taxable)+'</td><td>'+money(r.fees||0)+'</td><td>'+money(r.exempt||0)+'</td><td>'+money(r.tax)+'</td></tr>'; }).join('') + '</table><p style="color:#555">Taxable sales are before tax and after refunds, and include card fees because Texas taxes them with the sale. “Not taxed” is tax-exempt sales (school and business accounts). Gift cards sold aren’t sales until they’re used, so they aren’t here. Sales tax isn’t income: it’s the 8.25% you collected for Texas. Check these against Square before filing.</p></body></html>';
 }
 
 function custKey(c){ c = c || {}; var d = digits(c.phone).slice(-10); return d ? d : 'n:' + String(c.name||'').trim().toLowerCase(); }
@@ -2082,8 +2084,8 @@ function markStop(m){
   if (t && t.textOk !== false) patchTicket(t, {textOk:false}, [logEntry('turned texts off: the customer replied STOP')]);
   if (t && S.db) { var key = custKey(t.customer); S.custs = S.custs || {}; S.custs[key] = Object.assign({}, S.custs[key]||{}, {noText:true}); S.db.doc('customers/' + key).set({noText:true, updatedAt:Date.now()}, {merge:true}).catch(function(){}); }
 }
-function withStop(b, es){ b = String(b || '').trim(); return b + (/[.!?)]$/.test(b) ? ' ' : '. ') + (es ? 'Responda STOP para no recibir mensajes.' : 'Reply STOP to opt out.'); }
-function smsClean(b){ return String(b||'').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/ /g, ' ').replace(/\s+/g, ' ').trim(); }
+function withStop(b, es){ b = String(b || '').trim(); return b + (/\n/.test(b) ? '\n\n' : /[.!?)]$/.test(b) ? ' ' : '. ') + (es ? 'Responda STOP para no recibir mensajes.' : 'Reply STOP to opt out.'); }
+function smsClean(b){ return String(b||'').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/ /g, ' ').replace(/\r\n?/g, '\n').replace(/[ \t\f\v\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim(); }
 function segs(b){ b = String(b||''); var gsm = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/.test(b); var one = gsm ? 160 : 70, many = gsm ? 153 : 67; return b.length <= one ? 1 : Math.ceil(b.length / many); }
 function msgStatus(m){
   var d = m.delivery || {}, st = String((d.info && d.info.status) || d.state || '').toLowerCase();
@@ -2182,8 +2184,8 @@ var DEF_TPL = {
   ready: 'Hi {first}, your {device} is ready for pickup at iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
   nofix: 'Hi {first}, this is iFixPhones. We’re sorry, we weren’t able to fix your {device}. It’s ready to pick up at 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
   remind: 'Hi {first}, a friendly reminder that your {device} is ready at iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
-  receipt: 'Hi {first}, thanks for choosing iFixPhones! Receipt for ticket {ticket}: {device}, {repairs}. Total paid {paid}. Warranty: {warranty}. Policy: ifixphones.net/policy.html. {reviewask}',
-  receipt_es: 'Hola {first}, ¡gracias por elegir iFixPhones! Recibo del ticket {ticket}: {device}, {repairs}. Total pagado {paid}. Garantía: {warranty}. Política: ifixphones.net/policy.html. {reviewask}',
+  receipt: 'Hi {first}, thanks for choosing iFixPhones!\n\nReceipt for ticket {ticket}\n{device}: {repairs}\nPaid: {paid}\nPolicy: ifixphones.net/policy.html\n\n{reviewask}',
+  receipt_es: 'Hola {first}, ¡gracias por elegir iFixPhones!\n\nRecibo del ticket {ticket}\n{device}: {repairs}\nPagado: {paid}\nPolítica: ifixphones.net/policy.html\n\n{reviewask}',
   review: 'Hi {first}, thanks for choosing iFixPhones! If we took good care of your {device}, would you leave us a quick Google review? It really helps a small local shop. {review}',
   appt: 'Hi {first}, this is iFixPhones. A reminder about your repair appointment {when}. Need a different time? Call us at (210) 773-3548.',
   checkin_es: 'Hola {first}, le escribe iFixPhones. Recibimos su {device} (ticket {ticket}){due}. Le avisaremos por mensaje cuando esté listo. Siga su reparación aquí: {link}',
@@ -2211,11 +2213,16 @@ function tplCtx(t, es){
     due: t.dueAt && ['in','part','repair'].indexOf(t.status) > -1 ? (es ? ' y esperamos tenerlo listo ' + dueTextEs(t.dueAt) : ' and expect it ready ' + dueText(t.dueAt)) : '',
     review: (S.pub||{}).reviewUrl || '', when: '', repairs: repairsText(t), paid: paidTxt(t, es), warranty: warrTxt(t, es), reviewask: ''};
 }
+function payWord(m, es){
+  var esW = {'Cash':'efectivo', 'Credit card':'tarjeta de crédito', 'Debit card':'tarjeta de débito', 'Gift card':'tarjeta de regalo', 'Store credit':'crédito de la tienda', 'Check':'cheque'};
+  if (es) return esW[m] || m;
+  return /^(Cash|Credit card|Debit card|Gift card|Store credit|Check)$/.test(m) ? m.charAt(0).toLowerCase() + m.slice(1) : m;
+}
 function paidTxt(t, es){
   var parts = [], dep = r2(num(t.deposit) + num(t.depSurcharge));
   if (num(t.deposit)) parts.push((es ? 'depósito ' : 'deposit ') + money(dep));
-  if (t.payMethod === 'Split' && t.split && t.split.length) t.split.forEach(function(x){ parts.push(x.m + ' ' + money(x.a)); });
-  else if (t.payMethod) parts.push(t.payMethod + (parts.length ? ' ' + money(r2(collected(t) - dep)) : ''));
+  if (t.payMethod === 'Split' && t.split && t.split.length) t.split.forEach(function(x){ parts.push(payWord(x.m, es) + ' ' + money(x.a)); });
+  else if (t.payMethod) parts.push(payWord(t.payMethod, es) + (parts.length ? ' ' + money(r2(collected(t) - dep)) : ''));
   return money(collected(t)) + (parts.length ? ' (' + parts.join(' + ') + ')' : '');
 }
 function warrTxt(t, es){
@@ -2236,7 +2243,7 @@ function receiptBody(t){
   var es = isEs(t), url = (S.pub||{}).reviewUrl || '', now = Date.now();
   var ask = !!url && autoOn('review') && reviewOk(t, now), ctx = tplCtx(t, es);
   if (!t.pickedUpAt) ctx.warranty = warrTxt(Object.assign({}, t, {pickedUpAt: now}), es);
-  ctx.reviewask = ask ? (es ? 'Si le atendimos bien, una reseña rápida en Google nos ayuda mucho: ' : 'If we did a good job, a quick Google review helps a small shop a lot: ') + url : '';
+  ctx.reviewask = ask ? (es ? '¿Quedó contento con la reparación? Una reseña rápida en Google ayuda mucho a un negocio pequeño como el nuestro: ' : 'Happy with the repair? A quick Google review helps a small shop like ours a lot: ') + url : '';
   var body = customTpl('receipt', ctx, es) || fillTpl(DEF_TPL[es ? 'receipt_es' : 'receipt'], ctx);
   return {body: body, asked: ask && body.indexOf(url) > -1};
 }
@@ -2263,7 +2270,7 @@ function receiptAuto(t){
 }
 function fillTpl(str, ctx){
   return String(str||'').replace(/\{(\w+)\}/g, function(m, k){ return ctx[k] != null ? ctx[k] : m; })
-    .replace(/[ \t]+([.,!?])/g, '$1').replace(/ {2,}/g, ' ').trim();
+    .replace(/[ \t]+([.,!?])/g, '$1').replace(/ {2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
 function customTpl(k, ctx, es){ var v = (S.settings.tpl||{})[k + (es ? '_es' : '')]; return v && String(v).trim() ? fillTpl(v, ctx) : ''; }
 function autoMsg(t, k, lang){
@@ -2367,7 +2374,7 @@ if (window.__noNav) window.__autoTick = autoTick;
 document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.getAttribute && d.getAttribute('data-adet')) { S.adetOpen = S.adetOpen || {}; S.adetOpen[d.getAttribute('data-adet')] = d.open; } }, true);
 function autoTextsPanel(){
   var on = S.settings.twilioOn === true, ms = S.msgs || [], dis = S.canWrite ? '' : ' disabled';
-  var sample = {first:'Maria', device:'iPhone 15', ticket:'#1050', link:'https://ifixphones.net/status.html?n=1050&p=0142', balance:'Balance due: $89.00.', due:' and expect it ready today at 5 PM', review:(S.pub||{}).reviewUrl || '(your Google review link)', when:'tomorrow at 2:00 PM', repairs:'Screen (OLED)', paid:'$161.29 (Cash)', warranty:'90 days, until Mar 5, 2027. Soft OLED: 30 days for glitches only, not breakage or drops', reviewask:'If we did a good job, a quick Google review helps a small shop a lot: ' + ((S.pub||{}).reviewUrl || '(your Google review link)')};
+  var sample = {first:'Maria', device:'iPhone 15', ticket:'#1050', link:'https://ifixphones.net/status.html?n=1050&p=0142', balance:'Balance due: $89.00.', due:' and expect it ready today at 5 PM', review:(S.pub||{}).reviewUrl || '(your Google review link)', when:'tomorrow at 2:00 PM', repairs:'Screen (OLED)', paid:'$161.29 (cash)', warranty:'90 days, until Mar 5, 2027. Soft OLED: 30 days for glitches only, not breakage or drops', reviewask:'Happy with the repair? A quick Google review helps a small shop like ours a lot: ' + ((S.pub||{}).reviewUrl || '(your Google review link)')};
   var cfgIn = function(k, lab, max){ return '<label class="inline" style="gap:6px"><input class="in" type="number" min="1" max="'+max+'" style="width:76px" data-autocfg="'+k+'" value="'+autoNum(k)+'"'+dis+'> '+lab+'</label>'; };
   var rows = AUTO.map(function(a){
     var k = a[0], cnt = ms.filter(function(m){ return m.kind === a[1]; }).length, tp = S.settings.tpl || {};
@@ -2380,8 +2387,8 @@ function autoTextsPanel(){
       '<details class="adet" data-adet="'+k+'"'+((S.adetOpen||{})[k]?' open':'')+'><summary class="link">Change the wording'+(k === 'remind' || k === 'review' ? ' or timing' : '')+'</summary>' + timing +
         '<div class="f"><label for="tpl-'+k+'">English</label><textarea class="in" id="tpl-'+k+'" rows="3" data-tpl="'+k+'" placeholder="'+esc(DEF_TPL[k])+'"'+dis+'>'+esc(tp[k]||'')+'</textarea></div>' +
         '<div class="f" style="margin-top:8px"><label for="tpl-'+k+'_es">Spanish</label><textarea class="in" id="tpl-'+k+'_es" rows="3" data-tpl="'+k+'_es" placeholder="'+esc(DEF_TPL[k+'_es'])+'"'+dis+'>'+esc(tp[k+'_es']||'')+'</textarea></div>' +
-        '<p class="hint">Leave a box empty to use the wording shown in gray. Fill-ins: {first} first name · {device} · {ticket} · {link} tracking link · {balance} balance due · {review} Google review link' + (k === 'appt' ? ' · {when} day and time' : '') + (k === 'checkin' ? ' · {due} promised time' : '') + (k === 'receipt' ? ' · {repairs} what you fixed · {paid} total and how they paid · {warranty} · {reviewask} the review ask (left out when it’s not a good time to ask)' : '') + '.</p>' +
-        '<div class="match" style="margin-top:8px"><b>Example:</b> '+esc(fillTpl(cur, sample))+'</div>' +
+        '<p class="hint">Leave a box empty to use the wording shown in gray. Fill-ins: {first} first name · {device} · {ticket} · {link} tracking link · {balance} balance due · {review} Google review link' + (k === 'appt' ? ' · {when} day and time' : '') + (k === 'checkin' ? ' · {due} promised time' : '') + (k === 'receipt' ? ' · {repairs} what you fixed · {paid} total and how they paid · {reviewask} the review ask (left out when it’s not a good time to ask)' : '') + '.</p>' +
+        '<div class="match" style="margin-top:8px;white-space:pre-line"><b>Example:</b> '+esc(fillTpl(cur, sample))+'</div>' +
         ((tp[k] || tp[k+'_es']) && S.canWrite ? '<div class="acts" style="margin-top:8px"><button class="btn sm ghost" data-tplreset="'+k+'">Use the standard wording</button></div>' : '') +
       '</details></div>';
   }).join('');
@@ -3267,7 +3274,7 @@ function receiptText(t){
     if (taxAmt(t)) ln.push('Impuesto: ' + money(taxAmt(t)));
     if (cardFees(t)) ln.push('Cargo por tarjeta: ' + money(cardFees(t)));
     ln.push('Total pagado: ' + money(collected(t)) + (payLabel(t) ? ' (' + payLabel(t) + ')' : ''));
-    ln.push('Garantía: ' + (WARR_ES[t.warranty || 'None'] || t.warranty) + '. Política: ifixphones.net/policy.html');
+    ln.push('Política: ifixphones.net/policy.html');
     if (/screen|oled|incell|lcd|display/i.test(repairsText(t))) ln.push('¿La pantalla no responde al tacto? Reinicio forzado: presione subir volumen, luego bajar volumen, y mantenga presionado el botón lateral hasta ver el logo de Apple. ifixphones.net/#after');
     ln.push('¡Gracias' + (String(c.name||'').split(' ')[0] ? ', ' + String(c.name).split(' ')[0] : '') + '!');
     return ln.join('\n');
@@ -3277,7 +3284,7 @@ function receiptText(t){
   if (taxAmt(t)) lines.push('Sales tax: ' + money(taxAmt(t)));
   if (cardFees(t)) lines.push('Credit card fee: ' + money(cardFees(t)));
   lines.push('Total paid: ' + money(collected(t)) + (payLabel(t) ? ' (' + payLabel(t) + ')' : ''));
-  lines.push('Warranty: ' + (t.warranty || 'None') + '. Policy: ifixphones.net/policy.html'); if (/screen|oled|incell|lcd|display/i.test(repairsText(t))) lines.push('Touch not responding? Force restart: press volume up, then volume down, then hold the side button until the Apple logo. ifixphones.net/#after');
+  lines.push('Policy: ifixphones.net/policy.html'); if (/screen|oled|incell|lcd|display/i.test(repairsText(t))) lines.push('Touch not responding? Force restart: press volume up, then volume down, then hold the side button until the Apple logo. ifixphones.net/#after');
   lines.push('Thank you, ' + (String(c.name||'').split(' ')[0] || 'friend') + '!');
   return lines.join('\n');
 }
