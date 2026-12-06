@@ -5,15 +5,15 @@
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>iFixPhones | Phone, iPad and Mobile Repair in San Antonio</title>
-<meta name="description" content="Phone and iPad repair for every model in San Antonio. Walk in at 9055 Marbach Rd, Suite 105, or book mobile repair and we come to you. Open 7 days.">
+<title>iFixPhones | Phone, iPad and Tablet Repair in San Antonio</title>
+<meta name="description" content="Phone and iPad repair for every model in San Antonio. Walk in at 9055 Marbach Rd, Suite 105. Most screens in about 10 minutes. Open 7 days.">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://ifixphones.net/">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="iFixPhones for AI assistants">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 <meta property="og:title" content="iFixPhones | Phone and iPad Repair">
-<meta property="og:description" content="Every repair. In store or at your door. San Antonio, TX.">
+<meta property="og:description" content="Every repair. Walk-ins welcome. San Antonio, TX.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ifixphones.net/">
 <meta property="og:site_name" content="iFixPhones">
@@ -63,7 +63,7 @@
     }
   ],
   "@id": "https://ifixphones.net/#store",
-  "description": "Phone, iPad and tablet repair in San Antonio, TX. Walk-ins welcome, open 7 days, and mobile repair where a technician comes to you. Most screen repairs take about 10 minutes.",
+  "description": "Phone, iPad and tablet repair in San Antonio, TX. Walk-ins welcome and open 7 days. Mobile repair is coming soon. Most screen repairs take about 10 minutes.",
   "image": "https://ifixphones.net/icon-512.png",
   "logo": "https://ifixphones.net/icon-512.png",
   "hasMap": "https://www.google.com/maps/search/?api=1&query=9055+Marbach+Rd+Suite+105+San+Antonio+TX",
@@ -76,13 +76,6 @@
       "@type": "ContactPoint",
       "telephone": "+1-210-773-3548",
       "contactType": "customer service",
-      "areaServed": "US",
-      "availableLanguage": "English"
-    },
-    {
-      "@type": "ContactPoint",
-      "telephone": "+1-210-724-2800",
-      "contactType": "mobile repair bookings",
       "areaServed": "US",
       "availableLanguage": "English"
     }
@@ -144,13 +137,6 @@
         "@type": "Offer",
         "itemOffered": {
           "@type": "Service",
-          "name": "Mobile phone repair at your home or work"
-        }
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
           "name": "Data recovery"
         }
       },
@@ -184,7 +170,7 @@
       "name": "Do I need an appointment?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Not at the shop. Walk in any time we're open. For mobile repair, book a time at https://ifixphones.net/#book or call (210) 724-2800."
+        "text": "No. Walk in any time we're open, or book a time at https://ifixphones.net/#book if you'd like."
       }
     },
     {
@@ -229,10 +215,10 @@
     },
     {
       "@type": "Question",
-      "name": "How much is the mobile trip fee?",
+      "name": "Do you offer mobile repair?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It depends on how far you are from the shop. We'll quote it when we text you to confirm, before anything is booked."
+        "text": "Not yet. Mobile repair is coming soon. For now, walk in any day or book a time at the shop at https://ifixphones.net/#book."
       }
     },
     {
@@ -284,7 +270,7 @@ h2{font-size:clamp(34px,6vw,56px);text-wrap:balance}
 .nav .call:hover{background:#000}
 .nav ul a{white-space:nowrap}
 @media (max-width:360px){.nav ul{gap:14px}.nav .w{gap:10px}}
-@media (max-width:350px){.nav ul li:first-child + li + li + li{display:none}}
+@media (max-width:350px){.nav ul li.nq{display:none}}
 @media (max-width:700px){.nav ul li.hide-s{display:none}.nav ul{gap:14px}}
 
 .status{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--graphite);background:var(--mist);padding:6px 12px 6px 10px;border-radius:999px;margin-bottom:22px}
@@ -482,6 +468,9 @@ section{padding:clamp(72px,10vw,120px) 0}
 .seg{display:flex;background:var(--mist);border-radius:12px;padding:3px;margin-bottom:22px}
 .seg button{flex:1;border:0;background:transparent;font:inherit;font-size:15px;padding:10px;border-radius:9px;color:var(--ink);cursor:pointer}
 .seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+.seg button:disabled{color:#86868b;cursor:default;line-height:1.2}
+.seg button small{display:block;font-size:12px;margin-top:2px}
+.soon{display:inline-block;font-size:14px;font-weight:600;color:#2997ff;background:rgba(41,151,255,.14);padding:6px 14px;border-radius:999px;margin:0 0 18px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fields .full{grid-column:1/-1}
 @media (max-width:540px){.fields{grid-template-columns:1fr}}
@@ -611,8 +600,7 @@ html.hol-on .hol-note.hol{display:flex}
     <ul>
       <li class="hide-s"><a href="#repairs">Repairs</a></li>
       <li class="hide-s"><a href="#screens">Screens</a></li>
-      <li class="hide-s"><a href="#mobile">Mobile</a></li>
-      <li><a href="#quote">Free quote</a></li>
+      <li class="nq"><a href="#quote">Free quote</a></li>
       <li class="hide-s"><a href="#sell">Sell</a></li>
       <li><a href="status.html">Check repair</a></li>
       <li class="hide-s"><a href="#visit">Hours</a></li>
@@ -649,7 +637,7 @@ html.hol-on .hol-note.hol{display:flex}
         <div class="hol-card">
           <div class="hol-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
           <h3>Fixed while<br>you wait.</h3>
-          <p>Walk in any day, no appointment needed. Or book mobile repair and we come to you.</p>
+          <p>Walk in any day, no appointment needed. Most screens take about 10 minutes.</p>
         </div>
       </div>
       <p class="hol-fine">Discount depends on your phone model. Price match needs a current written or online price from a local shop for the same repair and part quality. One offer per repair. Sale ends <span data-hol-end>Dec 31</span>.</p>
@@ -665,7 +653,7 @@ html.hol-on .hol-note.hol{display:flex}
         <div class="fx-cap first" data-a="-1" data-b="0.13">
           <div class="status" id="status"><i></i><span>Open 7 days</span></div>
           <h1>Fixed. Fast.</h1>
-          <p class="lede">Phone and iPad repair in San Antonio. In store or at your door.</p>
+          <p class="lede">Phone and iPad repair in San Antonio. Walk in any day.</p>
           <div class="actions">
             <a class="btn" href="#book">Book a repair</a>
             <a class="more" href="sms:+12107733548">Text us</a>
@@ -687,7 +675,7 @@ html.hol-on .hol-note.hol{display:flex}
       <div><b>20 years</b><span>of repair experience</span></div>
       <div><b>~10 min</b><span>Most screen repairs</span></div>
       <div><b>Walk-ins</b><span>No appointment needed</span></div>
-      <div><b>Mobile</b><span>We come to you</span></div>
+      <div><b>Mobile</b><span>Coming soon</span></div>
     </div>
   </div>
 
@@ -765,11 +753,12 @@ html.hol-on .hol-note.hol{display:flex}
 
   <section id="mobile" class="dark center">
     <div class="w">
+      <p class="soon">Coming soon</p>
       <h2>We come to you.</h2>
-      <p class="lede">Home, work, wherever. Fixed on the spot.</p>
+      <p class="lede">Mobile repair at home or work is on the way. For now, walk in any day.</p>
       <div class="actions">
-        <a class="btn" href="#book" data-mode="mobile">Book mobile repair</a>
-        <a class="more" href="tel:+12107242800">Call (210) 724-2800</a>
+        <a class="btn" href="#book">Book at the shop</a>
+        <a class="more" href="tel:+12107733548">Call (210) 773-3548</a>
       </div>
       <svg class="route" viewBox="0 0 640 120" aria-hidden="true">
         <path class="path" d="M40 90 C 180 90, 200 30, 320 30 S 470 90, 600 50" fill="none" stroke="#424245" stroke-width="2.5" stroke-linecap="round"/>
@@ -779,7 +768,6 @@ html.hol-on .hol-note.hol{display:flex}
         <text x="40" y="116" fill="#86868b" font-size="13" text-anchor="middle" font-family="-apple-system,Inter,sans-serif">Shop</text>
         <text x="600" y="88" fill="#86868b" font-size="13" text-anchor="middle" font-family="-apple-system,Inter,sans-serif">You</text>
       </svg>
-      <p class="fee">Trip fee depends on distance. We'll quote it when we confirm your time.</p>
     </div>
   </section>
 
@@ -827,8 +815,8 @@ html.hol-on .hol-note.hol{display:flex}
       <div class="book">
         <div id="formWrap">
           <div class="seg" role="group" aria-label="Where should we fix it?">
-            <button type="button" id="optMobile" aria-pressed="true">We come to you</button>
-            <button type="button" id="optStore" aria-pressed="false">At the shop</button>
+            <button type="button" id="optStore" aria-pressed="true">At the shop</button>
+            <button type="button" id="optMobile" aria-pressed="false" disabled>We come to you<small>Coming soon</small></button>
           </div>
 
           <form id="form" novalidate>
@@ -858,13 +846,13 @@ html.hol-on .hol-note.hol{display:flex}
                   <option value="">Pick a day first</option>
                 </select>
               </div>
-              <div class="field full" id="addrField"><label for="address">Address</label><input id="address" name="Address" autocomplete="street-address" required></div>
+              <div class="field full hidden" id="addrField"><label for="address">Address</label><input id="address" name="Address" autocomplete="street-address" required></div>
               <div class="field full"><label for="notes">Anything else? (optional)</label><textarea id="notes" name="Notes"></textarea></div>
             </div>
             <div class="hp" aria-hidden="true"><label for="hp">Leave empty</label><input id="hp" name="_honey" tabindex="-1" autocomplete="off"></div>
             <p class="err hidden" id="err" role="alert"></p>
             <button class="btn submit" type="submit" id="submit">Request appointment</button>
-            <p class="note" id="note">Trip fee quoted when we confirm. Nothing to pay now.</p>
+            <p class="note" id="note">Walk-ins are always welcome too. Nothing to pay now.</p>
             <p class="note" style="margin-top:6px">By booking, you agree to our <a href="policy.html">warranty and repair policy</a>.</p>
           </form>
         </div>
@@ -918,7 +906,7 @@ html.hol-on .hol-note.hol{display:flex}
         <ul>
           <li><b>✓</b><span>Better pricing when you send several devices</span></li>
           <li><b>✓</b><span>iPad, iPhone, Android and tablet repairs</span></li>
-          <li><b>✓</b><span>We can come to you around San Antonio</span></li>
+          <li><b>✓</b><span>On-site repair for businesses coming soon</span></li>
           <li><b>✓</b><span>One contact and a ticket number for every device</span></li>
         </ul>
         <form id="bform" novalidate>
@@ -977,10 +965,6 @@ html.hol-on .hol-note.hol{display:flex}
             <p class="small">Shop</p>
             <a class="big" href="tel:+12107733548">(210) 773-3548</a>
           </div>
-          <div class="row">
-            <p class="small">Mobile repair</p>
-            <a class="big" href="tel:+12107242800">(210) 724-2800</a>
-          </div>
         </div>
         <div class="card">
           <p class="small">Hours</p>
@@ -1004,7 +988,7 @@ html.hol-on .hol-note.hol{display:flex}
       <div class="faq">
         <details>
           <summary>Do I need an appointment?</summary>
-          <p>Not at the shop. Walk in any time we're open. For mobile repair, book a time above or call (210) 724-2800.</p>
+          <p>No. Walk in any time we're open, or book a time above if you'd like.</p>
         </details>
         <details>
           <summary>How long does a repair take?</summary>
@@ -1027,8 +1011,8 @@ html.hol-on .hol-note.hol{display:flex}
           <p>Incell is the best price, but it has no warranty and we don't recommend it for long-term use. OLED is our best aftermarket screen and has a 30-day defect warranty, for iPhone 13 Pro and newer Pro models, iPhone 17 and iPhone Air (iPhone 17, 17 Pro, 17 Pro Max and Air get OLED only, no Incell). Original is a refurbished original or a genuine Apple part, closest to factory. Tap through the comparison above to see the difference. Not sure? Pick "help me choose" and we'll recommend one for your phone.</p>
         </details>
         <details>
-          <summary>How much is the mobile trip fee?</summary>
-          <p>It depends on how far you are from the shop. We'll quote it when we text you to confirm, before anything is booked.</p>
+          <summary>Do you offer mobile repair?</summary>
+          <p>Not yet. Mobile repair is coming soon. For now, walk in any day or book a time at the shop above.</p>
         </details>
         <details>
           <summary>Do you fix more than phones?</summary>
@@ -1149,7 +1133,8 @@ html.hol-on .hol-note.hol{display:flex}
   })();
 
   // ---- booking ----
-  var mode = 'mobile';
+  var MOBILE_ON = false; // mobile repair: set to true when it launches
+  var mode = 'store';
   var dateEl = $('date'), timeEl = $('time');
   dateEl.min = todayISO;
   // book up to 60 days out
@@ -1216,6 +1201,7 @@ html.hol-on .hol-note.hol{display:flex}
   dateEl.addEventListener('input', fillTimes);
 
   function setMode(m){
+    if (m === 'mobile' && !MOBILE_ON) m = 'store';
     mode = m;
     var mob = m === 'mobile';
     $('optMobile').setAttribute('aria-pressed', String(mob));
@@ -1370,7 +1356,7 @@ html.hol-on .hol-note.hol{display:flex}
     var loc = b.where === 'mobile' ? b.address : 'iFixPhones, 9055 Marbach Rd Suite 105, San Antonio, TX';
     var esc = function(t){ return String(t||'').replace(/[\\,;]/g, function(c){ return '\\' + c; }).replace(/\n/g,'\\n'); };
     return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//iFixPhones//Booking//EN','BEGIN:VEVENT','UID:' + rid() + '@ifixphones.net','DTSTAMP:' + f(new Date()),'DTSTART:' + f(d),'DTEND:' + f(e),
-      'SUMMARY:' + esc('iFixPhones: ' + b.repair + ' (' + b.device + ')'),'LOCATION:' + esc(loc),'DESCRIPTION:' + esc('Questions? Call or text ' + (b.where === 'mobile' ? '(210) 724-2800' : '(210) 773-3548') + '.'),'END:VEVENT','END:VCALENDAR'].join('\r\n');
+      'SUMMARY:' + esc('iFixPhones: ' + b.repair + ' (' + b.device + ')'),'LOCATION:' + esc(loc),'DESCRIPTION:' + esc('Questions? Call or text (210) 773-3548.'),'END:VEVENT','END:VCALENDAR'].join('\r\n');
   }
 
   // ---- screen comparison ----

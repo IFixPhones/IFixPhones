@@ -599,6 +599,9 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 .rcpv .rcph{font-size:14px;color:var(--graphite);margin-bottom:8px}
 .rcpv.off .rcph{margin-bottom:0}
 .rcpv .rcbub{max-width:100%;display:block;font-size:14.5px}
+#cpa-panel .phead{flex-wrap:wrap;gap:10px}
+.cpag{gap:22px;align-items:start}
+.cpag .rtable tr.tb td{border-top:1px solid var(--line)}
 .grecaptcha-badge{visibility:hidden!important}.rcnote{font-size:11px;color:#86868b;line-height:1.4}.rcnote a{color:inherit;text-decoration:underline}</style>
 </head>
 <body>
@@ -944,6 +947,7 @@ function patchTicket(t, fields, logs){
   t.log = log; t.updatedAt = body.updatedAt;
   renderSoon();
   if (['status','items','device','dueAt','paid','type','customer','deposit'].some(function(k){ return k in fields; })) syncStatusSoon(t);
+  if (t.rcptKey && ['refunds','paid','items','payMethod','split','surcharge','discount','cashBreak','deposit','customer','device'].some(function(k){ return k in fields; })) rcptSoon(t);
   return enqueue('tickets/'+t.id, function(){
     return retryOnce(function(){ return S.db.doc('tickets/'+t.id).update(body); });
   }).catch(writeErr);
@@ -1626,6 +1630,84 @@ function salesList(st){
   return (items.length ? '<table class="rtable"><tbody>' + items.slice(0, 40).map(function(x){ var left = refundLeft(x, true); return '<tr><td><div>'+esc(saleText(x))+'</div><div class="t2">'+esc(dt(x.at))+' · '+esc(x.by||'')+(x.cust && x.cust.name ? ' · '+esc(x.cust.name) : '')+(refundedAmt(x) ? ' · <span style="color:var(--red)">refunded '+money(refundedAmt(x))+'</span>' : '')+'</div></td><td class="right amt">'+money(num(x.total) + num(x.surcharge))+'<div class="t2">'+esc(x.payMethod)+'</div></td><td class="right" style="white-space:nowrap"><button class="link" data-act="sreceipt" data-id="'+esc(x.id)+'">Receipt</button>'+(S.canWrite && left > 0 ? ' · <button class="link red" data-act="srefund" data-id="'+esc(x.id)+'">Refund</button>' : '')+'</td></tr>'; }).join('') + '</tbody></table>' : '') +
     (st.refunds.length ? '<h3 class="sh3">Refunds</h3><table class="rtable"><tbody>' + st.refunds.map(function(r){ return '<tr><td>'+(r.t ? '<button class="link" data-act="open" data-id="'+esc(r.t.id)+'">#'+esc(r.t.num)+' · '+esc((r.t.customer||{}).name||'')+'</button>' : esc(saleText(r.s)))+'<div class="t2">'+esc(dt(r.x.at))+' · '+esc(r.x.reason||'')+' · '+esc(r.x.by||'')+'</div></td><td class="right amt" style="color:var(--red)">−'+money(r.x.amt)+'<div class="t2">'+esc(r.x.how)+'</div></td></tr>'; }).join('') + '</tbody></table>' : '');
 }
+/* ---------- report for the CPA ---------- */
+function evTax(e){
+  if (e.kind === 'refund') return -num(e.x && e.x.tax);
+  if (e.kind === 'gift' || e.kind === 'giftback' || e.kind === 'buy' || e.kind === 'bbsale') return 0;
+  if (e.t) { var c = collected(e.t); return c ? e.a * allTax(e.t) / c : 0; }
+  if (e.s) { var c2 = num(e.s.total) + num(e.s.surcharge); return c2 ? e.a * (num(e.s.tax) + num(e.s.surTax)) / c2 : 0; }
+  return 0;
+}
+var CPA_ORDER = ['Cash','Debit card','Credit card','Apple / Google Pay','Card','Zelle','Cash App','Venmo','Other','Not recorded'];
+function cpaLabel(R){ var o = {month:'short', day:'numeric', year:'numeric'}, x = new Date(R.a).toLocaleDateString('en-US', o), y = new Date(R.b - 1).toLocaleDateString('en-US', o); return R.label + ' (' + (x === y ? x : x + ' – ' + y) + ')'; }
+function cpaData(a, b){
+  var st = rStats(a, b), inR = function(ts){ return ts >= a && ts < b; };
+  var disc = r2(st.paid.reduce(function(s2,t){ return s2 + discountAmt(t); }, 0));
+  var cardX = r2(st.paid.reduce(function(s2,t){ return s2 + cardFees(t); }, 0) + st.sales.reduce(function(s2,x){ return s2 + num(x.surcharge) - num(x.surTax); }, 0));
+  var items = r2(st.repRev + st.accTotal);
+  var exempt = r2(st.paid.filter(function(t){ return t.taxExempt; }).reduce(function(s2,t){ return s2 + netSales(t) + cardFees(t); }, 0) + st.sales.filter(function(x){ return x.taxExempt; }).reduce(function(s2,x){ return s2 + num(x.sub) + num(x.surcharge); }, 0));
+  var net = r2(items + cardX - st.refundPre);
+  var gifts = r2((S.gcs||[]).filter(function(g){ return num(g.amt) && inR(g.at); }).reduce(function(s2,g){ return s2 + num(g.amt); }, 0));
+  var by = {}, stored = 0, bought = 0, sold = 0;
+  ledger(a, b).forEach(function(e){
+    if (e.kind === 'buy') { bought = r2(bought - e.a); return; }
+    if (e.kind === 'bbsale') { sold = r2(sold + e.a); return; }
+    var m = e.m || 'Not recorded';
+    if (isStored(m)) { if (e.kind !== 'refund') stored = r2(stored + e.a); return; }
+    var o = by[m] = by[m] || {n:0, a:0, tax:0};
+    if (e.kind !== 'fee' && e.kind !== 'refund') o.n++;
+    o.a = r2(o.a + e.a); o.tax += evTax(e);
+  });
+  var keys = Object.keys(by).sort(function(x, y){ var i = CPA_ORDER.indexOf(x), j = CPA_ORDER.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y); });
+  var pays = keys.map(function(k){ return {m:k, n:by[k].n, a:by[k].a, tax:r2(by[k].tax)}; });
+  var cards = pays.filter(function(x){ return ['Debit card','Credit card','Apple / Google Pay','Card'].indexOf(x.m) > -1; });
+  return {st:st, disc:disc, cardX:cardX, items:items, gross:r2(items + disc + cardX), net:net, taxable:r2(net - exempt), exempt:exempt, tax:st.taxC, gifts:gifts,
+    total:r2(net + st.taxC + gifts), pays:pays, collected:r2(pays.reduce(function(s2,x){ return s2 + x.a; }, 0)),
+    cardN:cards.reduce(function(s2,x){ return s2 + x.n; }, 0), cardA:r2(cards.reduce(function(s2,x){ return s2 + x.a; }, 0)), stored:stored, bought:bought, sold:sold, exp:st.expTotal};
+}
+function cpaRows(d){
+  var cx = cardAll() ? 'Card price extra (' + surRate() + '%)' : 'Card fees charged to customers';
+  return {sales:[['Repairs, parts and accessories', d.items], [cx, d.cardX], ['Discounts given', d.disc ? -d.disc : 0], ['Refunds', d.st.refundPre ? -d.st.refundPre : 0]],
+    net:['Net sales', d.net], tax:['Sales tax collected', d.tax], gifts:['Gift cards sold (not taxed)', d.gifts], total:['Total', d.total]};
+}
+function cpaPanel(R){
+  var d = cpaData(R.a, R.b), rw = cpaRows(d), row = function(l, v, b){ return '<tr' + (b ? ' class="tb"' : '') + '><td>' + (b ? '<b>' + esc(l) + '</b>' : esc(l)) + '</td><td class="right amt">' + (b ? '<b>' : '') + (v < 0 ? '−' + money(-v) : money(v)) + (b ? '</b>' : '') + '</td></tr>'; };
+  return '<div class="panel" id="cpa-panel"><div class="phead"><h2>For your CPA</h2><div class="acts"><button class="btn sm dark" data-act="cpasend">Email it</button><button class="btn sm ghost" data-act="cpaprint">Print or save PDF</button></div></div>' +
+    '<p class="d">' + esc(cpaLabel(R)) + '. Use this instead of Square’s report, since you type the amounts into Square yourself.</p>' +
+    '<div class="g2 cpag"><div><h3 class="sh3">Sales</h3><table class="rtable"><tbody>' + rw.sales.filter(function(x){ return x[1]; }).map(function(x){ return row(x[0], x[1]); }).join('') + row(rw.net[0], rw.net[1], 1) + row(rw.tax[0], rw.tax[1]) + (d.gifts ? row(rw.gifts[0], rw.gifts[1]) : '') + row(rw.total[0], rw.total[1], 1) + '</tbody></table>' +
+      '<p class="hint" style="margin-top:6px">Taxable sales ' + money(d.taxable) + (d.exempt ? ' · not taxed ' + money(d.exempt) + ' (tax-exempt accounts)' : '') + '.</p></div>' +
+    '<div><h3 class="sh3">Payments</h3><table class="rtable"><thead><tr><th>How they paid</th><th class="right">Amount</th><th class="right">Tax inside</th></tr></thead><tbody>' +
+      (d.pays.length ? d.pays.map(function(x){ return '<tr><td>' + esc(x.m) + (x.n ? ' <span class="t2">× ' + x.n + '</span>' : '') + '</td><td class="right amt">' + money(x.a) + '</td><td class="right amt t2">' + money(x.tax) + '</td></tr>'; }).join('') : '<tr><td colspan="3" class="t2">No payments in these dates.</td></tr>') +
+      '<tr class="tb"><td><b>Total collected</b></td><td class="right amt"><b>' + money(d.collected) + '</b></td><td class="right amt t2">' + money(r2(d.pays.reduce(function(s2,x){ return s2 + x.tax; }, 0))) + '</td></tr></tbody></table>' +
+      (d.stored ? '<p class="hint" style="margin-top:6px">Also paid with gift cards or store credit: ' + money(d.stored) + ' (not new money).</p>' : '') + '</div></div>' +
+    '<div class="f" style="margin-top:14px;max-width:420px"><label for="cpa-em">Your CPA’s email</label><input class="in" id="cpa-em" type="email" inputmode="email" autocomplete="off" placeholder="name@cpafirm.com" data-setting="cpaEmail" value="' + esc(S.settings.cpaEmail || '') + '"' + (S.canWrite ? '' : ' disabled') + '></div>' +
+    '<p class="hint" style="margin-top:8px">Sales count when a ticket is paid. Payments count when the money came in, so a deposit can land in an earlier month. Square’s processing fees are on your Square statement. For every single transaction, use <button class="link" data-act="rexport">Export</button>.</p></div>';
+}
+function cpaText(R){
+  var d = cpaData(R.a, R.b), rw = cpaRows(d), L = [], f = function(v){ return v < 0 ? '-' + money(-v) : money(v); };
+  L.push('iFixPhones (UBRINGIFIX INC) sales report', cpaLabel(R), '', 'SALES');
+  rw.sales.forEach(function(x){ if (x[1]) L.push(x[0] + ': ' + f(x[1])); });
+  L.push(rw.net[0] + ': ' + f(rw.net[1]), 'Taxable sales: ' + money(d.taxable) + (d.exempt ? ' (not taxed: ' + money(d.exempt) + ')' : ''), rw.tax[0] + ': ' + money(rw.tax[1]));
+  if (d.gifts) L.push(rw.gifts[0] + ': ' + money(d.gifts));
+  L.push(rw.total[0] + ': ' + money(rw.total[1]), '', 'PAYMENTS (amount / sales tax inside)');
+  d.pays.forEach(function(x){ L.push(x.m + (x.n ? ' x ' + x.n : '') + ': ' + money(x.a) + ' / tax ' + money(x.tax)); });
+  L.push('Total collected: ' + money(d.collected));
+  if (d.stored) L.push('Paid with gift cards or store credit (not new money): ' + money(d.stored));
+  if (d.bought || d.sold || d.exp) { L.push('', 'OTHER'); if (d.bought) L.push('Phones bought (paid out): ' + money(d.bought)); if (d.sold) L.push('Phones sold: ' + money(d.sold)); if (d.exp) L.push('Expenses recorded: ' + money(d.exp)); }
+  L.push('', 'Card processing fees: see the Square statement for these dates.', 'Sales count when a ticket is paid; payments count when the money came in.');
+  return L.join('\n');
+}
+function cpaDoc(R){
+  var d = cpaData(R.a, R.b), rw = cpaRows(d), tr = function(l, v, b){ return '<tr' + (b ? ' class="b"' : '') + '><td>' + esc(l) + '</td><td>' + (v < 0 ? '−' + money(-v) : money(v)) + '</td></tr>'; };
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>iFixPhones report ' + esc(cpaLabel(R)) + '</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;max-width:680px;margin:28px auto;padding:0 16px}h1{font-size:24px;margin:0;letter-spacing:-.02em}.sub{color:#6e6e73;margin:4px 0 22px}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6e6e73;border-bottom:1px solid #d2d2d7;padding-bottom:6px;margin:24px 0 6px}table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 0;border-bottom:1px solid #f0f0f2;text-align:left}td+td,th+th{text-align:right}th{font-size:12px;color:#6e6e73;font-weight:500}tr.b td{font-weight:700}.note{font-size:12px;color:#6e6e73;margin-top:18px;line-height:1.5}</style></head><body>' +
+    '<h1>iFixPhones sales report</h1><div class="sub">UBRINGIFIX INC dba iFixPhones · ' + esc(cpaLabel(R)) + '</div>' +
+    '<h2>Sales</h2><table>' + rw.sales.filter(function(x){ return x[1]; }).map(function(x){ return tr(x[0], x[1]); }).join('') + tr(rw.net[0], rw.net[1], 1) + tr('Taxable sales', d.taxable) + (d.exempt ? tr('Not taxed (tax-exempt accounts)', d.exempt) : '') + tr(rw.tax[0], rw.tax[1]) + (d.gifts ? tr(rw.gifts[0], d.gifts) : '') + tr(rw.total[0], rw.total[1], 1) + '</table>' +
+    '<h2>Payments</h2><table><tr><th>How they paid</th><th>Count</th><th>Amount</th><th>Sales tax inside</th></tr>' + d.pays.map(function(x){ return '<tr><td>' + esc(x.m) + '</td><td>' + (x.n || '') + '</td><td>' + money(x.a) + '</td><td>' + money(x.tax) + '</td></tr>'; }).join('') +
+      '<tr class="b"><td>Total collected</td><td></td><td>' + money(d.collected) + '</td><td>' + money(r2(d.pays.reduce(function(s2,x){ return s2 + x.tax; }, 0))) + '</td></tr></table>' +
+    (d.stored ? '<p class="note">Also paid with gift cards or store credit: ' + money(d.stored) + ' (not new money).</p>' : '') +
+    (d.bought || d.sold || d.exp ? '<h2>Other</h2><table>' + (d.bought ? tr('Phones bought (paid out)', d.bought) : '') + (d.sold ? tr('Phones sold', d.sold) : '') + (d.exp ? tr('Expenses recorded', d.exp) : '') + '</table>' : '') +
+    '<p class="note">Sales count when a ticket is paid. Payments count when the money came in, so a deposit can fall in an earlier month. Sales tax is the 8.25% collected for Texas, not income. ' + (cardAll() ? 'Card payments are charged the card price (' + surRate() + '% over the cash price); that extra is part of taxable sales. ' : '') + 'Card processing fees are on the Square statement. Printed ' + esc(new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})) + '.</p></body></html>';
+}
 function reportsView(){
   var R = rpRange(), st = rStats(R.a, R.b), pv = rStats(R.pa, R.pb);
   var seg = '<div class="rtop"><div class="seg rseg" role="group" aria-label="Period">' + RPS.map(function(o){ return '<button data-act="rp" data-v="'+o[0]+'" aria-pressed="'+(RP===o[0])+'">'+o[1]+'</button>'; }).join('') + '</div>' +
@@ -1654,7 +1736,7 @@ function reportsView(){
     '<tr><td><b>Profit</b></td><td></td><td class="right amt" style="color:'+(st.profit >= 0 ? 'var(--green)' : 'var(--red)')+'"><b>'+money(st.profit)+'</b></td></tr>' +
     '<tr><td class="t2">Sales tax collected (owed to Texas)</td><td></td><td class="right t2">'+money(st.taxC)+'</td></tr></tbody></table></div>';
   return seg + kp +
-    (RP === 'today' ? closeoutPanel() : '') +
+    (RP === 'today' ? closeoutPanel() : '') + cpaPanel(R) +
     salesChart(R.a, R.b) +
     '<div class="g2r">' + money1 + '<div class="panel"><h2>Payments</h2><p class="d">Money in by payment method.</p>'+payBlock(R.a, R.b)+'</div></div>' +
     '<div class="panel"><h2>Repairs that make you money</h2><p class="d">Paid repairs in this period, most sales first.</p>'+repairTable(st.paid)+'</div>' +
@@ -2060,6 +2142,36 @@ function setBackup(){
 function openSms(u){ if (window.__noNav) { window.__lastSms = u; return; } location.href = u; }
 /* ---------- public status page sync ---------- */
 function pubKey(t){ var d = digits(t.customer && t.customer.phone).slice(-4); return d.length === 4 && t.num ? String(t.num) + '_' + d : ''; }
+/* ---------- web receipt link ---------- */
+function rcptToken(){ var A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = new Uint32Array(24), o = ''; try { crypto.getRandomValues(r); } catch(e) { for (var i = 0; i < 24; i++) r[i] = Math.floor(Math.random() * 4294967296); } for (var j = 0; j < 24; j++) o += A[r[j] % A.length]; return o; }
+function rcptUrl(k){ return 'https://ifixphones.net/receipt.html#' + k; }
+function rcptRows(t){
+  var rows = [], R = function(l, v, k, sub){ rows.push({l:String(l), v:String(v), k:k || '', s:sub || ''}); };
+  (t.items||[]).filter(function(i){ return i.apvSt !== 'declined' && i.apvSt !== 'pending'; }).forEach(function(i){ R(itemName(i), num(i.price) ? money(i.price) : '', '', i.part || ''); });
+  R('Subtotal', money(subtotal(t)));
+  if (discountAmt(t)) R(num(t.cashBreak) && !num(t.discount) ? 'Cash discount' : 'Discount', '−' + money(discountAmt(t)));
+  R('Sales tax' + (taxRateOf(t) ? ' (' + taxRateOf(t) + '%)' : t.taxExempt ? ' (exempt)' : ''), money(taxAmt(t)));
+  R('Total', money(total(t)), 'b');
+  if (num(t.surcharge)) R(cardWord() + ' (with tax)', money(t.surcharge));
+  if (num(t.deposit)) R('Deposit paid' + (t.depMethod ? ' (' + t.depMethod + ')' : ''), money(r2(num(t.deposit) + num(t.depSurcharge))));
+  R('Paid' + (payLabel(t) ? ' · ' + payLabel(t) : ''), money(r2(balance(t) + num(t.surcharge))), 'tot');
+  if (cardAll() && !cardFees(t) && /^(Cash|Zelle)$/.test(t.payMethod || '') && collected(t)) R('You saved by paying ' + String(t.payMethod).toLowerCase(), money(cardFee(collected(t), taxRateOf(t)).all));
+  refundsOf(t).forEach(function(x){ R('Refunded' + (x.how ? ' · ' + x.how : ''), '−' + money(x.amt), '', x.at ? dateOnly(x.at) : ''); });
+  return rows;
+}
+function rcptPayload(t){
+  return {v:1, n:t.num || '', at:t.paidAt || Date.now(), who:String((t.customer||{}).name || '').trim().split(/\s+/)[0] || '', dev:(t.device||{}).model || '',
+    rows:rcptRows(t), review:(S.pub||{}).reviewUrl || '', upd:Date.now()};
+}
+function rcptPublish(t){
+  if (!S.db || !S.canWrite || !t || !t.paid) return '';
+  var k = t.rcptKey;
+  if (!k) { k = rcptToken(); patchTicket(t, {rcptKey:k}, []); }
+  S.db.doc('status/rc_' + k).set(rcptPayload(byId(t.id) || t)).catch(function(){});
+  return rcptUrl(k);
+}
+var rcptT = {};
+function rcptSoon(t){ clearTimeout(rcptT[t.id]); rcptT[t.id] = setTimeout(function(){ var l = byId(t.id); if (l && l.rcptKey && l.paid) rcptPublish(l); }, 900); }
 function statusUrl(t){ var d = digits(t.customer && t.customer.phone).slice(-4); return 'https://ifixphones.net/status.html?n=' + t.num + '&p=' + d; }
 function pubStatus(t){
   return {n: t.num, st: t.status, dev: (t.device && t.device.model) || '', rep: (t.items||[]).filter(function(i){ return i.apvSt !== 'pending'; }).map(function(i){ return itemName(i); }).join(', '),
@@ -2207,8 +2319,8 @@ var DEF_TPL = {
   ready: 'Hi {first}, your {device} is ready for pickup at iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
   nofix: 'Hi {first}, this is iFixPhones. We’re sorry, we weren’t able to fix your {device}. It’s ready to pick up at 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
   remind: 'Hi {first}, a friendly reminder that your {device} is ready at iFixPhones, 9055 Marbach Rd, Suite 105. {balance} Open Mon–Sat 10–8, Sun 12–6.',
-  receipt: 'Hi {first}, thanks for choosing iFixPhones!\n\nReceipt for ticket {ticket}\n{device}: {repairs}\nPaid: {paid}\nPolicy: ifixphones.net/policy.html\n\n{reviewask}',
-  receipt_es: 'Hola {first}, ¡gracias por elegir iFixPhones!\n\nRecibo del ticket {ticket}\n{device}: {repairs}\nPagado: {paid}\nPolítica: ifixphones.net/policy.html\n\n{reviewask}',
+  receipt: 'Hi {first}, thanks for choosing iFixPhones!\n\nYour receipt for ticket {ticket}:\n{receipt}\n\n{reviewask}',
+  receipt_es: 'Hola {first}, ¡gracias por elegir iFixPhones!\n\nSu recibo del ticket {ticket}:\n{receipt}\n\n{reviewask}',
   review: 'Hi {first}, thanks for choosing iFixPhones! If we took good care of your {device}, would you leave us a quick Google review? It really helps a small local shop. {review}',
   appt: 'Hi {first}, this is iFixPhones. A reminder about your repair appointment {when}. Need a different time? Call us at (210) 773-3548.',
   checkin_es: 'Hola {first}, le escribe iFixPhones. Recibimos su {device} (ticket {ticket}){due}. Le avisaremos por mensaje cuando esté listo. Siga su reparación aquí: {link}',
@@ -2266,6 +2378,7 @@ function receiptBody(t){
   var es = isEs(t), url = (S.pub||{}).reviewUrl || '', now = Date.now();
   var ask = !!url && autoOn('review') && reviewOk(t, now), ctx = tplCtx(t, es);
   if (!t.pickedUpAt) ctx.warranty = warrTxt(Object.assign({}, t, {pickedUpAt: now}), es);
+  ctx.receipt = t.rcptKey ? rcptUrl(t.rcptKey) : 'https://ifixphones.net/receipt.html#…';
   ctx.reviewask = ask ? (es ? '¿Quedó contento con la reparación? Una reseña rápida en Google ayuda mucho a un negocio pequeño como el nuestro: ' : 'Happy with the repair? A quick Google review helps a small shop like ours a lot: ') + url : '';
   var body = customTpl('receipt', ctx, es) || fillTpl(DEF_TPL[es ? 'receipt_es' : 'receipt'], ctx);
   return {body: body, asked: ask && body.indexOf(url) > -1};
@@ -2283,6 +2396,7 @@ function receiptAuto(t){
   if ((t.pickedUpAt || 0) < Date.now() - 12*3600e3 || quietNow()) return;
   var name = String((t.customer||{}).name||'').split(' ')[0] || 'the customer', why = noTextWhy(t);
   if (why) { if (S.settings.twilioOn === true) toast('No receipt text for ' + name + ': ' + why + '.'); return; }
+  rcptPublish(t);
   var now = Date.now(), rb = receiptBody(t), body = rb.body, asked = rb.asked, f = {rcptTextAt:now};
   if (asked) { f.reviewAskedAt = now; f.reviewAuto = 'receipt'; }
   patchTicket(t, f, []);
@@ -2397,7 +2511,7 @@ if (window.__noNav) window.__autoTick = autoTick;
 document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.getAttribute && d.getAttribute('data-adet')) { S.adetOpen = S.adetOpen || {}; S.adetOpen[d.getAttribute('data-adet')] = d.open; } }, true);
 function autoTextsPanel(){
   var on = S.settings.twilioOn === true, ms = S.msgs || [], dis = S.canWrite ? '' : ' disabled';
-  var sample = {first:'Maria', device:'iPhone 15', ticket:'#1050', link:'https://ifixphones.net/status.html?n=1050&p=0142', balance:'Balance due: $89.00.', due:' and expect it ready today at 5 PM', review:(S.pub||{}).reviewUrl || '(your Google review link)', when:'tomorrow at 2:00 PM', repairs:'Screen (OLED)', paid:'$161.29 (cash)', warranty:'90 days, until Mar 5, 2027. Soft OLED: 30 days for glitches only, not breakage or drops', reviewask:'Happy with the repair? A quick Google review helps a small shop like ours a lot: ' + ((S.pub||{}).reviewUrl || '(your Google review link)')};
+  var sample = {first:'Maria', device:'iPhone 15', ticket:'#1050', link:'https://ifixphones.net/status.html?n=1050&p=0142', balance:'Balance due: $89.00.', due:' and expect it ready today at 5 PM', review:(S.pub||{}).reviewUrl || '(your Google review link)', when:'tomorrow at 2:00 PM', repairs:'Screen (OLED)', receipt:'https://ifixphones.net/receipt.html#Ab3dEf…', paid:'$161.29 (cash)', warranty:'90 days, until Mar 5, 2027. Soft OLED: 30 days for glitches only, not breakage or drops', reviewask:'Happy with the repair? A quick Google review helps a small shop like ours a lot: ' + ((S.pub||{}).reviewUrl || '(your Google review link)')};
   var cfgIn = function(k, lab, max){ return '<label class="inline" style="gap:6px"><input class="in" type="number" min="1" max="'+max+'" style="width:76px" data-autocfg="'+k+'" value="'+autoNum(k)+'"'+dis+'> '+lab+'</label>'; };
   var rows = AUTO.map(function(a){
     var k = a[0], cnt = ms.filter(function(m){ return m.kind === a[1]; }).length, tp = S.settings.tpl || {};
@@ -2410,7 +2524,7 @@ function autoTextsPanel(){
       '<details class="adet" data-adet="'+k+'"'+((S.adetOpen||{})[k]?' open':'')+'><summary class="link">Change the wording'+(k === 'remind' || k === 'review' ? ' or timing' : '')+'</summary>' + timing +
         '<div class="f"><label for="tpl-'+k+'">English</label><textarea class="in" id="tpl-'+k+'" rows="3" data-tpl="'+k+'" placeholder="'+esc(DEF_TPL[k])+'"'+dis+'>'+esc(tp[k]||'')+'</textarea></div>' +
         '<div class="f" style="margin-top:8px"><label for="tpl-'+k+'_es">Spanish</label><textarea class="in" id="tpl-'+k+'_es" rows="3" data-tpl="'+k+'_es" placeholder="'+esc(DEF_TPL[k+'_es'])+'"'+dis+'>'+esc(tp[k+'_es']||'')+'</textarea></div>' +
-        '<p class="hint">Leave a box empty to use the wording shown in gray. Fill-ins: {first} first name · {device} · {ticket} · {link} tracking link · {balance} balance due · {review} Google review link' + (k === 'appt' ? ' · {when} day and time' : '') + (k === 'checkin' ? ' · {due} promised time' : '') + (k === 'receipt' ? ' · {repairs} what you fixed · {paid} total and how they paid · {reviewask} the review ask (left out when it’s not a good time to ask)' : '') + '.</p>' +
+        '<p class="hint">Leave a box empty to use the wording shown in gray. Fill-ins: {first} first name · {device} · {ticket} · {link} tracking link · {balance} balance due · {review} Google review link' + (k === 'appt' ? ' · {when} day and time' : '') + (k === 'checkin' ? ' · {due} promised time' : '') + (k === 'receipt' ? ' · {repairs} what you fixed · {receipt} link to their receipt · {paid} total and how they paid · {reviewask} the review ask (left out when it’s not a good time to ask)' : '') + '.</p>' +
         '<div class="match" style="margin-top:8px;white-space:pre-line"><b>Example:</b> '+esc(fillTpl(cur, sample))+'</div>' +
         ((tp[k] || tp[k+'_es']) && S.canWrite ? '<div class="acts" style="margin-top:8px"><button class="btn sm ghost" data-tplreset="'+k+'">Use the standard wording</button></div>' : '') +
       '</details></div>';
@@ -4353,7 +4467,7 @@ function renderSheet(){
       '<div class="tot" style="color:var(--green);font-weight:600"><span>Paid'+(payLabel(t)?' · '+esc(payLabel(t)):'')+'</span><span>'+esc(dt(t.paidAt))+'</span></div>' +
       (t.cashIn ? '<div class="tot t2"><span>Cash received / change</span><span>'+money(t.cashIn)+' / '+money(r2(t.cashIn - (t.payMethod==='Cash' ? bal : 0)))+'</span></div>' : '') +
       refundLines(t) +
-      '<div class="acts"><button class="btn sm ghost" data-act="receipt">Print receipt</button><a class="btn sm ghost" href="sms:'+esc(e164(c.phone))+'?&body='+encodeURIComponent(receiptText(t))+'">Text receipt</a>' + (ro?'':(refundLeft(t) > 0 ? '<button class="btn sm ghost" data-act="refund">Refund</button>' : '') + (refundsOf(t).length ? '' : '<button class="link" data-act="unpay">Undo payment</button>')) + '</div>'
+      '<div class="acts"><button class="btn sm ghost" data-act="receipt">Print receipt</button><button class="btn sm ghost" data-act="rcptsend">Text receipt</button>' + (ro?'':(refundLeft(t) > 0 ? '<button class="btn sm ghost" data-act="refund">Refund</button>' : '') + (refundsOf(t).length ? '' : '<button class="link" data-act="unpay">Undo payment</button>')) + '</div>'
     : (surRate() && bal ? (cardAll() ? '<div class="tot" style="color:var(--blue)"><span>Card price (any card)</span><span>'+money(withCard(bal, t))+'</span></div>' : '<div class="tot t2"><span>If paid by credit card (+'+surRate()+'%)</span><span>'+money(withCard(bal, t))+'</span></div>') : '') + refundLines(t) + (ro ? '' : '<div class="acts">' + (t.status === 'cancel' ? '' : '<button class="btn sm" data-act="pay">Take payment · '+money(bal)+'</button>') + (num(t.deposit) && refundLeft(t) > 0 && t.status === 'cancel' ? '<button class="btn sm ghost" data-act="refund">Refund deposit</button>' : '') + '</div>');
 
   var checklist = function(which){
@@ -5184,6 +5298,15 @@ document.addEventListener('click', async function(e){
     case 'rp': RP = a.getAttribute('data-v'); try { localStorage.setItem('ifx_rp', RP); } catch(x) {} render(); break;
     case 'expadd': expBox(); break;
     case 'rexport': reportCsv(); break;
+    case 'rcptsend': {
+      if (!t || !t.paid) break;
+      var rl = rcptPublish(t), rb2 = (isEs(t) ? 'Su recibo de iFixPhones, ticket #' : 'Your iFixPhones receipt for ticket #') + t.num + ':\n' + rl;
+      if (canTwilio(t)) sendText(byId(t.id) || t, rb2, 'Receipt').then(function(){ toast('Texted the receipt link'); }, function(e2){ toast((e2 && e2.message) || 'Couldn’t text it'); });
+      else openSms('sms:' + e164((t.customer||{}).phone) + '?&body=' + encodeURIComponent(rb2));
+      break;
+    }
+    case 'cpaprint': printHtml(cpaDoc(rpRange())); break;
+    case 'cpasend': { var cR = rpRange(), em = String(S.settings.cpaEmail || '').trim(); openSms('mailto:' + encodeURIComponent(em).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('iFixPhones sales report, ' + cpaLabel(cR)) + '&body=' + encodeURIComponent(cpaText(cR) + '\n\nThanks!')); if (!em) toast('Tip: save your CPA’s email below the report'); break; }
     case 'rprint': printHtml(reportDoc()); break;
     case 'taxprint': printHtml(taxDoc()); break;
     case 'msgs': if (t) msgBox(t); break;
