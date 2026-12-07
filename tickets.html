@@ -603,6 +603,7 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 .cpag{gap:22px;align-items:start}
 .cpaseg{margin:8px 0 12px}
 .cpasq{max-width:520px}
+.cpadays{margin-top:14px}.cpadays summary{cursor:pointer}
 .cpag .rtable tr.tb td{border-top:1px solid var(--line)}
 .grecaptcha-badge{visibility:hidden!important}.rcnote{font-size:11px;color:#86868b;line-height:1.4}.rcnote a{color:inherit;text-decoration:underline}</style>
 </head>
@@ -662,6 +663,18 @@ var PAY = ['Cash','Credit card','Debit card','Apple / Google Pay','Zelle','Cash 
 var CARDISH = ['Credit card','Apple / Google Pay','Card'];
 var HEARD = ['Google','Google Maps','Apple Maps','TikTok','Instagram','Facebook','Friend or family','Drove by','Been here before','Other'];
 var REFUND_WHY = ['Couldn’t fix it','Customer changed their mind','Warranty problem','Charged too much','Other'];
+function pastDateHtml(px){
+  return '<details class="pastd" id="' + px + '-pd" style="margin-top:12px"><summary class="link">Paid on an earlier day?</summary><div class="g2" style="margin-top:10px;align-items:end"><div class="f"><label for="' + px + '-day">Date paid</label><input class="in" type="date" id="' + px + '-day" max="' + isoDay(new Date()) + '"></div>' +
+    (cardAll() ? '<label class="check" style="margin-bottom:10px"><input type="checkbox" id="' + px + '-cp" checked>Card price was added</label>' : '') +
+    '</div><p class="hint">To fix a missed or wrong payment. Needs the owner PIN. No text is sent.</p></details>';
+}
+function pastAt(m, px){
+  var el = m.querySelector('#' + px + '-day'), v = el ? el.value : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 0;
+  var q = v.split('-'), d = new Date(+q[0], +q[1] - 1, +q[2], 12, 0, 0), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  return d.getTime() < t0.getTime() ? d.getTime() : 0;
+}
+function pastNoCP(m, px){ var c = m.querySelector('#' + px + '-cp'); return !!(pastAt(m, px) && c && !c.checked); }
 function cardAll(){ return !!S.settings.cardAll && surRate() > 0; }
 function isCardM(m){ return CARDISH.indexOf(m) > -1 || (cardAll() && m === 'Debit card'); }
 function cardWord(es){ return cardAll() ? (es ? 'Precio con tarjeta (+' : 'Card price (+') + surRate() + '%)' : (es ? 'Cargo por tarjeta' : 'Credit card fee'); }
@@ -1655,12 +1668,16 @@ function cpaPart(d, part){
 }
 function sqm(n){ n = r2(n); var a = Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); return n < 0 ? '($' + a + ')' : '$' + a; }
 function cpaSq(a, b, part){
-  var o = {items:0, svc:0, ret:0, disc:0, tax:0, gifts:0, refAmt:0, cardN:0, cardA:0, cashN:0, cashA:0, othN:0, othA:0};
+  var o = {items:0, svc:0, ret:0, disc:0, tax:0, gifts:0, refAmt:0, cardN:0, cardA:0, cashN:0, cashA:0, othN:0, othA:0}, days = {};
+  o.days = days;
   ledger(a, b).forEach(function(e){
     if (e.kind === 'buy' || e.kind === 'bbsale') return;
     var m = e.m || 'Not recorded'; if (isStored(m)) return;
     var isC = CARD_MS.indexOf(m) > -1; if ((part === 'card') !== isC) return;
     var cnt = (e.kind === 'fee' || e.kind === 'refund' || e.kind === 'giftback') ? 0 : 1;
+    var dk = isoDay(new Date(e.at)), rk = (e.t ? 't' + e.t.id : e.s ? 's' + e.s.id : e.g ? 'g' + e.g.id : e.kind) + '@' + e.at + (e.kind === 'refund' || e.kind === 'giftback' ? 'r' : '');
+    var dd = o.days[dk] || (o.days[dk] = {k:dk, n:0, a:0, rows:{}}), rr = dd.rows[rk] || (dd.rows[rk] = {at:e.at, a:0, lbl: (e.kind === 'refund' || e.kind === 'giftback' ? 'Refund · ' : '') + (e.t ? '#' + e.t.num + ' ' + (String((e.t.customer||{}).name||'').split(' ')[0] || '') : e.s ? 'Quick sale' + (e.s.cust && e.s.cust.name ? ' · ' + String(e.s.cust.name).split(' ')[0] : '') : e.g ? 'Gift card' : e.kind)});
+    dd.n += cnt; dd.a += e.a; rr.a += e.a;
     if (isC) { o.cardN += cnt; o.cardA += e.a; } else if (m === 'Cash') { o.cashN += cnt; o.cashA += e.a; } else { o.othN += cnt; o.othA += e.a; }
     if (e.kind === 'gift') { o.gifts += e.a; return; }
     if (e.kind === 'giftback') { o.refAmt += e.a; return; }
@@ -1676,7 +1693,9 @@ function cpaSq(a, b, part){
     if (e.s) { var st = num(e.s.total), tx2 = st > 0 ? rHE(amt * num(e.s.tax) / st) : 0; o.tax += tx2; o.items += amt - tx2; return; }
     o.items += amt;
   });
+  delete o.days;
   Object.keys(o).forEach(function(k){ o[k] = r2(o[k]); });
+  o.days = Object.keys(days).sort().map(function(k){ var x = days[k]; x.a = r2(x.a); x.rows = Object.keys(x.rows).map(function(j){ var r0 = x.rows[j]; r0.a = r2(r0.a); return r0; }).sort(function(p1, p2){ return p1.at - p2.at; }); return x; });
   o.gross = r2(o.items + o.svc); o.net = r2(o.gross - o.ret - o.disc); o.total = r2(o.net + o.tax + o.gifts + o.refAmt);
   o.collected = r2(o.cardA + o.cashA + o.othA);
   o.svcLabel = cardAll() ? 'Card price extra (' + surRate() + '%)' : 'Service Charges';
@@ -1729,7 +1748,11 @@ function cpaPanel(R){
     return head + '<p class="d">' + esc(cpaLabel(R)) + '. ' + esc(P.name) + ' only. Also send the ' + esc(CPAP === 'card' ? cpaCashWord(d) : 'Card') + ' report. Together they add up to ' + sqm(d.collected) + '.</p>' +
       '<div class="cpasq"><h3 class="sh3">Sales</h3><table class="rtable"><tbody>' + Q.sales.map(function(x){ return sr(x[0], x[1], x[2]); }).join('') + '</tbody></table>' +
       '<h3 class="sh3" style="margin-top:18px">Payments</h3><table class="rtable"><tbody>' + sr('Total Collected', Q.collected, 1) + Q.pays.map(function(x){ return sr(x[0] + ' × ' + x[1], x[2], 0, 1); }).join('') + '</tbody></table>' +
-      (CPAP === 'card' ? '<p class="hint" style="margin-top:6px">Square’s processing fees are on your Square statement.</p>' : '') + '</div>' + em + '</div>';
+      (CPAP === 'card' ? '<p class="hint" style="margin-top:6px">Square’s processing fees are on your Square statement.</p>' : '') +
+      (Q.days.length ? '<details class="cpadays"><summary class="link">By day' + (CPAP === 'card' ? ', to check against Square' : '') + '</summary><table class="rtable" style="margin-top:8px"><tbody>' +
+        Q.days.map(function(x){ var dd = new Date(x.rows[0].at); return '<tr class="tb"><td><b>' + esc(dd.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})) + '</b> <span class="t2">× ' + x.n + '</span></td><td class="right amt"><b>' + sqm(x.a) + '</b></td></tr>' +
+          x.rows.map(function(r0){ return '<tr><td class="t2" style="padding-left:18px">' + esc(new Date(r0.at).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})) + ' · ' + esc(r0.lbl) + '</td><td class="right amt t2">' + sqm(r0.a) + '</td></tr>'; }).join(''); }).join('') +
+        '</tbody></table></details>' : '') + '</div>' + em + '</div>';
   }
   return head +
     '<p class="d">' + esc(cpaLabel(R)) + '. Use this instead of Square’s report, since you type the amounts into Square yourself.</p>' +
@@ -2384,7 +2407,7 @@ var AUTO = [
   ['ready','Ready for pickup','The moment you tap Ready','Includes any balance due and your hours.', true],
   ['nofix','Couldn’t fix','When you tap Ready on a ticket marked “Couldn’t fix it”','Tells them kindly so they can come get it.', true],
   ['remind','Pickup reminder','If the phone is still waiting','After {remind1} days, then again after {remind2} days.', true],
-  ['receipt','Receipt at pickup','Right when a paid phone is picked up','What you fixed, what they paid and the warranty. Adds your Google review link when it’s a good time to ask, so they don’t get a second text later.', true],
+  ['receipt','Receipt at pickup','Sends by itself at pickup. Leave off to send it yourself with Text receipt','What you fixed, what they paid and the warranty. Adds your Google review link when it’s a good time to ask, so they don’t get a second text later.', true],
   ['review','Review request','Thank-you with your Google review link after pickup','{reviewHrs} hours after pickup, unless the receipt text already asked. Skips anyone asked in the last 6 months, refunds, warranty returns and “Heads up” customers.', true],
   ['appt','Appointment reminder','The evening before an online booking','Only for people who said yes to texts when they booked.', true]
 ];
@@ -2410,6 +2433,7 @@ var DEF_TPL = {
 };
 function autoOn(k){
   var a = S.settings.auto || {};
+  if (k === 'receipt') return a.rcptAuto === true;
   if (a[k] != null) return a[k] !== false;
   if (k === 'checkin' && S.settings.autoCheckin === false) return false;
   if (k === 'ready' && S.settings.autoReady === false) return false;
@@ -2467,6 +2491,30 @@ function rcptPreview(t, ro){
   return '<div class="rcpv' + (t.rcptSkip ? ' off' : '') + '"><div class="rcph">' + (t.rcptSkip ? 'No receipt text this time' : '📱 When you tap <b>Picked up</b>' + (t.paid ? '' : ' and they’ve paid') + ', ' + esc(String((t.customer||{}).name || 'they').split(' ')[0]) + ' gets this text:') + '</div>' +
     (t.rcptSkip ? '' : '<div class="bub tx rcbub">' + esc(smsClean(body)) + '</div>' + (t.paid ? '' : '<p class="hint" style="margin-top:6px">The total and how they paid fill in when you take payment.</p>')) +
     (ro ? '' : '<label class="check" style="margin-top:8px"><input type="checkbox" data-act="rcptskip"' + (t.rcptSkip ? ' checked' : '') + '>Don’t send it this time</label>') + '</div>';
+}
+function rcptBox(t){
+  var es = isEs(t), to = e164((t.customer||{}).phone), name = String((t.customer||{}).name || '').split(' ')[0] || 'them';
+  rcptPublish(t);
+  var rb = receiptBody(t), body = rb.body, tw = canTwilio(t), why = tw ? '' : noTextWhy(t);
+  if (tw && !(S.msgs || []).some(function(x){ return x.to === to; }) && !/STOP/.test(body)) body = withStop(body, es);
+  var m = modalShell('rt', 'Text the receipt to ' + esc(name),
+    (t.rcptTextAt ? '<div class="match" style="margin-bottom:12px">Already sent ' + esc(rel(t.rcptTextAt)) + '. You can send it again.</div>' : '') +
+    (!to ? '<p class="match bad">No phone number on this ticket.</p>' :
+      '<p class="muted" style="margin-bottom:10px">' + esc(fmtPhone ? fmtPhone((t.customer||{}).phone) : (t.customer||{}).phone) + ' gets this text:</p><div class="bub tx rcbub">' + esc(smsClean(body)) + '</div>' +
+      (!tw ? '<p class="hint" style="margin-top:8px">' + (why ? esc(why) + '. ' : '') + 'It opens in your Messages app so you can send it from your phone.</p>' : (quietNow() ? '<p class="hint" style="margin-top:8px">It’s after hours. It still sends now if you tap Send.</p>' : ''))),
+    '<button class="btn ghost" data-mclose>Not now</button>' + (to ? '<button class="btn" id="rt-ok">' + (t.rcptTextAt ? 'Send again' : 'Send receipt') + '</button>' : ''));
+  var ok = $('#rt-ok', m); if (!ok) return;
+  ok.addEventListener('click', function(){
+    m.remove();
+    var live = byId(t.id) || t, now = Date.now(), f = {rcptTextAt:now}, asked = rb.asked && !live.reviewAskedAt;
+    if (asked) { f.reviewAskedAt = now; f.reviewAuto = 'receipt'; }
+    if (!tw) { patchTicket(live, f, [logEntry('texted the receipt from their phone')]); openSms('sms:' + to + '?&body=' + encodeURIComponent(smsClean(body))); return; }
+    var prev = {rcptTextAt: live.rcptTextAt || 0}; if (asked) { prev.reviewAskedAt = 0; prev.reviewAuto = false; }
+    patchTicket(live, f, []);
+    sendText(live, body, 'Receipt').then(function(){ toast('Texted ' + name + ' the receipt' + (asked ? ' and review link' : '')); }, function(e2){
+      var l2 = byId(t.id); if (l2) patchTicket(l2, prev, []); toast((e2 && e2.message) || 'Couldn’t text it');
+    });
+  });
 }
 function receiptAuto(t){
   if (!t || t.rcptTextAt || t.rcptSkip || !t.paid || t.status !== 'done' || !autoOn('receipt') || refundsOf(t).length) return;
@@ -3396,7 +3444,7 @@ function payBox(t){
     '<div class="f" style="margin-top:12px"><label for="py-m">Paid by</label><select class="in" id="py-m">'+PAYX.concat(['Split payment']).map(function(p){ return '<option'+(p===(S.lastPay||'Cash')?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></div>' +
     '<div id="py-gcw" class="f" style="margin-top:12px"><label for="py-gc">Gift card code</label><input class="in gccode" id="py-gc" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" placeholder="e.g. K7QM-3XPD"><p class="hint" id="py-gch"></p></div>' +
     '<div id="py-cash" class="f" style="margin-top:12px"><label for="py-in">Cash received (optional)</label><input class="in" id="py-in" inputmode="decimal" placeholder="$"><p class="hint" id="py-chg"></p></div>' +
-    '<div id="py-card" class="match" style="margin-top:12px"></div>' +
+    '<div id="py-card" class="match" style="margin-top:12px"></div>' + pastDateHtml('py') +
     '<div id="py-split" style="margin-top:12px"><div class="g2"><div class="f"><label for="py-m1">First payment</label><select class="in" id="py-m1">'+PAYX.map(function(p){ return '<option>'+p+'</option>'; }).join('')+'</select></div><div class="f"><label for="py-a1">Amount</label><input class="in" id="py-a1" inputmode="decimal"></div></div>' +
       '<div class="g2" style="margin-top:10px"><div class="f"><label for="py-m2">Second payment</label><select class="in" id="py-m2">'+PAYX.map(function(p, i){ return '<option'+(i===1?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></div><div class="f"><label for="py-a2">Amount</label><input class="in" id="py-a2" inputmode="decimal" readonly></div></div><label class="check" id="py-ctxw" style="margin-top:12px"><input type="checkbox" id="py-ctx"'+(S.cashNoTax === false ? '' : ' checked')+'><span>No tax on the cash part</span></label><p class="hint" id="py-ctxh"></p><p class="hint" id="py-splith"></p></div>',
     '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="py-ok">Mark paid</button>', true);
@@ -3406,7 +3454,9 @@ function payBox(t){
     return Object.assign({}, live, {items:items});
   }
   function upd(){
-    var d = draft(), bal = balance(d), meth = $('#py-m', m).value;
+    sr = pastNoCP(m, 'py') ? 0 : surRate();
+    var d = draft(), bal = balance(d), meth = $('#py-m', m).value, cpw = m.querySelector('#py-cp');
+    if (cpw) cpw.parentNode.style.display = isCardM(meth) || meth === 'Split payment' ? '' : 'none';
     $('#py-sum', m).innerHTML = '<div class="tot"><span>Repairs'+(Object.keys(adds).some(function(k){ return adds[k]; })?' + accessories':'')+'</span><span>'+money(subtotal(d))+'</span></div>' + (discountAmt(d)?'<div class="tot"><span>Discount</span><span>−'+money(discountAmt(d))+'</span></div>':'') + (taxAmt(d)?'<div class="tot"><span>Sales tax ('+taxRateOf(d)+'%)</span><span>'+money(taxAmt(d))+'</span></div>':'') + (num(d.deposit)?'<div class="tot"><span>Deposit paid</span><span>−'+money(d.deposit)+'</span></div>':'') + '<div class="tot b" style="font-size:20px"><span>Amount due</span><span>'+money(bal)+'</span></div>';
     $('#py-cash', m).style.display = meth === 'Cash' ? '' : 'none';
     $('#py-split', m).style.display = meth === 'Split payment' ? '' : 'none';
@@ -3439,9 +3489,12 @@ function payBox(t){
     upd();
   });
   upd(); m.addEventListener('input', upd); m.addEventListener('change', upd);
-  $('#py-ok', m).addEventListener('click', function(){
+  $('#py-ok', m).addEventListener('click', async function(){
+    var pAt = pastAt(m, 'py');
+    sr = pastNoCP(m, 'py') ? 0 : surRate();
+    if (pAt && !(await needOwner('refund'))) return;
     var d = draft(), bal = balance(d), meth = $('#py-m', m).value, err = $('#py-err', m);
-    var f = {paid:true, paidAt:Date.now(), surcharge:0, split:[], cashIn:0, payMethod:meth};
+    var f = {paid:true, paidAt:pAt || Date.now(), surcharge:0, split:[], cashIn:0, payMethod:meth};
     var added = ACCS.filter(function(a){ return adds[a.k]; });
     if (added.length) f.items = d.items;
     var log = 'took payment of ' + money(bal);
@@ -3473,11 +3526,12 @@ function payBox(t){
       if (isCardM(meth) && sr) { var cf2 = cardFee(bal, taxRateOf(d)); f.surcharge = cf2.all; f.surTax = cf2.tax; f.surMethod = meth; log += ' + ' + money(f.surcharge) + (cardAll() ? ' card price (' + sr + '%)' : ' credit card fee (' + sr + '%)'); }
     }
     if (added.length) log += '; added ' + added.map(function(a){ return a.name; }).join(', ');
+    if (pAt) log += ' (dated ' + new Date(pAt).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) + (sr ? '' : ', no card price') + ')';
     S.lastPay = meth === 'Split payment' || isStored(meth) ? S.lastPay : meth;
     m.remove();
     var live = byId(t.id); if (live) patchTicket(live, f, [logEntry(log)]);
     if (gcIn && gcAmt > 0) gcUse(gg2.id, t.id, gcAmt, t.num);
-    var pl2 = byId(t.id); if (pl2 && pl2.status === 'done') receiptAuto(pl2);
+    var pl2 = byId(t.id); if (pl2 && pl2.status === 'done' && !pAt) receiptAuto(pl2);
     toast('Paid ' + money(r2(bal + f.surcharge)) + (f.cashIn ? ' · change ' + money(r2(f.cashIn - bal)) : ''));
   });
 }
@@ -3725,7 +3779,7 @@ function quickSale(){
     '<div id="qs-sum" style="margin-top:12px"></div>' +
     '<div class="f" style="margin-top:12px"><label for="qs-m">Paid by</label><select class="in" id="qs-m"></select></div>' +
     '<div id="qs-gcw" class="f" style="margin-top:12px"><label for="qs-gc">Gift card code</label><input class="in gccode" id="qs-gc" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="12" placeholder="e.g. K7QM-3XPD"><p class="hint" id="qs-gch"></p></div>' +
-    '<div id="qs-cash" class="f" style="margin-top:12px"><label for="qs-in">Cash received (optional)</label><input class="in" id="qs-in" inputmode="decimal" placeholder="$"><p class="hint" id="qs-chg"></p></div>' +
+    pastDateHtml('qs') + '<div id="qs-cash" class="f" style="margin-top:12px"><label for="qs-in">Cash received (optional)</label><input class="in" id="qs-in" inputmode="decimal" placeholder="$"><p class="hint" id="qs-chg"></p></div>' +
     '<div id="qs-card" class="match" style="margin-top:12px"></div>',
     '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="qs-ok" disabled>Charge</button>', true);
   m.classList.add('qsmodal');
@@ -3750,6 +3804,8 @@ function quickSale(){
     $('#qs-cart', m).innerHTML = cart.length ? '<table class="items">' + cart.map(function(c, i){ return '<tr><td>'+esc(c.name)+'</td><td style="width:120px"><span class="qty"><button type="button" data-qq="'+i+'" data-v="-1" aria-label="One less">−</button><b>'+c.qty+'</b><button type="button" data-qq="'+i+'" data-v="1" aria-label="One more">+</button></span></td><td class="right amt" style="width:80px">'+money(c.price * c.qty)+'</td></tr>'; }).join('') + '</table>' : '<p class="muted" style="text-align:center;padding:10px 0">Tap what they’re buying.</p>';
     $('#qs-sum', m).innerHTML = cart.length ? '<div class="tot"><span>Subtotal</span><span>'+money(d.sub)+'</span></div><div class="tot"><span>Sales tax'+(d.taxExempt?' (none)':' ('+rate+'%)')+'</span><span>'+money(d.tax)+'</span></div><div class="tot b" style="font-size:20px"><span>Total</span><span>'+money(d.total)+'</span></div>' : '';
     $('#qs-cash', m).style.display = meth === 'Cash' && cart.length ? '' : 'none';
+    sr = pastNoCP(m, 'qs') ? 0 : surRate();
+    var qcpw = m.querySelector('#qs-cp'); if (qcpw) qcpw.parentNode.style.display = isCardM(meth) ? '' : 'none';
     var cc = isCardM(meth) && sr && d.total;
     $('#qs-card', m).style.display = cc ? '' : 'none';
     if (cc) $('#qs-card', m).innerHTML = (cardAll() ? 'Type into Square: ' : 'Charge on Square: ') + '<b style="font-size:18px">' + money(withCard(d.total, {taxRate:d.taxRate})) + '</b><br><span class="muted" style="font-size:13px">' + (cardAll() ? 'The card price, ' + sr + '% more than the cash price of ' + money(d.total) + '. Same for credit and debit.' : 'Includes the ' + sr + '% credit card fee plus tax on the fee, the same as Square.') + '</span>';
@@ -3772,22 +3828,26 @@ function quickSale(){
   m.addEventListener('input', function(e){ if (e.target.id === 'qs-ph' || e.target.id === 'qs-nm') custUpd(); upd(); });
   m.addEventListener('change', upd);
   m.addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.target.id === 'qs-on' || e.target.id === 'qs-op')) { e.preventDefault(); var b = $('[data-qaddo]', m); if (b) b.click(); } });
-  $('#qs-ok', m).addEventListener('click', function(){
+  $('#qs-ok', m).addEventListener('click', async function(){
+    var qAt = pastAt(m, 'qs');
+    sr = pastNoCP(m, 'qs') ? 0 : surRate();
     var d = draft(), meth = $('#qs-m', m).value, err = $('#qs-err', m);
     if (!cart.length) return;
+    if (qAt && !(await needOwner('refund'))) return;
     if (isCredit(meth) && d.total > credit) { err.textContent = 'Store credit covers ' + money(credit) + '. Take the rest another way.'; return; }
     var qg2 = meth === GC ? gcByCode($('#qs-gc', m).value) : null;
     if (meth === GC) { if (!qg2 || qg2.void) { err.textContent = $('#qs-gc', m).value.trim() ? 'No gift card with that code.' : 'Type the gift card code.'; return; } if (gcBal(qg2) < d.total) { err.textContent = 'This card has ' + money(gcBal(qg2)) + ' left. Pay another way, or use it on a repair.'; return; } }
     var cin = num($('#qs-in', m).value);
     if (meth === 'Cash' && cin && cin < d.total) { err.textContent = 'Cash received is less than the total.'; return; }
-    var x = {at:Date.now(), by:who(), items:cart.map(function(c){ return {k:c.k, name:c.name, price:c.price, qty:c.qty}; }), sub:d.sub, taxRate:d.taxRate, taxExempt:d.taxExempt, tax:d.tax, total:d.total, payMethod:meth, split:[], surcharge:0, surTax:0, surMethod:'', cashIn: meth === 'Cash' ? cin : 0, refunds:[]};
+    var x = {at:qAt || Date.now(), by:who(), items:cart.map(function(c){ return {k:c.k, name:c.name, price:c.price, qty:c.qty}; }), sub:d.sub, taxRate:d.taxRate, taxExempt:d.taxExempt, tax:d.tax, total:d.total, payMethod:meth, split:[], surcharge:0, surTax:0, surMethod:'', cashIn: meth === 'Cash' ? cin : 0, refunds:[]};
     if (qg2) x.payGc = qg2.id;
     var ph = $('#qs-ph', m).value.trim(), nm2 = $('#qs-nm', m).value.trim();
     if (digits(ph).length >= 10 || nm2) x.cust = {name:nm2.slice(0,80), phone:fmtPhone(ph)};
     if (isCardM(meth) && sr) { var cf = cardFee(d.total, d.taxRate); x.surcharge = cf.all; x.surTax = cf.tax; x.surMethod = meth; }
+    if (qAt) { x.dated = Date.now(); if (!sr) x.noCP = true; }
     if (!isStored(meth)) S.lastPay = meth;
     var ref = S.db.collection('sales').doc(); x.id = ref.id;
-    S.sales = [x].concat(S.sales||[]); render();
+    S.sales = [x].concat(S.sales||[]).sort(function(p1, p2){ return (p2.at||0) - (p1.at||0); }); render();
     m.remove();
     retryOnce(function(){ var o = clone(x); delete o.id; return ref.set(o); }).catch(writeErr);
     if (qg2) gcUse(qg2.id, x.id, x.total, '');
@@ -5375,13 +5435,7 @@ document.addEventListener('click', async function(e){
     case 'rp': RP = a.getAttribute('data-v'); try { localStorage.setItem('ifx_rp', RP); } catch(x) {} render(); break;
     case 'expadd': expBox(); break;
     case 'rexport': reportCsv(); break;
-    case 'rcptsend': {
-      if (!t || !t.paid) break;
-      var rl = rcptPublish(t), rb2 = (isEs(t) ? 'Su recibo de iFixPhones, ticket #' : 'Your iFixPhones receipt for ticket #') + t.num + ':\n' + rl;
-      if (canTwilio(t)) sendText(byId(t.id) || t, rb2, 'Receipt').then(function(){ toast('Texted the receipt link'); }, function(e2){ toast((e2 && e2.message) || 'Couldn’t text it'); });
-      else openSms('sms:' + e164((t.customer||{}).phone) + '?&body=' + encodeURIComponent(rb2));
-      break;
-    }
+    case 'rcptsend': if (t && t.paid) rcptBox(t); break;
     case 'cpaprint': printHtml(cpaDoc(rpRange())); break;
     case 'cpap': CPAP = a.getAttribute('data-v'); try { localStorage.setItem('ifx_cpap', CPAP); } catch(x) {} render(); break;
     case 'cpasend': { var cR = rpRange(), em = String(S.settings.cpaEmail || '').trim(); openSms('mailto:' + encodeURIComponent(em).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(cpaSubject(cR)) + '&body=' + encodeURIComponent(cpaText(cR) + '\n\nThanks!')); if (!em) toast('Tip: save your CPA’s email below the report'); break; }
@@ -5588,7 +5642,7 @@ document.addEventListener('change', function(e){
   var sk = el.getAttribute('data-setting');
   if (sk) { var o = {}; o[sk] = el.type === 'checkbox' ? el.checked : el.value; saveSettings(o); toast('Saved'); return; }
   var ak = el.getAttribute('data-auto');
-  if (ak) { var au = Object.assign({}, S.settings.auto||{}); au[ak] = el.checked; saveSettings({auto: au}); toast(el.checked ? 'Turned on' : 'Turned off'); return; }
+  if (ak) { var au = Object.assign({}, S.settings.auto||{}); au[ak === 'receipt' ? 'rcptAuto' : ak] = el.checked; saveSettings({auto: au}); toast(el.checked ? 'Turned on' : 'Turned off'); return; }
   var tk = el.getAttribute('data-tpl');
   if (tk) { var tp = Object.assign({}, S.settings.tpl||{}); tp[tk] = String(el.value||'').trim().slice(0, 480); saveSettings({tpl: tp}); toast('Saved'); return; }
   var olk = el.getAttribute('data-ownlock');
