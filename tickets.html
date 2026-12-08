@@ -281,6 +281,11 @@ button.stat:hover{box-shadow:inset 0 0 0 1px var(--line)}
 .tagk{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;letter-spacing:.02em}
 .tagk.mob{background:#fff1e0;color:#b25000}.tagk.shop{background:#e8f1fd;color:#0058b0}.tagk.q{background:#f0eafc;color:#6a3fc1}.tagk.ok{background:#e6f4ea;color:#1a7f37}.tagk.gr{background:#f0f0f2;color:#6e6e73}
 .bkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.qsday{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 4px}.qsday:first-child{margin-top:0}
+.qsacts{white-space:nowrap}.qsacts .link{margin-left:12px}.qsacts .link:first-child{margin-left:0}
+.qsgone{margin-top:14px}.qsgone summary{cursor:pointer}
+@media (max-width:560px){.qsacts{white-space:normal}.qsacts .link{display:block;margin:4px 0 0}.rtable th.right,.rtable td.right{padding-left:6px}}
+.rtable td:first-child .t2{white-space:normal}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .wd{background:#fff;border-radius:var(--r);min-height:220px;display:flex;flex-direction:column;overflow:hidden}
 .wd.today{box-shadow:inset 0 0 0 2px var(--blue)}
@@ -1116,7 +1121,7 @@ function startData(){
     if (!snap.metadata.fromCache) { seenApv = {}; snap.docs.forEach(function(d){ seenApv[d.id] = (d.data()||{}).status; }); }
   }, function(){}));
   unsubs.push(db.collection('customers').onSnapshot(function(snap){ var o = {}; snap.docs.forEach(function(d){ o[d.id] = clone(d.data()); }); S.custs = o; render(); }, function(){}));
-  unsubs.push(db.collection('sales').orderBy('at','desc').limit(3000).onSnapshot(function(snap){ S.sales = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){ S.sales = S.sales || []; }));
+  unsubs.push(db.collection('sales').orderBy('at','desc').limit(3000).onSnapshot(function(snap){ var all = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); S.sales = all.filter(function(x){ return !x.void; }); S.salesGone = all.filter(function(x){ return x.void; }); render(); }, function(){ S.sales = S.sales || []; }));
   unsubs.push(db.collection('giftcards').orderBy('at','desc').limit(3000).onSnapshot(function(snap){ S.gcs = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){ S.gcs = S.gcs || []; }));
   unsubs.push(db.collection('expenses').orderBy('at','desc').limit(1500).onSnapshot(function(snap){ S.exp = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){}));
   unsubs.push(db.collection('clock').orderBy('in','desc').limit(400).onSnapshot(function(snap){ S.clock = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){}));
@@ -1207,13 +1212,19 @@ function signOut(){
 var raf = 0;
 function renderSoon(){ if (raf) return; raf = requestAnimationFrame(function(){ raf = 0; render(); }); }
 
+var lastView = null;
+function detKey(d){ var su = d.querySelector('summary'); return (d.id || d.getAttribute('data-adet') || d.className || '') + '|' + (su ? su.textContent.replace(/\(\d+\)|\d[\d,.$]*/g, '').trim().slice(0, 60) : ''); }
 function render(){
   if (S.status === 'signin') return;
   var app = $('#app');
+  var openDet = {}; if (app) app.querySelectorAll('details[open]').forEach(function(d){ openDet[detKey(d)] = 1; });
+  var sameView = lastView === S.view, sy = window.scrollY;
   var ae = document.activeElement, keep = null;
   if (ae && ae.id && app.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && !/^(checkbox|radio|file|button|submit)$/.test(ae.type)) { keep = {id:ae.id, v:ae.value, s:null, e:null}; try { keep.s = ae.selectionStart; keep.e = ae.selectionEnd; } catch(x) {} }
   app.innerHTML = topbar() + '<div class="wrap">' + mobileTabs() + body() + '</div>' +
     (S.view === 'tickets' && S.status === 'ready' && S.canWrite ? '<button class="btn fab" data-act="new">+ New ticket</button>' : '');
+  if (sameView) { app.querySelectorAll('details').forEach(function(d){ if (openDet[detKey(d)]) d.open = true; }); if (Math.abs(window.scrollY - sy) > 1) window.scrollTo(0, sy); }
+  lastView = S.view;
   restoreSearchFocus();
   if (S.openId) renderSheet(); else if (S.profile) renderProfile();
   maybeAskWho();
@@ -1642,7 +1653,7 @@ function expBlock(st){
 function salesList(st){
   var items = st.sales.slice().sort(function(x, y){ return y.at - x.at; });
   if (!items.length && !st.refunds.length) return '<p class="muted">No quick sales or refunds in this period.</p>';
-  return (items.length ? '<table class="rtable"><tbody>' + items.slice(0, 40).map(function(x){ var left = refundLeft(x, true); return '<tr><td><div>'+esc(saleText(x))+'</div><div class="t2">'+esc(dt(x.at))+' · '+esc(x.by||'')+(x.cust && x.cust.name ? ' · '+esc(x.cust.name) : '')+(refundedAmt(x) ? ' · <span style="color:var(--red)">refunded '+money(refundedAmt(x))+'</span>' : '')+'</div></td><td class="right amt">'+money(num(x.total) + num(x.surcharge))+'<div class="t2">'+esc(x.payMethod)+'</div></td><td class="right" style="white-space:nowrap"><button class="link" data-act="sreceipt" data-id="'+esc(x.id)+'">Receipt</button>'+(S.canWrite && left > 0 ? ' · <button class="link red" data-act="srefund" data-id="'+esc(x.id)+'">Refund</button>' : '')+'</td></tr>'; }).join('') + '</tbody></table>' : '') +
+  return (items.length ? '<table class="rtable"><tbody>' + items.slice(0, 40).map(function(x){ var left = refundLeft(x, true); return '<tr><td><div>'+esc(saleText(x))+'</div><div class="t2">'+esc(dt(x.at))+' · '+esc(x.by||'')+(x.cust && x.cust.name ? ' · '+esc(x.cust.name) : '')+(refundedAmt(x) ? ' · <span style="color:var(--red)">refunded '+money(refundedAmt(x))+'</span>' : '')+'</div></td><td class="right amt">'+money(num(x.total) + num(x.surcharge))+'<div class="t2">'+esc(x.payMethod)+'</div></td><td class="right qsacts"><button class="link" data-act="sreceipt" data-id="'+esc(x.id)+'">Receipt</button>'+(S.canWrite && left > 0 ? '<button class="link red" data-act="srefund" data-id="'+esc(x.id)+'">Refund</button>' : '')+'</td></tr>'; }).join('') + '</tbody></table>' : '') +
     (st.refunds.length ? '<h3 class="sh3">Refunds</h3><table class="rtable"><tbody>' + st.refunds.map(function(r){ return '<tr><td>'+(r.t ? '<button class="link" data-act="open" data-id="'+esc(r.t.id)+'">#'+esc(r.t.num)+' · '+esc((r.t.customer||{}).name||'')+'</button>' : esc(saleText(r.s)))+'<div class="t2">'+esc(dt(r.x.at))+' · '+esc(r.x.reason||'')+' · '+esc(r.x.by||'')+'</div></td><td class="right amt" style="color:var(--red)">−'+money(r.x.amt)+'<div class="t2">'+esc(r.x.how)+'</div></td></tr>'; }).join('') + '</tbody></table>' : '');
 }
 /* ---------- report for the CPA ---------- */
@@ -1951,7 +1962,39 @@ function renderProfile(){
     '</div>';
 }
 
-function customersView(){ return '<div class="bkbar"><span style="flex:1"></span><button class="btn sm ghost" data-act="warranty">Warranty check</button></div>' + customersView0(); }
+function customersView(){
+  var tab = S.custTab === 'sales' ? 'sales' : 'cust';
+  return '<div class="bkbar"><div class="seg" role="group" aria-label="Show"><button data-act="custtab" data-v="cust" aria-pressed="' + (tab === 'cust') + '">Customers</button><button data-act="custtab" data-v="sales" aria-pressed="' + (tab === 'sales') + '">Quick sales</button></div><span style="flex:1"></span>' + (tab === 'cust' ? '<button class="btn sm ghost" data-act="warranty">Warranty check</button>' : (S.canWrite ? '<button class="btn sm" data-act="qsale">New quick sale</button>' : '')) + '</div>' + (tab === 'sales' ? qsalesView() : customersView0());
+}
+function qsalesView(){
+  var q = String(S.q || '').trim(), ql = q.toLowerCase(), qd = digits(q);
+  var hit = function(x){
+    if (!q) return true;
+    var h = (saleText(x) + ' ' + (x.cust && x.cust.name || '') + ' ' + (x.payMethod || '') + ' ' + (x.by || '')).toLowerCase();
+    var amt = r2(num(x.total) + num(x.surcharge)).toFixed(2);
+    return h.indexOf(ql) > -1 || (qd.length >= 3 && digits(x.cust && x.cust.phone).indexOf(qd) > -1) || (/^\$?\d+(\.\d+)?$/.test(q) && amt.indexOf(q.replace('$', '')) === 0);
+  };
+  var list = (S.sales || []).filter(hit).sort(function(a, b){ return (b.at||0) - (a.at||0); }), more = list.length > 200;
+  list = list.slice(0, 200);
+  var gone = (S.salesGone || []).filter(hit).sort(function(a, b){ return (b.voidAt||0) - (a.voidAt||0); });
+  var bar = '<div class="bar"><div class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.5 3.5"/></svg><label class="sr" for="q">Search quick sales</label><input id="q" type="search" placeholder="Search item, name or amount" value="' + esc(q) + '" autocomplete="off"></div></div>';
+  var amtOf = function(x){ return r2(num(x.total) + num(x.surcharge)); };
+  var row = function(x, isGone){
+    var left = refundLeft(x, true), rf = refundedAmt(x);
+    return '<tr' + (isGone ? ' class="t2"' : '') + '><td><div>' + esc(saleText(x) || 'Sale') + '</div><div class="t2">' + esc(new Date(x.at).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})) + (isGone ? ' · ' + esc(dateOnly(x.at)) : '') + (x.by ? ' · ' + esc(x.by) : '') + (x.cust && x.cust.name ? ' · ' + esc(x.cust.name) : '') + (rf ? ' · <span style="color:var(--red)">refunded ' + money(rf) + '</span>' : '') + (isGone ? ' · deleted ' + esc(rel(x.voidAt)) + (x.voidBy ? ' by ' + esc(x.voidBy) : '') : '') + '</div></td>' +
+      '<td class="right amt">' + (isGone ? '<s>' + money(amtOf(x)) + '</s>' : money(amtOf(x))) + '<div class="t2">' + esc(x.payMethod || '') + '</div></td>' +
+      '<td class="right qsacts">' + (isGone ? (S.canWrite ? '<button class="link" data-act="sundel" data-id="' + esc(x.id) + '">Put back</button>' : '') :
+        '<button class="link" data-act="sreceipt" data-id="' + esc(x.id) + '">Receipt</button>' + (S.canWrite && left > 0 ? '<button class="link" data-act="srefund" data-id="' + esc(x.id) + '">Refund</button>' : '') + (S.canWrite ? '<button class="link red" data-act="sdel" data-id="' + esc(x.id) + '">Delete</button>' : '')) + '</td></tr>';
+  };
+  var days = [], cur = null;
+  list.forEach(function(x){ var k = isoDay(new Date(x.at)); if (!cur || cur.k !== k) { cur = {k:k, at:x.at, items:[], a:0}; days.push(cur); } cur.items.push(x); cur.a = r2(cur.a + amtOf(x)); });
+  var body = days.length ? '<div class="panel qspanel">' + days.map(function(d){
+      return '<h3 class="sh3 qsday"><span>' + esc(new Date(d.at).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'})) + ' <span class="t2">× ' + d.items.length + '</span></span><span class="amt">' + money(d.a) + '</span></h3><table class="rtable"><tbody>' + d.items.map(function(x){ return row(x); }).join('') + '</tbody></table>';
+    }).join('') + (more ? '<p class="hint" style="margin-top:10px">Showing the latest 200. Search to find older ones.</p>' : '') + '</div>'
+    : '<div class="panel empty"><h3>' + (q ? 'No quick sales match' : 'No quick sales yet') + '</h3><p>Sales you ring up with Quick sale show here, apart from repair customers.</p></div>';
+  var goneHtml = gone.length ? '<details class="panel qsgone"><summary class="link">Deleted sales (' + gone.length + ')</summary><p class="hint" style="margin:8px 0">Not counted in reports. Put one back if it was deleted by mistake.</p><table class="rtable"><tbody>' + gone.slice(0, 100).map(function(x){ return row(x, true); }).join('') + '</tbody></table></details>' : '';
+  return bar + body + goneHtml;
+}
 function customersView0(){
   var map = {};
   S.tickets.forEach(function(t){
@@ -1981,7 +2024,7 @@ function settingsView(){
   return '<div class="setwrap">' + nav + '<div class="setmain">' + body + '</div></div>';
 }
 /* ---------- owner PIN ---------- */
-var LOCKS = [['reports','Reports','Sales, profit, the close-out and exports'],['settings','Settings',''],['refund','Refunds and undoing payments','Also cancelling a gift card'],['delete','Deleting tickets and buyback records',''],['credit','Changing store credit','']];
+var LOCKS = [['reports','Reports','Sales, profit, the close-out and exports'],['settings','Settings',''],['refund','Refunds and undoing payments','Also cancelling a gift card'],['delete','Deleting tickets, quick sales and buyback records',''],['credit','Changing store credit','']];
 var LOCK_WHY = {reports:'to open Reports', settings:'to open Settings', refund:'to give a refund or undo a payment', delete:'to delete this', credit:'to change store credit'};
 var OWN_MIN = 15, ownMem = 0, ownT = null;
 function ownPin(){ var p = S.settings.ownerPin; return p && p.h && p.s ? p : null; }
@@ -5504,6 +5547,27 @@ document.addEventListener('click', async function(e){
       if (t.benchOn) { var ms = r2(benchMs(t)); patchTicket(t, {benchOn:0, benchMs:ms}, [logEntry('stopped the repair timer at ' + fmtDur(ms))]); }
       else { var tf = {benchOn:Date.now(), benchBy:who()}, tl = [logEntry('started the repair timer')]; if (t.status === 'in' || t.status === 'part') { tf.status = 'repair'; tl.push(logEntry('changed status to Repairing')); } patchTicket(t, tf, tl); }
       break;
+    }
+    case 'custtab': S.custTab = a.getAttribute('data-v') === 'sales' ? 'sales' : 'cust'; S.q = ''; render(); break;
+    case 'sdel': {
+      var dsx = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (!dsx || !S.canWrite) break;
+      if (!(await needOwner('delete'))) break;
+      var dAmt = money(r2(num(dsx.total) + num(dsx.surcharge)));
+      if (!(await confirmBox('Delete this sale?', (saleText(dsx) || 'Sale') + ' · ' + dAmt + ' · ' + new Date(dsx.at).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) + '. It comes off your reports. Only delete test or mistaken sales. You can put it back from Deleted sales.', 'Delete sale', true))) break;
+      var vo = {void:true, voidAt:Date.now(), voidBy:who()};
+      Object.assign(dsx, vo); S.sales = (S.sales||[]).filter(function(x){ return x.id !== dsx.id; }); S.salesGone = [dsx].concat(S.salesGone||[]); render();
+      retryOnce(function(){ return S.db.doc('sales/' + dsx.id).update(vo); }).catch(writeErr);
+      if (dsx.payGc) gcUnuse(dsx.payGc, dsx.id);
+      toast('Sale deleted · ' + dAmt); break;
+    }
+    case 'sundel': {
+      var usx = (S.salesGone||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (!usx || !S.canWrite) break;
+      if (!(await needOwner('delete'))) break;
+      var uo = {void:false, voidAt:0, voidBy:''};
+      Object.assign(usx, uo); S.salesGone = (S.salesGone||[]).filter(function(x){ return x.id !== usx.id; }); S.sales = [usx].concat(S.sales||[]).sort(function(p1, p2){ return (p2.at||0) - (p1.at||0); }); render();
+      retryOnce(function(){ return S.db.doc('sales/' + usx.id).update(uo); }).catch(writeErr);
+      if (usx.payGc) gcUse(usx.payGc, usx.id, usx.total, '');
+      toast('Sale put back'); break;
     }
     case 'srefund': { if (!(await needOwner('refund'))) break; var rsx = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (rsx) refundBox(rsx, true); break; }
     case 'sreceipt': { var rsr = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (rsr) printHtml(saleReceiptDoc(rsr)); break; }
