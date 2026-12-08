@@ -683,7 +683,10 @@ function pastNoCP(m, px){ var c = m.querySelector('#' + px + '-cp'); return !!(p
 function cardAll(){ return !!S.settings.cardAll && surRate() > 0; }
 function isCardM(m){ return CARDISH.indexOf(m) > -1 || (cardAll() && m === 'Debit card'); }
 function cardWord(es){ return cardAll() ? (es ? 'Precio con tarjeta (+' : 'Card price (+') + surRate() + '%)' : (es ? 'Cargo por tarjeta' : 'Credit card fee'); }
-function cardPrice(v){ return r2(num(v) * (1 + surRate() / 100)); }
+function cardPrice(v){ // price before tax when paying by card (Square's math: 3% of price + tax)
+  v = num(v); var t = S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate);
+  return r2(v + rHE(r2(v + rHE(v * t / 100)) * surRate() / 100));
+}
 function balTxt(t, bal, es){
   if (!bal) return '';
   if (cardAll()) return es ? 'Saldo pendiente: ' + money(withCard(bal, t)) + ' con tarjeta o ' + money(bal) + ' en efectivo.' : 'Balance due: ' + money(withCard(bal, t)) + ' with a card or ' + money(bal) + ' cash.';
@@ -753,13 +756,14 @@ function rHE(n){ // round to cents, half to even (same as Square)
   return c / 100;
 }
 function taxAmt(t){ return rHE((subtotal(t) - discountAmt(t)) * taxRateOf(t) / 100); }
-function cardFee(amount, taxRate){ // credit-card mode: 3% of the amount (tax included), then sales tax on that fee
+function cardFee(amount, taxRate){ // same math as Square: 3% of the amount (tax included), then sales tax on price + 3%, rounded once
   var sr = surRate(); if (!sr || !amount) return {fee:0, tax:0, all:0};
-  if (cardAll()) { // card price mode: the card price is 3% over the cash price; part of the extra is sales tax
-    var all = rHE(amount * sr / 100), tr = num(taxRate), tx0 = tr > 0 ? rHE(all * tr / (100 + tr)) : 0;
-    return {fee:r2(all - tx0), tax:tx0, all:all};
+  var t = num(taxRate), fee = rHE(amount * sr / 100), tx = 0;
+  if (t > 0) {
+    var base = null, b0 = r2(amount / (1 + t / 100));
+    [0, -1, 1, -2, 2].forEach(function(d){ var b = r2(b0 + d / 100); if (base == null && r2(b + rHE(b * t / 100)) === r2(amount)) base = b; });
+    tx = base != null ? Math.max(0, r2(rHE((base + fee) * t / 100) - r2(amount - base))) : rHE(fee * t / 100);
   }
-  var fee = rHE(amount * sr / 100), tx = rHE(fee * num(taxRate) / 100);
   return {fee:fee, tax:tx, all:r2(fee + tx)};
 }
 function withCard(amount, t){ return r2(amount + cardFee(amount, taxRateOf(t||{})).all); }
