@@ -1966,6 +1966,44 @@ function customersView(){
   var tab = S.custTab === 'sales' ? 'sales' : 'cust';
   return '<div class="bkbar"><div class="seg" role="group" aria-label="Show"><button data-act="custtab" data-v="cust" aria-pressed="' + (tab === 'cust') + '">Customers</button><button data-act="custtab" data-v="sales" aria-pressed="' + (tab === 'sales') + '">Quick sales</button></div><span style="flex:1"></span>' + (tab === 'cust' ? '<button class="btn sm ghost" data-act="warranty">Warranty check</button>' : (S.canWrite ? '<button class="btn sm" data-act="qsale">New quick sale</button>' : '')) + '</div>' + (tab === 'sales' ? qsalesView() : customersView0());
 }
+function saleEditBox(x){
+  var paidOf = function(o){ return r2(num(o.total) + num(o.surcharge)); };
+  if (refundsOf(x).length) { toast('This sale has a refund, so the price can’t be changed. Delete it and ring it up again.'); return; }
+  if ((x.split || []).length) { toast('Split payments can’t be edited. Delete it and ring it up again.'); return; }
+  var items = (x.items || []).map(function(i){ return {k:i.k, name:i.name, price:num(i.price), qty:num(i.qty) || 1}; });
+  var hadCP = num(x.surcharge) > 0, rate = x.taxExempt ? 0 : num(x.taxRate), was = paidOf(x);
+  var m = modalShell('se', 'Edit price',
+    '<p class="muted" style="margin-bottom:12px">' + esc(new Date(x.at).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})) + ' · ' + esc(x.payMethod || '') + ' · was ' + money(was) + '</p>' +
+    items.map(function(i, n){ return '<div class="f" style="margin-bottom:10px"><label for="se-p' + n + '">' + esc(i.name) + (i.qty > 1 ? ' <span class="t2">· ' + i.qty + ' at this price each</span>' : '') + '</label><input class="in" id="se-p' + n + '" data-ei="' + n + '" type="number" inputmode="decimal" step="0.01" min="0" value="' + i.price + '"></div>'; }).join('') +
+    '<div id="se-sum" style="margin-top:6px"></div><p class="hint" id="se-note" style="margin-top:8px"></p><p class="err" id="se-err" role="alert" style="color:var(--red);margin-top:6px"></p>',
+    '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="se-ok">Save</button>');
+  function calc(){
+    var sub = r2(items.reduce(function(a, i){ return a + i.price * i.qty; }, 0)), tax = rate ? rHE(sub * rate / 100) : 0, total = r2(sub + tax), cf = {all:0, tax:0};
+    if (hadCP && total) { if (surRate()) { var c2 = cardFee(total, rate); cf = {all:c2.all, tax:c2.tax}; } else { var al = rHE(total * num(x.surcharge) / (num(x.total) || 1)); cf = {all:al, tax:rHE(al * num(x.surTax) / (num(x.surcharge) || 1))}; } }
+    return {sub:sub, tax:tax, total:total, cf:cf, pay:r2(total + cf.all)};
+  }
+  function upd(){
+    items.forEach(function(i, n){ var v = $('#se-p' + n, m).value; i.price = Math.max(0, r2(num(v))); });
+    var c = calc();
+    $('#se-sum', m).innerHTML = '<div class="tot"><span>Subtotal</span><span>' + money(c.sub) + '</span></div><div class="tot"><span>Sales tax' + (rate ? ' (' + rate + '%)' : ' (none)') + '</span><span>' + money(c.tax) + '</span></div>' + (hadCP ? '<div class="tot"><span>' + esc(cardWord()) + ' (with tax)</span><span>' + money(c.cf.all) + '</span></div>' : '') + '<div class="tot b" style="font-size:18px"><span>New total</span><span>' + money(c.pay) + '</span></div>';
+    var diff = r2(c.pay - was);
+    $('#se-note', m).textContent = !diff ? 'No change.' : (diff > 0 ? 'That’s ' + money(diff) + ' more than before. Make sure you actually collected it.' : 'That’s ' + money(-diff) + ' less than before. If you gave money back, use Refund instead.') + (isCardM(x.payMethod) ? ' Match what Square shows for this sale.' : '');
+  }
+  m.addEventListener('input', upd); upd();
+  $('#se-ok', m).addEventListener('click', function(){
+    var c = calc(), err = $('#se-err', m), live = (S.sales || []).filter(function(z){ return z.id === x.id; })[0] || x;
+    if (!(c.total > 0)) { err.textContent = 'The total can’t be $0. Delete the sale instead.'; return; }
+    if (c.pay === was && items.every(function(i, n){ return i.price === num((x.items[n] || {}).price); })) { m.remove(); return; }
+    if (live.payGc) { var g = gcByCode(live.payGc), had = num(((g && g.uses) || {})[live.id] && g.uses[live.id].a); if (!g || gcBal(g) + had < c.total) { err.textContent = 'The gift card doesn’t have enough left for ' + money(c.total) + '.'; return; } }
+    if (isCredit(live.payMethod) && live.cust) { var avail = r2(creditOf(custKey(live.cust)) + num(live.total)); if (c.total > avail) { err.textContent = 'Store credit only covers ' + money(avail) + '.'; return; } }
+    var f = {items:items.map(function(i){ return {k:i.k, name:i.name, price:i.price, qty:i.qty}; }), sub:c.sub, tax:c.tax, total:c.total, surcharge:c.cf.all, surTax:c.cf.tax,
+      edits:(live.edits || []).concat([{at:Date.now(), by:who(), from:was, to:c.pay}])};
+    Object.assign(live, f); m.remove(); render();
+    retryOnce(function(){ return S.db.doc('sales/' + live.id).update(f); }).catch(writeErr);
+    if (live.payGc) gcUse(live.payGc, live.id, c.total, '');
+    toast('Price changed · ' + money(was) + ' → ' + money(c.pay));
+  });
+}
 function qsalesView(){
   var q = String(S.q || '').trim(), ql = q.toLowerCase(), qd = digits(q);
   var hit = function(x){
@@ -1981,10 +2019,10 @@ function qsalesView(){
   var amtOf = function(x){ return r2(num(x.total) + num(x.surcharge)); };
   var row = function(x, isGone){
     var left = refundLeft(x, true), rf = refundedAmt(x);
-    return '<tr' + (isGone ? ' class="t2"' : '') + '><td><div>' + esc(saleText(x) || 'Sale') + '</div><div class="t2">' + esc(new Date(x.at).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})) + (isGone ? ' · ' + esc(dateOnly(x.at)) : '') + (x.by ? ' · ' + esc(x.by) : '') + (x.cust && x.cust.name ? ' · ' + esc(x.cust.name) : '') + (rf ? ' · <span style="color:var(--red)">refunded ' + money(rf) + '</span>' : '') + (isGone ? ' · deleted ' + esc(rel(x.voidAt)) + (x.voidBy ? ' by ' + esc(x.voidBy) : '') : '') + '</div></td>' +
+    return '<tr' + (isGone ? ' class="t2"' : '') + '><td><div>' + esc(saleText(x) || 'Sale') + '</div><div class="t2">' + esc(new Date(x.at).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})) + (isGone ? ' · ' + esc(dateOnly(x.at)) : '') + (x.by ? ' · ' + esc(x.by) : '') + (x.cust && x.cust.name ? ' · ' + esc(x.cust.name) : '') + (rf ? ' · <span style="color:var(--red)">refunded ' + money(rf) + '</span>' : '') + (isGone ? ' · deleted ' + esc(rel(x.voidAt)) + (x.voidBy ? ' by ' + esc(x.voidBy) : '') : '') + ((x.edits || []).length ? ' · edited (was ' + money((x.edits[0] || {}).from) + ')' : '') + '</div></td>' +
       '<td class="right amt">' + (isGone ? '<s>' + money(amtOf(x)) + '</s>' : money(amtOf(x))) + '<div class="t2">' + esc(x.payMethod || '') + '</div></td>' +
       '<td class="right qsacts">' + (isGone ? (S.canWrite ? '<button class="link" data-act="sundel" data-id="' + esc(x.id) + '">Put back</button>' : '') :
-        '<button class="link" data-act="sreceipt" data-id="' + esc(x.id) + '">Receipt</button>' + (S.canWrite && left > 0 ? '<button class="link" data-act="srefund" data-id="' + esc(x.id) + '">Refund</button>' : '') + (S.canWrite ? '<button class="link red" data-act="sdel" data-id="' + esc(x.id) + '">Delete</button>' : '')) + '</td></tr>';
+        '<button class="link" data-act="sreceipt" data-id="' + esc(x.id) + '">Receipt</button>' + (S.canWrite ? '<button class="link" data-act="sedit" data-id="' + esc(x.id) + '">Edit price</button>' : '') + (S.canWrite && left > 0 ? '<button class="link" data-act="srefund" data-id="' + esc(x.id) + '">Refund</button>' : '') + (S.canWrite ? '<button class="link red" data-act="sdel" data-id="' + esc(x.id) + '">Delete</button>' : '')) + '</td></tr>';
   };
   var days = [], cur = null;
   list.forEach(function(x){ var k = isoDay(new Date(x.at)); if (!cur || cur.k !== k) { cur = {k:k, at:x.at, items:[], a:0}; days.push(cur); } cur.items.push(x); cur.a = r2(cur.a + amtOf(x)); });
@@ -5549,6 +5587,11 @@ document.addEventListener('click', async function(e){
       break;
     }
     case 'custtab': S.custTab = a.getAttribute('data-v') === 'sales' ? 'sales' : 'cust'; S.q = ''; render(); break;
+    case 'sedit': {
+      var esx = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (!esx || !S.canWrite) break;
+      if (!(await needOwner('refund'))) break;
+      saleEditBox(esx); break;
+    }
     case 'sdel': {
       var dsx = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (!dsx || !S.canWrite) break;
       if (!(await needOwner('delete'))) break;
