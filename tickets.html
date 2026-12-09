@@ -1388,7 +1388,7 @@ function partsView(){
 }
 function partsView0(){
   var all = [];
-  S.tickets.forEach(function(t){ (t.parts||[]).forEach(function(p){ if (p.status !== 'used' && t.status !== 'cancel' && t.status !== 'done') all.push({t:t, p:p}); }); });
+  S.tickets.forEach(function(t){ (t.parts||[]).forEach(function(p){ if (p.status !== 'used' && !p.stockId && t.status !== 'cancel' && t.status !== 'done') all.push({t:t, p:p}); }); });
   if (S.q) all = all.filter(function(x){ return (x.p.name + ' ' + x.p.supplier + ' ' + x.p.orderNo + ' ' + x.t.num + ' ' + (x.t.customer&&x.t.customer.name) + ' ' + (x.t.device&&x.t.device.model)).toLowerCase().indexOf(S.q.toLowerCase()) > -1; });
   var bar = '<div class="bar"><div class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.5 3.5"/></svg><label class="sr" for="q">Search parts</label><input id="q" type="search" placeholder="Search part, supplier, order #, customer" value="'+esc(S.q)+'" autocomplete="off"></div></div>';
   if (!all.length) return bar + '<div class="panel empty"><h3>'+(S.q?'No parts match':'No parts to track')+'</h3><p>Add parts inside a ticket. Anything that needs ordering or is on the way shows up here.</p></div>';
@@ -3150,7 +3150,7 @@ function stockView(){
   var inStock = inv.reduce(function(a,i){ return a + Math.max(0, num(i.qty)); }, 0), low = lowCount();
   var head = '<div class="rgrid"><div class="stat"><b>'+inStock+'</b><span>Parts on the shelf</span></div><button class="stat" data-act="reorder"><b'+(low?' class="low"':'')+'>'+low+'</b><span>Low or out · tap for order list</span></button><div class="stat"><b>'+money(worth)+'</b><span>Stock value (at cost)</span></div></div>';
   var bar = '<div class="bar"><div class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.5 3.5"/></svg><label class="sr" for="q">Search models</label><input id="q" type="search" placeholder="Search a model, e.g. 14 Pro" value="'+esc(S.q)+'" autocomplete="off"></div>' +
-    '<button class="btn sm ghost" data-act="stockonly" aria-pressed="'+!!S.stockOnly+'">'+(S.stockOnly?'Showing: in stock':'Showing: all models')+'</button></div>';
+    '<button class="btn sm ghost" data-act="stockonly" aria-pressed="'+!!S.stockOnly+'">'+(S.stockOnly?'Showing: in stock':'Showing: all models')+'</button>' + (S.canWrite ? '<button class="btn sm ghost" data-act="stockcatch">Catch up from tickets</button>' : '') + '</div>';
   var brands = BRANDS.filter(function(b){ return b !== 'Other'; });
   S.sBrand = S.sBrand || brands[0];
   var count = function(b){ return inv.filter(function(i){ return i.brand === b; }).reduce(function(a,i){ return a + Math.max(0, num(i.qty)); }, 0); };
@@ -4789,7 +4789,7 @@ function renderSheet(){
 
 function partsCard(t, ro){
   var list = (t.parts||[]).map(function(p){
-    var st = '<span class="pst" role="group" aria-label="Status of '+esc(p.name)+'">' + PSTAT.map(function(s){ return '<button data-act="pstat" data-tid="'+esc(t.id)+'" data-pid="'+esc(p.id)+'" data-v="'+s[0]+'" aria-pressed="'+(p.status===s[0])+'" '+(ro?'disabled':'')+'>'+s[1]+'</button>'; }).join('') + '</span>';
+    var st = p.stockId ? '<span class="tagk ok">From stock</span>' : '<span class="pst" role="group" aria-label="Status of '+esc(p.name)+'">' + PSTAT.map(function(s){ return '<button data-act="pstat" data-tid="'+esc(t.id)+'" data-pid="'+esc(p.id)+'" data-v="'+s[0]+'" aria-pressed="'+(p.status===s[0])+'" '+(ro?'disabled':'')+'>'+s[1]+'</button>'; }).join('') + '</span>';
     return '<div class="pitem"><div class="grow" style="min-width:150px"><div style="font-weight:600">'+esc(p.name)+(p.rma?' <span class="tagk" style="background:#fbeceb;color:#9b2c27">Defective · '+esc((RMA.filter(function(r){ return r[0]===p.rma; })[0]||[])[1]||'')+'</span>':'')+'</div><div class="t2">'+esc(p.supplier||'')+(p.orderNo?' · Order '+esc(p.orderNo):'')+(num(p.cost)?' · '+money(p.cost):'')+'</div></div>'+st+(ro?'':(p.rma?'<button class="link" data-act="rma" data-tid="'+esc(t.id)+'" data-pid="'+esc(p.id)+'" data-v="none" style="font-size:13px">Not defective</button>':'<button class="link" data-act="rma" data-tid="'+esc(t.id)+'" data-pid="'+esc(p.id)+'" data-v="needed" style="font-size:13px">Defective</button>')+'<button class="link red" data-act="rmpart" data-pid="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'" style="font-size:13px">Remove</button>')+'</div>';
   }).join('');
   var arrivedAll = (t.parts||[]).length && !openParts(t).length && t.status === 'part';
@@ -4919,8 +4919,14 @@ async function setStatus(t, k){
     logs.push(logEntry('deleted the passcode'));
   }
   if ((k === 'ready' || k === 'done' || k === 'cancel') && t.benchOn) { fields.benchMs = r2(benchMs(t)); fields.benchOn = 0; logs.push(logEntry('stopped the repair timer at ' + fmtDur(fields.benchMs))); }
+  var backIds = [];
+  if (k === 'cancel') {
+    var keepP = (t.parts || []).filter(function(p){ if (p.auto && p.stockId && p.status !== 'used') { backIds.push(p.stockId); logs.push(logEntry('put “' + p.name + '” back in stock')); return false; } return true; });
+    if (backIds.length) fields.parts = keepP;
+  }
   patchTicket(t, fields, logs);
-  toast(SMAP[k].label);
+  backIds.forEach(function(id){ stockQty(id, 1); });
+  toast(backIds.length ? 'Cancelled · put ' + backIds.length + ' part' + (backIds.length === 1 ? '' : 's') + ' back in stock' : SMAP[k].label);
   if (k === 'done') { var pt = byId(t.id) || t; if (pt.paid) receiptAuto(pt); }
   if (k === 'ready') { var lt = byId(t.id) || t; autoText(lt, lt.nofix ? 'Couldn’t fix' : 'Ready for pickup'); }
 }
@@ -5196,6 +5202,93 @@ function itemStockType(brand, model, it){
   } else want = r;
   return want && types.indexOf(want) > -1 ? want : null;
 }
+function stockWant(t){
+  var d = t.device || {}, brand = d.brand || guessBrand(d.model), model = catalogModel(brand, d.model), out = [];
+  if (!model) return out;
+  (t.items || []).forEach(function(it){ if (it.diag) return; var ty = itemStockType(brand, model, it); if (ty) out.push({id:stockId(brand, model, ty), name:model + ' · ' + ty}); });
+  return out;
+}
+function stockSync(t){
+  var live = byId(t.id) || t; if (!live || !S.canWrite || live.status === 'cancel' || live.nofix) return;
+  var want = stockWant(live), parts = clone(live.parts || []), logs = [], took = [], back = [], now = Date.now(), have = {}, out = [];
+  parts.forEach(function(p){ if (p.stockId) have[p.stockId] = (have[p.stockId] || 0) + 1; });
+  want.forEach(function(w){
+    if ((have[w.id] || 0) > 0) { have[w.id]--; return; }
+    var inv = invById(w.id); if (!inv) return;
+    if (num(inv.qty) <= 0) { out.push(inv.name || w.name); return; }
+    parts.push({id:uid(), name:inv.name || w.name, supplier:'From stock', cost:num(inv.cost), status:live.status === 'done' ? 'used' : 'arrived', orderNo:'', addedAt:now, arrivedAt:now, stockId:w.id, auto:true});
+    took.push(w.id); logs.push(logEntry('took “' + (inv.name || w.name) + '” from stock'));
+  });
+  parts = parts.filter(function(p){
+    if (p.auto && p.stockId && (have[p.stockId] || 0) > 0 && p.status !== 'used') { have[p.stockId]--; back.push(p.stockId); logs.push(logEntry('put “' + p.name + '” back in stock')); return false; }
+    return true;
+  });
+  if (!took.length && !back.length) { if (out.length) toast('Out of stock: ' + out.join(', ')); return; }
+  patchTicket(live, {parts:parts, stockAuto:true}, logs);
+  took.forEach(function(id){ stockQty(id, -1); });
+  back.forEach(function(id){ stockQty(id, 1); });
+  toast((took.length ? 'Took ' + took.map(function(id){ return (invById(id) || {}).name || 'part'; }).join(', ') + ' from stock' : '') + (took.length && back.length ? ' · ' : '') + (back.length ? 'Put ' + back.map(function(id){ return (invById(id) || {}).name || 'part'; }).join(', ') + ' back' : '') + (out.length ? ' · Out of stock: ' + out.join(', ') : ''));
+}
+window.__stockSync = function(id){ var t = byId(id); if (t) stockSync(t); };
+function stockCatchList(since){
+  var list = [];
+  (S.tickets || []).forEach(function(t){
+    if (t.stockAuto || t.status === 'cancel' || t.nofix || (t.createdAt || 0) < since) return;
+    var have = {}, ordered = (t.parts || []).some(function(p){ return !p.stockId; });
+    (t.parts || []).forEach(function(p){ if (p.stockId) have[p.stockId] = (have[p.stockId] || 0) + 1; });
+    stockWant(t).forEach(function(w){
+      if ((have[w.id] || 0) > 0) { have[w.id]--; return; }
+      var inv = invById(w.id); if (!inv) return;
+      list.push({t:t, id:w.id, name:inv.name || w.name, ordered:ordered});
+    });
+  });
+  return list;
+}
+function stockCatchBox(){
+  var starts = [];
+  (S.inv || []).forEach(function(i){ if (i.createdAt) starts.push(i.createdAt); });
+  (S.tickets || []).forEach(function(t){ (t.parts || []).forEach(function(p){ if (p.stockId && p.addedAt) starts.push(p.addedAt); }); });
+  var d0 = new Date(starts.length ? Math.min.apply(null, starts) : Date.now() - 30 * 864e5); d0.setHours(0, 0, 0, 0);
+  var m = modalShell('sc', 'Catch up stock from tickets',
+    '<p class="muted" style="margin-bottom:12px">These tickets used a part you keep in stock, but it never came off the shelf. Tick the ones that really used a part from your shelf.</p>' +
+    '<div class="f" style="max-width:240px"><label for="sc-since">Tickets since</label><input class="in" type="date" id="sc-since" value="' + isoDay(d0) + '" max="' + isoDay(new Date()) + '"></div>' +
+    '<p class="hint" style="margin-top:6px">Pick the last day you counted your shelf by hand. Older tickets are already in that count.</p><div id="sc-list" style="margin-top:14px"></div>',
+    '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="sc-ok">Update stock</button>');
+  var rows = [], off = {};
+  function paint(){
+    var v = $('#sc-since', m).value, q = v.split('-'), since = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(+q[0], +q[1] - 1, +q[2]).getTime() : 0;
+    rows = stockCatchList(since);
+    var by = {}; rows.forEach(function(r, n){ r.key = r.t.id + '|' + r.id + '|' + n; if (off[r.key] == null && r.ordered) off[r.key] = true; (by[r.id] = by[r.id] || []).push(r); });
+    var ids = Object.keys(by).sort(function(a, b){ return String(by[a][0].name).localeCompare(by[b][0].name); });
+    $('#sc-list', m).innerHTML = ids.length ? ids.map(function(id){
+      var inv = invById(id) || {}, take = by[id].filter(function(r){ return !off[r.key]; }).length, now = num(inv.qty), after = Math.max(0, now - take);
+      return '<div class="panel" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b>' + esc(by[id][0].name) + '</b><span class="amt" style="white-space:nowrap">' + now + ' → <b>' + after + '</b></span></div>' +
+        by[id].map(function(r){ return '<label class="check" style="margin-top:8px"><input type="checkbox" data-sck="' + esc(r.key) + '"' + (off[r.key] ? '' : ' checked') + '><span>#' + esc(r.t.num) + ' · ' + esc(String((r.t.customer || {}).name || '').split(' ')[0] || 'Customer') + ' · ' + esc(dateOnly(r.t.createdAt)) + (r.ordered ? ' <span class="t2">· had a part ordered</span>' : '') + '</span></label>'; }).join('') +
+        (now - take < 0 ? '<p class="hint" style="margin-top:6px">Only ' + now + ' on the shelf, so it stops at 0.</p>' : '') + '</div>';
+    }).join('') : '<div class="match">Nothing to catch up. Every ticket since then already took its part.</div>';
+    $('#sc-ok', m).disabled = !rows.some(function(r){ return !off[r.key]; });
+  }
+  $('#sc-since', m).addEventListener('change', paint);
+  m.addEventListener('change', function(e){ var c = e.target.closest && e.target.closest('[data-sck]'); if (c) { off[c.getAttribute('data-sck')] = !c.checked; paint(); } });
+  paint();
+  $('#sc-ok', m).addEventListener('click', function(){
+    var pick = rows.filter(function(r){ return !off[r.key]; }); if (!pick.length) return;
+    var byT = {}, byI = {}, now = Date.now();
+    pick.forEach(function(r){ (byT[r.t.id] = byT[r.t.id] || []).push(r); byI[r.id] = (byI[r.id] || 0) + 1; });
+    Object.keys(byT).forEach(function(tid){
+      var t = byId(tid); if (!t) return;
+      var add = byT[tid].map(function(r){ var inv = invById(r.id) || {}; return {id:uid(), name:r.name, supplier:'From stock', cost:num(inv.cost), status:t.status === 'done' ? 'used' : 'arrived', orderNo:'', addedAt:now, arrivedAt:now, stockId:r.id, auto:true, caughtUp:true}; });
+      patchTicket(t, {parts:(t.parts || []).concat(add), stockAuto:true}, add.map(function(pp){ return logEntry('took “' + pp.name + '” from stock (caught up later)'); }));
+    });
+    var n = 0;
+    Object.keys(byI).forEach(function(id){
+      var inv = invById(id); if (!inv) return; var take = Math.min(byI[id], Math.max(0, num(inv.qty))); n += byI[id]; if (!take) return;
+      inv.qty = num(inv.qty) - take;
+      retryOnce(function(){ return S.db.doc('inventory/' + id).update({qty:FV().increment(-take), updatedAt:Date.now()}); }).catch(writeErr);
+    });
+    m.remove(); render(); toast('Stock updated · ' + n + ' part' + (n === 1 ? '' : 's') + ' taken off');
+  });
+}
 function stockSuggest(){
   var box = document.getElementById('tf-stock'); if (!box || !NT || NT.editId) return;
   var model0 = ($('#tf-model')||{}).value || '', brand = ($('#tf-brand')||{}).value || guessBrand(model0), model = catalogModel(brand, model0);
@@ -5206,8 +5299,8 @@ function stockSuggest(){
     var inv = invById(id); if (!inv || num(inv.qty) <= 0) return;
     rows.push({id:id, name:model + ' · ' + ty, qty:num(inv.qty)});
   });
-  NT.stk = rows; NT.stkOff = NT.stkOff || {};
-  box.innerHTML = rows.length ? '<div class="stocksug"><b>From your stock</b>' + rows.map(function(r){ return '<label class="check"><input type="checkbox" data-stk="'+esc(r.id)+'"'+(NT.stkOff[r.id]?'':' checked')+'><span>Take <b>'+esc(r.name)+'</b> off the shelf <span class="t2">('+r.qty+' left)</span></span></label>'; }).join('') + '</div>' : '';
+  NT.stk = rows; NT.stkOff = {};
+  box.innerHTML = rows.length ? '<div class="stocksug"><b>Comes off the shelf</b>' + rows.map(function(r){ return '<div class="t2" style="margin-top:4px">' + esc(r.name) + ' · ' + r.qty + ' → ' + (r.qty - 1) + ' left</div>'; }).join('') + '</div>' : '';
 }
 function syncItems(){
   $$('#tf-items .irow').forEach(function(r){
@@ -5286,18 +5379,19 @@ function submitForm(t, m, closeForm){
   if (t) {
     var live = byId(t.id); if (!live) { closeForm(); return; }
     if (num(data.deposit) && num(data.deposit) !== num(live.deposit)) data.depAt = Date.now();
-    var oldK = pubKey(live);
+    var oldK = pubKey(live), oldWant = stockWant(live).map(function(w){ return w.id; }).sort().join(',');
     patchTicket(live, data, [logEntry('edited the ticket details')]);
     syncStatusSoon(live, oldK);
     closeForm(); toast('Saved');
+    var live3 = byId(t.id); if (live3 && stockWant(live3).map(function(w){ return w.id; }).sort().join(',') !== oldWant) stockSync(live3);
     return;
   }
   var now = Date.now();
   var takeStk = (NT.stk||[]).filter(function(r){ return !NT.stkOff[r.id] && invById(r.id) && num(invById(r.id).qty) > 0; });
-  var stkParts = takeStk.map(function(r){ var i = invById(r.id); return {id:uid(), name:i.name || r.name, supplier:'From stock', cost:num(i.cost), status:'arrived', orderNo:'', addedAt:now, arrivedAt:now, stockId:r.id}; });
+  var stkParts = takeStk.map(function(r){ var i = invById(r.id); return {id:uid(), name:i.name || r.name, supplier:'From stock', cost:num(i.cost), status:'arrived', orderNo:'', addedAt:now, arrivedAt:now, stockId:r.id, auto:true}; });
   var body = Object.assign(data, {
     num: nextNum(), status:'in', createdAt:now, updatedAt:now, createdBy:who(),
-    paid:false, payMethod:'', paidAt:0, agreed:true, post:{}, parts:stkParts,
+    paid:false, payMethod:'', paidAt:0, agreed:true, post:{}, parts:stkParts, stockAuto:true,
     sig: (m._sig && m._sig.has()) ? m._sig.data() : (NT.preSig || ''), sigAt: (m._sig && m._sig.has()) ? now : (NT.preSig ? (NT.preSigAt || now) : 0),
     log:[logEntry('checked in the device')].concat(NT.preSig && !(m._sig && m._sig.has()) ? [logEntry('customer signed on the check-in tablet')] : []).concat(NT.kioskInfo ? [logEntry('noted from the tablet: ' + NT.kioskInfo)] : []).concat(stkParts.map(function(p){ return logEntry('took “' + p.name + '” from stock'); })).concat(data.assigned ? [logEntry('assigned the ticket to ' + data.assigned)] : [])
   });
@@ -5673,6 +5767,7 @@ document.addEventListener('click', async function(e){
     case 'reorder': reorderBox(); break;
     case 'stockedit': { var si = (S.inv||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (si) stockBox(si); break; }
     case 'stockqty': stockQty(a.getAttribute('data-id'), +a.getAttribute('data-v')); break;
+    case 'stockcatch': if (S.canWrite) stockCatchBox(); break;
     case 'usestock': { var sp = $('#stk-pick'); if (t && sp && sp.value) useStock(t, sp.value); break; }
     case 'bbadd': bbBox(null); break;
     case 'bbedit': { var bi = (S.bb||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (bi) bbBox(bi); break; }
