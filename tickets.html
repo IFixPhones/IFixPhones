@@ -283,7 +283,8 @@ button.stat:hover{box-shadow:inset 0 0 0 1px var(--line)}
 .bkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .qsday{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 4px}.qsday:first-child{margin-top:0}
 .qsacts{white-space:nowrap}.qsacts .link{margin-left:12px}.qsacts .link:first-child{margin-left:0}
-.qsgone{margin-top:14px}.qsgone summary{cursor:pointer}
+.qsgone{margin-top:14px}
+.nsbar{display:flex;gap:16px;margin-bottom:2px}.qsgone summary{cursor:pointer}
 @media (max-width:560px){.qsacts{white-space:normal}.qsacts .link{display:block;margin:4px 0 0}.rtable th.right,.rtable td.right{padding-left:6px}}
 .rtable td:first-child .t2{white-space:normal}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
@@ -1571,15 +1572,61 @@ function screensBlock(st){
       (mk.length > 12 ? '<details><summary class="link" style="margin-top:8px">Show all '+mk.length+' models</summary><table class="rtable"><tbody>' + mk.slice(12).map(tr).join('') + '</tbody></table></details>' : '') + '</div>' : '') +
     (x.other ? '<p class="hint">Plus '+x.other+' screen'+(x.other === 1 ? '' : 's')+' on other phones and tablets.</p>' : '');
 }
+function nosupRows(a, b){
+  var rows = [];
+  rStats(a, b).paid.forEach(function(t){
+    var its = screenItems(t); if (!its.length) return;
+    var sups = screenSuppliers(t, its.length);
+    its.forEach(function(i, k){ if (sups[k] === 'Not recorded') rows.push({t:t, i:i, tier:screenTier(i), at:t.paidAt || t.createdAt || 0, key:t.id + '|' + k}); });
+  });
+  return rows.sort(function(x, y){ return x.at - y.at; });
+}
+function nosupBox(){
+  var R = rpRange(), rows = nosupRows(R.a, R.b), off = {};
+  var m = modalShell('ns', 'Screens with no supplier',
+    '<p class="muted" style="margin-bottom:12px">' + esc(R.label) + ' · ' + rows.length + ' screen' + (rows.length === 1 ? '' : 's') + '. Oldest first. To see further back, set Reports to This year or Pick dates.</p>' +
+    '<div class="f" style="max-width:260px;margin-bottom:12px"><label for="ns-sup">These came from</label><select class="in" id="ns-sup">' + SUPPLIERS.map(function(x){ return '<option' + (x === 'JK' ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="nsbar"><button class="link" id="ns-all">Tick all</button><button class="link" id="ns-none">Untick all</button></div><div id="ns-list"></div>' +
+    '<p class="hint" style="margin-top:10px">This only records where the screen came from. It doesn’t change your stock count.</p>',
+    '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="ns-ok">Save</button>');
+  function paint(){
+    var days = [], cur = null;
+    rows.forEach(function(r){ var k = isoDay(new Date(r.at)); if (!cur || cur.k !== k) { cur = {k:k, at:r.at, rows:[]}; days.push(cur); } cur.rows.push(r); });
+    $('#ns-list', m).innerHTML = days.length ? days.map(function(d){
+      return '<h3 class="sh3" style="margin:14px 0 4px">' + esc(new Date(d.at).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'})) + ' <span class="t2">× ' + d.rows.length + '</span></h3>' +
+        d.rows.map(function(r){ var dv = r.t.device || {}; return '<label class="check" style="margin-top:6px"><input type="checkbox" data-nsk="' + esc(r.key) + '"' + (off[r.key] ? '' : ' checked') + '><span>#' + esc(r.t.num) + ' · ' + esc(dv.model || 'Phone') + ' · ' + esc(r.tier === 'Other' ? 'Screen' : r.tier) + ' · ' + money(num(r.i.price)) + ' <span class="t2">· ' + esc(String((r.t.customer || {}).name || '').split(' ')[0]) + '</span></span></label>'; }).join('');
+    }).join('') : '<div class="match">Every screen in this period has a supplier.</div>';
+    var n = rows.filter(function(r){ return !off[r.key]; }).length, ok = $('#ns-ok', m);
+    ok.disabled = !n; ok.textContent = n ? 'Mark ' + n + ' as ' + $('#ns-sup', m).value : 'Save';
+  }
+  m.addEventListener('change', function(e){ var c = e.target.closest && e.target.closest('[data-nsk]'); if (c) off[c.getAttribute('data-nsk')] = !c.checked; paint(); });
+  $('#ns-all', m).addEventListener('click', function(){ off = {}; paint(); });
+  $('#ns-none', m).addEventListener('click', function(){ rows.forEach(function(r){ off[r.key] = true; }); paint(); });
+  paint();
+  $('#ns-ok', m).addEventListener('click', function(){
+    var sup = $('#ns-sup', m).value, pick = rows.filter(function(r){ return !off[r.key]; }); if (!pick.length) return;
+    var byT = {}; pick.forEach(function(r){ (byT[r.t.id] = byT[r.t.id] || []).push(r); });
+    Object.keys(byT).forEach(function(tid){
+      var t = byId(tid); if (!t) return;
+      var dv = t.device || {}, brand = dv.brand || guessBrand(dv.model), model = catalogModel(brand, dv.model) || dv.model || '';
+      var add = byT[tid].map(function(r){
+        var ty = r.tier === 'Other' ? 'Screen' : 'Screen · ' + r.tier, inv = model ? invById(stockId(brand, model, ty)) : null;
+        return {id:uid(), name:(model ? model + ' · ' : '') + ty, supplier:sup, cost:inv ? num(inv.cost) : 0, status:'used', orderNo:'', addedAt:r.at, arrivedAt:r.at, supSet:true};
+      });
+      patchTicket(t, {parts:(t.parts || []).concat(add)}, [logEntry('marked the screen as from ' + sup)]);
+    });
+    m.remove(); render(); toast('Marked ' + pick.length + ' screen' + (pick.length === 1 ? '' : 's') + ' as ' + sup);
+  });
+}
 function supplierBlock(st){
   var x = screenStats(st.paid), sk = Object.keys(x.sup).sort(function(a, b){ return x.sup[b].n - x.sup[a].n || x.sup[b].sales - x.sup[a].sales; });
   if (!sk.length) return '<p class="muted">No paid screen repairs in this period.</p>';
   var max = x.sup[sk[0]].n;
   return '<table class="rtable"><thead><tr><th>Supplier</th><th class="hide-s"></th><th class="right">Screens</th><th class="right">Sales</th></tr></thead><tbody>' + sk.map(function(k, i){
       var o = x.sup[k], mixTxt = ['Incell','OLED','Original','Other'].filter(function(c){ return o[c]; }).map(function(c){ return o[c] + ' ' + (c === 'Other' ? 'other' : c); }).join(' · ');
-      return '<tr><td><b style="font-weight:'+(i ? 500 : 700)+'">'+esc(k)+'</b><div class="t2" style="font-size:12px">'+esc(mixTxt)+'</div></td><td style="width:38%;padding-left:12px" class="hide-s">'+hbar(o.n, max)+'</td><td class="right">'+o.n+' <span class="t2">('+Math.round(o.n / x.n * 100)+'%)</span></td><td class="right amt">'+money(o.sales)+'</td></tr>';
+      return '<tr><td><b style="font-weight:'+(i ? 500 : 700)+'">'+esc(k)+'</b><div class="t2" style="font-size:12px">'+esc(mixTxt)+'</div>' + (k === 'Not recorded' && S.canWrite ? '<button class="link" data-act="nosup" style="font-size:13px;margin-top:2px">See which ones</button>' : '') + '</td><td style="width:38%;padding-left:12px" class="hide-s">'+hbar(o.n, max)+'</td><td class="right">'+o.n+' <span class="t2">('+Math.round(o.n / x.n * 100)+'%)</span></td><td class="right amt">'+money(o.sales)+'</td></tr>';
     }).join('') + '</tbody></table>' +
-    (x.sup['Not recorded'] ? '<p class="hint">“Not recorded” means the screen repair has no part with a supplier on the ticket. Add the part on the ticket to track it.</p>' : '');
+    (x.sup['Not recorded'] ? '<p class="hint">“Not recorded” means the screen repair has no part with a supplier on the ticket. Tap See which ones to see the dates and set the supplier.</p>' : '');
 }
 function custBlock(st, a){
   var seen = {}, newN = 0, retN = 0;
@@ -5768,6 +5815,7 @@ document.addEventListener('click', async function(e){
     case 'stockedit': { var si = (S.inv||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (si) stockBox(si); break; }
     case 'stockqty': stockQty(a.getAttribute('data-id'), +a.getAttribute('data-v')); break;
     case 'stockcatch': if (S.canWrite) stockCatchBox(); break;
+    case 'nosup': if (S.canWrite) nosupBox(); break;
     case 'usestock': { var sp = $('#stk-pick'); if (t && sp && sp.value) useStock(t, sp.value); break; }
     case 'bbadd': bbBox(null); break;
     case 'bbedit': { var bi = (S.bb||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (bi) bbBox(bi); break; }
