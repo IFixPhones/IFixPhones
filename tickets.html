@@ -5934,7 +5934,7 @@ function wsPricesView(){
   if (q) rows = rows.filter(function(r){ return q.split(/\s+/).every(function(w){ return (r.model + ' ' + r.grade).toLowerCase().indexOf(w) > -1; }); });
   if (S.wsOnly) rows = rows.filter(function(r){ return r.item && r.item.wsOn; });
   var live = wsCatalog().priv.items;
-  var head = '<div class="rgrid"><div class="stat"><b>' + live.length + '</b><span>Screens on 210iparts.com</span></div><div class="stat"><b>' + live.reduce(function(a, i){ return a + i.avail; }, 0) + '</b><span>Available to shops (after keeping ' + num(c.hold) + ' of each)</span></div><button class="stat" data-ws="sheet"><b>📋</b><span>Copy or print the price list</span></button></div>';
+  var head = '<div class="rgrid"><div class="stat"><b>' + live.length + '</b><span>Screens on 210iparts.com</span></div><div class="stat"><b>' + live.reduce(function(a, i){ return a + i.avail; }, 0) + '</b><span>Available to shops (after keeping ' + num(c.hold) + ' of each)</span></div><button class="stat" data-ws="sheet"><b>📋</b><span>Copy or print the price list</span></button>' + (S.canWrite ? '<button class="stat" data-ws="bulk"><b>⇅</b><span>Paste new prices</span></button>' : '') + '</div>';
   var bar = '<div class="bar"><div class="search"><label class="sr" for="wsq">Search models</label><input id="wsq" type="search" placeholder="Search, like 14 Pro" value="' + esc(S.wsQ || '') + '" autocomplete="off"></div><button class="btn sm ghost" data-ws="only" aria-pressed="' + !!S.wsOnly + '">' + (S.wsOnly ? 'Showing: on the site' : 'Showing: all screens') + '</button></div>';
   var tbl = '<div class="panel" style="padding:8px 14px"><table class="rtable wsp"><thead><tr><th>Screen</th><th class="right">Shelf</th><th class="right hide-s">Cost</th><th class="right">Wholesale</th><th class="right">On site</th></tr></thead><tbody>' +
     rows.map(function(r){
@@ -6007,6 +6007,55 @@ function wsSheetBox(){
   var pp = $('#wss-p', m); if (pp) pp.addEventListener('click', function(){ printHtml('<!DOCTYPE html><html><head><meta charset="utf-8"><title>210 iParts price list</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:24px auto;padding:0 18px}h1{font-size:24px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}td{padding:7px 4px;border-bottom:1px solid #eee}.n{text-align:right}p{color:#555;font-size:12px}</style></head><body><h1>210 iParts</h1><p>Cash &amp; Zelle price list · ' + esc(dateOnly(Date.now())) + ' · before tax · pickup only · card prices are listed on 210iparts.com</p><table>' + items.map(function(i){ return '<tr><td>' + esc(i.model) + '</td><td>' + esc(wsLabel(i.grade)) + '</td><td class="n">' + money(i.price) + '</td></tr>'; }).join('') + '</table><p>' + (wsTiers().length ? 'Bulk deal on Soft OLED: ' + esc(wsTiers().map(function(x){ return x.pct + '% off ' + x.n + '+'; }).join(', ')) + '. ' : '') + 'Pay with cash, Zelle or card. ' + Math.round(num(c.warrantyDays) / 30) + '-month warranty for defects. ' + esc(c.pickup) + ' · ' + esc(c.phone) + ' · 210iparts.com</p></body></html>'); });
 }
 
+/* ---------- paste a price list ---------- */
+function wsKey(m){ return String(m || '').toLowerCase().replace(/iphone/g, ' ').replace(/\bpro\s*max\b|\bpromax\b|\bpm\b/g, 'pro max').replace(/\+/g, ' plus ').replace(/(\d+)\s+e\b/g, '$1e').replace(/\b17\s+air\b/g, 'air').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function wsBulkParse(text){
+  var rows = wsRows(), byKey = {}, hits = {}, miss = [], order = [];
+  rows.forEach(function(r){ (byKey[wsKey(r.model)] = byKey[wsKey(r.model)] || {})[r.grade] = r; });
+  String(text || '').split(/\r?\n/).forEach(function(raw){
+    var line = raw.trim(); if (!line || line.length > 160) { if (line) miss.push(line.slice(0, 60) + '…'); return; }
+    var l = line.toLowerCase(), mp = /\$\s*(\d{1,4}(?:\.\d{1,2})?)/.exec(l) || /(\d{1,4}\.\d{1,2})\s*$/.exec(l) || /\s(\d{1,4})\s*$/.exec(l);
+    if (!mp) { miss.push(line); return; }
+    var price = r2(num(mp[1])), rest = l.slice(0, mp.index) + ' ' + l.slice(mp.index + mp[0].length);
+    var g = /\boled\b/.test(rest) ? 'oled' : /\bin-?cell\b|\blcd\b/.test(rest) ? 'incell' : '';
+    var k = wsKey(rest.replace(/\b(soft|hard|oled|in-?cell|lcd|jk|assembly|screen|display|for|compatible|aftermarket|replacement|price|cash|zelle)\b/g, ' '));
+    var m = byKey[k];
+    if (!m || !(price > 0) || price > 2000) { miss.push(line); return; }
+    if (!g) { var gs = Object.keys(m); if (gs.length === 1) g = gs[0]; else { miss.push(line + '  (say Incell or OLED)'); return; } }
+    var r = m[g]; if (!r) { miss.push(line); return; }
+    if (!hits[r.id]) order.push(r.id);
+    hits[r.id] = {row:r, price:price};
+  });
+  return {hits:order.map(function(id){ return hits[id]; }), miss:miss};
+}
+function wsBulkBox(){
+  var m = modalShell('wsb', 'Paste new prices', '<p class="muted" style="margin-bottom:8px">One screen per line with its cash &amp; Zelle price, like <b>iPhone 13 · Incell · $15.74</b> or <b>15 Pro Max OLED 36.69</b>. You see every change before anything is saved.</p><div class="f"><label for="wsb-txt">Prices</label><textarea class="in" id="wsb-txt" rows="9" spellcheck="false" autocomplete="off" style="font-size:14px;line-height:1.45" placeholder="iPhone 13 · Incell · $15.74&#10;iPhone 15 Pro Max · Soft OLED · $36.69"></textarea></div><div id="wsb-prev" style="margin-top:10px"></div>',
+    '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="wsb-ok" disabled>Save prices</button>', true);
+  var ta = $('#wsb-txt', m), prev = $('#wsb-prev', m), ok = $('#wsb-ok', m), plan = [];
+  var draw = function(){
+    var res = wsBulkParse(ta.value), skipLow = !!($('#wsb-low', m) || {checked:true}).checked;
+    var ch = res.hits.filter(function(h){ return r2(num((h.row.item || {}).wsPrice)) !== h.price; });
+    var low = ch.filter(function(h){ var c = num((h.row.item || {}).cost); return c && h.price < c; });
+    plan = ch.filter(function(h){ return !(skipLow && low.indexOf(h) > -1); });
+    var same = res.hits.length - ch.length;
+    prev.innerHTML = !ta.value.trim() ? '' :
+      (ch.length ? '<table class="rtable" style="font-size:14px"><thead><tr><th>Screen</th><th class="right">Now</th><th class="right">New</th><th class="right">Your cost</th></tr></thead><tbody>' + ch.map(function(h){ var i = h.row.item || {}, c = num(i.cost), bad = c && h.price < c; return '<tr' + (bad ? ' style="color:var(--red)"' : '') + '><td>' + esc(h.row.model.replace('iPhone ', '')) + ' <span class="t2" style="display:inline">' + (h.row.grade === 'oled' ? 'Soft OLED' : 'Incell') + '</span>' + (i.wsOn ? '' : ' <span class="t2" style="display:inline">· not on site</span>') + '</td><td class="right">' + (num(i.wsPrice) ? money(num(i.wsPrice)) : '—') + '</td><td class="right"><b>' + money(h.price) + '</b></td><td class="right">' + (c ? money(c) + (bad ? ' ⚠' : '') : '—') + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
+      '<p class="hint" style="margin-top:8px">' + [ch.length + ' to change', same ? same + ' already that price' : '', res.miss.length ? res.miss.length + ' line' + (res.miss.length === 1 ? '' : 's') + ' not understood' : ''].filter(Boolean).join(' · ') + '</p>' +
+      (low.length ? '<label class="check" style="margin-top:6px"><input type="checkbox" id="wsb-low"' + (skipLow ? ' checked' : '') + '><span>Skip the ' + low.length + ' marked ⚠ (below your cost)</span></label>' : '') +
+      (res.miss.length ? '<details style="margin-top:6px"><summary class="link">Lines not understood</summary><pre style="white-space:pre-wrap;font:inherit;font-size:13px;margin-top:6px">' + esc(res.miss.join('\n')) + '</pre></details>' : '') +
+      (ch.some(function(h){ return !(h.row.item || {}).wsOn; }) ? '<p class="hint">Screens marked “not on site” only get the price. Tick On site to sell them.</p>' : '');
+    ok.disabled = !plan.length; ok.textContent = plan.length ? 'Save ' + plan.length + ' price' + (plan.length === 1 ? '' : 's') : 'Save prices';
+  };
+  var t; ta.addEventListener('input', function(){ clearTimeout(t); t = setTimeout(draw, 200); });
+  prev.addEventListener('change', function(e){ if (e.target.id === 'wsb-low') draw(); });
+  ok.addEventListener('click', function(){
+    if (!plan.length) return;
+    plan.forEach(function(h){ wsInvSet(h.row.id, {model:h.row.model, part:h.row.part}, {wsPrice:h.price}); });
+    var n = plan.length; m.remove(); render(); toast(n + ' price' + (n === 1 ? '' : 's') + ' saved. 210iparts.com updates in a few seconds.');
+  });
+  setTimeout(function(){ ta.focus(); }, 50);
+}
+
 /* ---------- warranty claims ---------- */
 function wsClaimsView(){
   var all = S.wsClaims || [];
@@ -6072,6 +6121,7 @@ document.addEventListener('click', async function(e){
   if (a === 'only') { S.wsOnly = !S.wsOnly; render(); return; }
   if (a === 'sheet') { wsSheetBox(); return; }
   if (!S.canWrite) return;
+  if (a === 'bulk') { wsBulkBox(); return; }
   if (a === 'saveset') { wsSaveSettings(); return; }
   if (a === 'imgdel') { wsImgSet(v, ''); return; }
   var o = id ? wsOrder(id) : null, s = id ? wsShop(id) : null;
