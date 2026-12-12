@@ -5622,14 +5622,14 @@ async function exportCsv(){
 document.addEventListener('fullscreenchange', function(){ if (!document.fullscreenElement) document.body.classList.remove('board-full'); });
 
 /* ---------- 210 iParts wholesale (orders, shops, prices) ---------- */
-var WS_DEF = {live:false, on:true, hold:3, tiers:[], zelle:'', pickup:'9055 Marbach Rd, Suite 105, San Antonio, TX 78245', hours:'Mon–Sat 10am–8pm · Sun 12–6pm', phone:'(210) 773-3548', brand:'JK', warrantyDays:30};
+var WS_DEF = {live:false, on:true, hold:3, tiers:[], zelle:'', pickup:'9055 Marbach Rd, Suite 105, San Antonio, TX 78245', hours:'Mon–Sat 10am–8pm · Sun 12–6pm', phone:'(210) 773-3548', brand:'', warrantyDays:30};
 var WS_ST = {new:'New', confirmed:'Confirmed', ready:'Ready for pickup', done:'Picked up', cancelled:'Cancelled'};
 var WS_PAY = ['Zelle','Cash','Credit card','Debit card','Apple / Google Pay'];
 var wsPubT = null, seenWs = null;
 function wsSafeImg(u){ u = String(u || ''); return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
 function wsCfg(){ var o = Object.assign({}, WS_DEF, S.settings.ws || {}); if (!Array.isArray(o.tiers)) o.tiers = WS_DEF.tiers; return o; }
 function wsTaxRate(){ return S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate); }
-function wsLabel(g){ var b = wsCfg().brand; return (b ? b + ' ' : '') + wsG(g); }
+function wsLabel(g){ return wsG(g); }
 function wsModels(){ return (CATALOG['Apple iPhone'] || []).filter(function(m){ var x = /iPhone (\d+)/.exec(m); return (x && +x[1] >= 11) || /^iPhone (Air|X|XS|XS Max|XR)$/.test(m); }); }
 var WS_G = {oled:'Soft OLED', hard:'Hard OLED', incell:'Incell'};
 function wsG(g){ return WS_G[g] || 'Incell'; }
@@ -5679,7 +5679,7 @@ function wsCatalog(){
     items.push({id:r.id, model:r.model, grade:r.grade, price:r2(num(i.wsPrice)), avail:av});
     pub.push({id:r.id, model:r.model, grade:r.grade, inStock:av > 0});
   });
-  var set = {tiers:wsTiers(), cardPct:surRate(), taxRate:wsTaxRate(), warrantyDays:Math.round(num(c.warrantyDays)) || 30, brand:String(c.brand || ''), pickup:String(c.pickup || ''), hours:String(c.hours || ''), phone:String(c.phone || ''), closed:!c.on, live:!!c.live, ph:String(c.previewHash || '')};
+  var set = {tiers:wsTiers(), cardPct:surRate(), taxRate:wsTaxRate(), warrantyDays:Math.round(num(c.warrantyDays)) || 30, brand:'', pickup:String(c.pickup || ''), hours:String(c.hours || ''), phone:String(c.phone || ''), closed:!c.on, live:!!c.live, ph:String(c.previewHash || '')};
   return {priv:{items:items, set:{zelle:String(c.zelle || '')}}, pub:{items:pub, set:set}};
 }
 function wsPublishSoon(){
@@ -5992,7 +5992,7 @@ function wsSettingsPanel(){
     '<label class="check" style="margin-top:10px"><input type="checkbox" id="ws-on"' + (c.on ? ' checked' : '') + dis + '><span><b>Take orders on 210iparts.com</b><span class="hint" style="display:block;margin:2px 0 0">Turn off to pause. Shops won’t see prices or order.</span></span></label>' +
     '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-hold">Keep this many of each screen for my repairs</label><input class="in" id="ws-hold" inputmode="numeric" value="' + esc(c.hold) + '"' + dis + '></div><div class="f"><label for="ws-wd">Warranty days</label><input class="in" id="ws-wd" inputmode="numeric" value="' + esc(c.warrantyDays) + '"' + dis + '></div></div>' +
     '<p style="font-weight:600;margin-top:14px">Bulk discount (optional, Soft OLED only)</p><p class="hint" style="margin:2px 0 6px">Leave empty for no discount.</p><div class="g2">' + t.map(function(x, k){ return '<div class="g2"><div class="f"><label for="ws-tn' + k + '">' + (k ? 'Then at' : 'At') + ' (OLEDs)</label><input class="in" id="ws-tn' + k + '" inputmode="numeric" value="' + esc(x.n || '') + '"' + dis + '></div><div class="f"><label for="ws-tp' + k + '">% off</label><input class="in" id="ws-tp' + k + '" inputmode="decimal" value="' + esc(x.pct || '') + '"' + dis + '></div></div>'; }).join('') + '</div>' +
-    '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-z">Zelle (shown to approved shops)</label><input class="in" id="ws-z" maxlength="80" placeholder="email or phone for your business Zelle" value="' + esc(c.zelle) + '"' + dis + '></div><div class="f"><label for="ws-br">Screen brand shown</label><input class="in" id="ws-br" maxlength="20" value="' + esc(c.brand) + '"' + dis + '></div></div>' +
+    '<div style="margin-top:12px"><div class="f"><label for="ws-z">Zelle (shown to approved shops)</label><input class="in" id="ws-z" maxlength="80" placeholder="email or phone for your business Zelle" value="' + esc(c.zelle) + '"' + dis + '></div></div>' +
     '<div class="f" style="margin-top:12px"><label for="ws-pk">Pickup address</label><input class="in" id="ws-pk" maxlength="120" value="' + esc(c.pickup) + '"' + dis + '></div>' +
     '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-hr">Pickup hours</label><input class="in" id="ws-hr" maxlength="80" value="' + esc(c.hours) + '"' + dis + '></div><div class="f"><label for="ws-ph">Phone shown</label><input class="in" id="ws-ph" maxlength="20" value="' + esc(c.phone) + '"' + dis + '></div></div>' +
     '<p class="hint">Card price (' + surRate() + '%) and sales tax (' + wsTaxRate() + '%) come from your shop settings.</p>' +
@@ -6004,7 +6004,7 @@ function wsSaveSettings(){
   if (tiers.some(function(t){ return t.pct > 30; })) { err.textContent = 'A bulk discount over 30% looks like a typo.'; return; }
   if (tiers.length === 2 && !(tiers[1].n > tiers[0].n && tiers[1].pct > tiers[0].pct)) { err.textContent = 'The second level needs more OLEDs and a bigger % than the first.'; return; }
   var c0 = wsCfg(), live = !!(document.getElementById('ws-live') || {}).checked;
-  var ws = {live:live, previewKey:c0.previewKey || '', previewHash:c0.previewHash || '', on:!!(document.getElementById('ws-on') || {}).checked, hold:Math.max(0, Math.round(num(v('ws-hold')))), warrantyDays:Math.max(1, Math.round(num(v('ws-wd')) || 30)), tiers:tiers, zelle:v('ws-z').slice(0, 80), brand:v('ws-br').slice(0, 20), pickup:v('ws-pk').slice(0, 120) || WS_DEF.pickup, hours:v('ws-hr').slice(0, 80), phone:v('ws-ph').slice(0, 20) || WS_DEF.phone};
+  var ws = {live:live, previewKey:c0.previewKey || '', previewHash:c0.previewHash || '', on:!!(document.getElementById('ws-on') || {}).checked, hold:Math.max(0, Math.round(num(v('ws-hold')))), warrantyDays:Math.max(1, Math.round(num(v('ws-wd')) || 30)), tiers:tiers, zelle:v('ws-z').slice(0, 80), brand:'', pickup:v('ws-pk').slice(0, 120) || WS_DEF.pickup, hours:v('ws-hr').slice(0, 80), phone:v('ws-ph').slice(0, 20) || WS_DEF.phone};
   S.wsSetOpen = false; S.wsDraft = null;
   saveSettings({ws:ws}); toast(live && !c0.live ? '210iparts.com is open to everyone now.' : !live && c0.live ? '210iparts.com is closed. Everyone else sees “Opening soon.”' : 'Saved. 210iparts.com updates in a few seconds.');
 }
