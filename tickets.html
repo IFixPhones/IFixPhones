@@ -3189,9 +3189,9 @@ var STOCK_CATS = ['Screen','Battery','Charging port','Back glass','Camera','Spea
 function partTypes(brand, model){
   var m = String(model||'');
   if (brand === 'Apple iPhone') {
-    var oledOnly = /iPhone (1[7-9]|2\d)|iPhone Air|iPhone Duo/.test(m) && !/\d+e\b/.test(m);
-    var oled = oledOnly || /(1[3-9]|2\d) Pro/.test(m);
-    return (oledOnly ? [] : ['Screen · Incell']).concat(oled ? ['Screen · OLED'] : []).concat(['Screen · Original','Battery','Charging port']).concat(/iPhone [78]\b|iPhone 7 Plus/.test(m) ? [] : ['Back glass']).concat(['Rear camera']);
+    var lcd = /^iPhone (7|8|XR|11|SE)\b/.test(m) && !/^iPhone 11 Pro/.test(m);
+    var noIncell = /^iPhone (Air|Duo)\b/.test(m);
+    return (noIncell ? [] : ['Screen · Incell']).concat(lcd ? [] : ['Screen · OLED', 'Screen · Hard OLED']).concat(['Screen · Original','Battery','Charging port']).concat(/iPhone [78]\b|iPhone 7 Plus/.test(m) ? [] : ['Back glass']).concat(['Rear camera']);
   }
   if (brand === 'Apple iPad' || /Tab/.test(m)) return ['Screen / digitizer','LCD','Battery','Charging port'];
   if (/Fold/.test(m)) return ['Inner screen','Outer screen','Battery','Charging port','Back glass'];
@@ -5629,12 +5629,14 @@ var wsPubT = null, seenWs = null;
 function wsSafeImg(u){ u = String(u || ''); return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
 function wsCfg(){ var o = Object.assign({}, WS_DEF, S.settings.ws || {}); if (!Array.isArray(o.tiers)) o.tiers = WS_DEF.tiers; return o; }
 function wsTaxRate(){ return S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate); }
-function wsLabel(g){ var b = wsCfg().brand; return (b ? b + ' ' : '') + (g === 'oled' ? 'Soft OLED' : 'Incell'); }
-function wsModels(){ return (CATALOG['Apple iPhone'] || []).filter(function(m){ var x = /iPhone (\d+)/.exec(m); return (x && +x[1] >= 11) || /iPhone Air/.test(m); }); }
+function wsLabel(g){ var b = wsCfg().brand; return (b ? b + ' ' : '') + wsG(g); }
+function wsModels(){ return (CATALOG['Apple iPhone'] || []).filter(function(m){ var x = /iPhone (\d+)/.exec(m); return (x && +x[1] >= 11) || /^iPhone (Air|X|XS|XS Max|XR)$/.test(m); }); }
+var WS_G = {oled:'Soft OLED', hard:'Hard OLED', incell:'Incell'};
+function wsG(g){ return WS_G[g] || 'Incell'; }
 function wsRows(){
   var out = [];
   wsModels().forEach(function(m){ partTypes('Apple iPhone', m).forEach(function(pt){
-    var g = pt === 'Screen · OLED' ? 'oled' : pt === 'Screen · Incell' ? 'incell' : '';
+    var g = pt === 'Screen · OLED' ? 'oled' : pt === 'Screen · Hard OLED' ? 'hard' : pt === 'Screen · Incell' ? 'incell' : '';
     if (g) { var id = stockId('Apple iPhone', m, pt); out.push({id:id, model:m, part:pt, grade:g, item:invById(id)}); }
   }); });
   return out;
@@ -5931,17 +5933,18 @@ function wsCertBox(s){
 /* ---------- prices + settings ---------- */
 function wsPricesView(){
   var c = wsCfg(), rows = wsRows(), q = (S.wsQ || '').toLowerCase().trim();
-  if (q) rows = rows.filter(function(r){ return q.split(/\s+/).every(function(w){ return (r.model + ' ' + r.grade).toLowerCase().indexOf(w) > -1; }); });
+  if (q) rows = rows.filter(function(r){ return q.split(/\s+/).every(function(w){ return (r.model + ' ' + wsG(r.grade)).toLowerCase().indexOf(w) > -1; }); });
   if (S.wsOnly) rows = rows.filter(function(r){ return r.item && r.item.wsOn; });
+  if (S.wsG) rows = rows.filter(function(r){ return r.grade === S.wsG; });
   var live = wsCatalog().priv.items;
   var head = '<div class="rgrid"><div class="stat"><b>' + live.length + '</b><span>Screens on 210iparts.com</span></div><div class="stat"><b>' + live.reduce(function(a, i){ return a + i.avail; }, 0) + '</b><span>Available to shops (after keeping ' + num(c.hold) + ' of each)</span></div><button class="stat" data-ws="sheet"><b>📋</b><span>Copy or print the price list</span></button>' + (S.canWrite ? '<button class="stat" data-ws="bulk"><b>⇅</b><span>Paste new prices</span></button>' : '') + '</div>';
-  var bar = '<div class="bar"><div class="search"><label class="sr" for="wsq">Search models</label><input id="wsq" type="search" placeholder="Search, like 14 Pro" value="' + esc(S.wsQ || '') + '" autocomplete="off"></div><button class="btn sm ghost" data-ws="only" aria-pressed="' + !!S.wsOnly + '">' + (S.wsOnly ? 'Showing: on the site' : 'Showing: all screens') + '</button></div>';
+  var bar = '<div class="bar"><div class="search"><label class="sr" for="wsq">Search models</label><input id="wsq" type="search" placeholder="Search, like 14 Pro" value="' + esc(S.wsQ || '') + '" autocomplete="off"></div><button class="btn sm ghost" data-ws="only" aria-pressed="' + !!S.wsOnly + '">' + (S.wsOnly ? 'Showing: on the site' : 'Showing: all screens') + '</button></div><div class="seg" role="group" aria-label="Screen type" style="margin:-4px 0 12px">' + [['', 'All types'], ['incell', 'Incell'], ['oled', 'Soft OLED'], ['hard', 'Hard OLED']].map(function(x){ return '<button data-ws="g" data-v="' + x[0] + '" aria-pressed="' + ((S.wsG || '') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
   var tbl = '<div class="panel" style="padding:8px 14px"><table class="rtable wsp"><thead><tr><th>Screen</th><th class="right">Shelf</th><th class="right hide-s">Cost</th><th class="right">Wholesale</th><th class="right">On site</th></tr></thead><tbody>' +
     rows.map(function(r){
       var i = r.item || {}, qty = num(i.qty), pr = num(i.wsPrice), cost = num(i.cost), on = !!i.wsOn;
       var mg = pr && cost ? '<div class="t2" style="color:' + (pr - cost > 0 ? 'var(--green)' : 'var(--red)') + '">' + (pr - cost >= 0 ? '+' : '') + money(pr - cost) + '</div>' : '';
       var own = (wsImg().i || {})[r.id];
-      return '<tr><td><b>' + esc(r.model.replace('iPhone ', '')) + '</b> <span class="tagk ' + (r.grade === 'oled' ? 'q' : 'shop') + '">' + (r.grade === 'oled' ? 'Soft OLED' : 'Incell') + '</span>' + (S.canWrite ? ' <label title="Photo for this model" style="cursor:pointer;font-size:14px;margin-left:4px">📷<input type="file" accept="image/*" data-wsimg="i:' + esc(r.id) + '" style="display:none" aria-label="Photo for ' + esc(r.model) + ' ' + r.grade + '"></label>' : '') + (own ? ' <button class="link red" style="font-size:12.5px" data-ws="imgdel" data-v="i:' + esc(r.id) + '">own photo · remove</button>' : '') + '</td><td class="right">' + qty + (on ? '<div class="t2">' + wsAvail(r.item) + ' for shops</div>' : '') + '</td><td class="right hide-s">' + (cost ? money(cost) : '—') + '</td>' +
+      return '<tr><td><b>' + esc(r.model.replace('iPhone ', '')) + '</b> <span class="tagk ' + (r.grade === 'oled' ? 'q' : r.grade === 'hard' ? 'mob' : 'shop') + '">' + wsG(r.grade) + '</span>' + (S.canWrite ? ' <label title="Photo for this model" style="cursor:pointer;font-size:14px;margin-left:4px">📷<input type="file" accept="image/*" data-wsimg="i:' + esc(r.id) + '" style="display:none" aria-label="Photo for ' + esc(r.model) + ' ' + r.grade + '"></label>' : '') + (own ? ' <button class="link red" style="font-size:12.5px" data-ws="imgdel" data-v="i:' + esc(r.id) + '">own photo · remove</button>' : '') + '</td><td class="right">' + qty + (on ? '<div class="t2">' + wsAvail(r.item) + ' for shops</div>' : '') + '</td><td class="right hide-s">' + (cost ? money(cost) : '—') + '</td>' +
         '<td class="right"><input class="in wspin" id="wsp_' + esc(r.id) + '" inputmode="decimal" placeholder="$" aria-label="Wholesale price ' + esc(r.model) + ' ' + r.grade + '" data-wsprice="' + esc(r.id) + '" data-spec="' + esc(JSON.stringify({model:r.model, part:r.part})) + '" value="' + (pr ? pr.toFixed(2) : '') + '">' + mg + '</td>' +
         '<td class="right"><input type="checkbox" class="wstog" aria-label="Show ' + esc(r.model) + ' ' + r.grade + ' on the site" data-wson="' + esc(r.id) + '" data-spec="' + esc(JSON.stringify({model:r.model, part:r.part})) + '"' + (on ? ' checked' : '') + '></td></tr>';
     }).join('') + '</tbody></table>' + (rows.length ? '' : '<p class="muted" style="padding:14px">No screens match.</p>') + '</div>';
@@ -5951,7 +5954,7 @@ function wsImg(){ return S.wsImg || {g:{}, i:{}}; }
 function wsPhotosPanel(){
   var g = wsImg().g || {}, n = Object.keys(wsImg().i || {}).length;
   var slot = function(k, lbl){ var u = wsSafeImg(g[k]); return '<div style="display:flex;gap:12px;align-items:center;flex:1;min-width:220px"><div style="width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none">' + (u ? '<img src="' + esc(u) + '" alt="" style="width:100%;height:100%;object-fit:contain">' : '<span class="t2">None</span>') + '</div><div><b>' + lbl + '</b><div class="acts" style="margin-top:4px">' + (S.canWrite ? '<label class="btn sm ghost" style="cursor:pointer">' + (u ? 'Replace' : 'Add photo') + '<input type="file" accept="image/*" data-wsimg="g:' + k + '" style="display:none"></label>' + (u ? '<button class="link red" data-ws="imgdel" data-v="g:' + k + '">Remove</button>' : '') : '') + '</div></div></div>'; };
-  return '<div class="panel"><h2>Product photos</h2><p class="d">One photo for each quality shows on every screen of that type on 210iparts.com. A clear photo of the screen on a white background looks best. To use a different photo for one model, tap 📷 next to it below.' + (n ? ' ' + n + ' model' + (n === 1 ? ' has' : 's have') + ' their own photo.' : '') + '</p><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px">' + slot('oled', 'Soft OLED') + slot('incell', 'Incell LCD') + '</div></div>';
+  return '<div class="panel"><h2>Product photos</h2><p class="d">One photo for each quality shows on every screen of that type on 210iparts.com. A clear photo of the screen on a white background looks best. To use a different photo for one model, tap 📷 next to it below.' + (n ? ' ' + n + ' model' + (n === 1 ? ' has' : 's have') + ' their own photo.' : '') + '</p><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px">' + slot('oled', 'Soft OLED') + slot('hard', 'Hard OLED') + slot('incell', 'Incell LCD') + '</div></div>';
 }
 function wsImgShrink(file, cb){
   if (!file || !/^image\//.test(file.type)) return cb('Pick a photo.');
@@ -6017,11 +6020,11 @@ function wsBulkParse(text){
     var l = line.toLowerCase(), mp = /\$\s*(\d{1,4}(?:\.\d{1,2})?)/.exec(l) || /(\d{1,4}\.\d{1,2})\s*$/.exec(l) || /\s(\d{1,4})\s*$/.exec(l);
     if (!mp) { miss.push(line); return; }
     var price = r2(num(mp[1])), rest = l.slice(0, mp.index) + ' ' + l.slice(mp.index + mp[0].length);
-    var g = /\boled\b/.test(rest) ? 'oled' : /\bin-?cell\b|\blcd\b/.test(rest) ? 'incell' : '';
+    var g = /\bhard\b/.test(rest) && /\boled\b/.test(rest) ? 'hard' : /\boled\b/.test(rest) ? 'oled' : /\bin-?cell\b|\blcd\b/.test(rest) ? 'incell' : '';
     var k = wsKey(rest.replace(/\b(soft|hard|oled|in-?cell|lcd|jk|assembly|screen|display|for|compatible|aftermarket|replacement|price|cash|zelle)\b/g, ' '));
     var m = byKey[k];
     if (!m || !(price > 0) || price > 2000) { miss.push(line); return; }
-    if (!g) { var gs = Object.keys(m); if (gs.length === 1) g = gs[0]; else { miss.push(line + '  (say Incell or OLED)'); return; } }
+    if (!g) { var gs = Object.keys(m); if (gs.length === 1) g = gs[0]; else { miss.push(line + '  (say Incell, Soft OLED or Hard OLED)'); return; } }
     var r = m[g]; if (!r) { miss.push(line); return; }
     if (!hits[r.id]) order.push(r.id);
     hits[r.id] = {row:r, price:price};
@@ -6029,7 +6032,7 @@ function wsBulkParse(text){
   return {hits:order.map(function(id){ return hits[id]; }), miss:miss};
 }
 function wsBulkBox(){
-  var m = modalShell('wsb', 'Paste new prices', '<p class="muted" style="margin-bottom:8px">One screen per line with its cash &amp; Zelle price, like <b>iPhone 13 · Incell · $15.74</b> or <b>15 Pro Max OLED 36.69</b>. You see every change before anything is saved.</p><div class="f"><label for="wsb-txt">Prices</label><textarea class="in" id="wsb-txt" rows="9" spellcheck="false" autocomplete="off" style="font-size:14px;line-height:1.45" placeholder="iPhone 13 · Incell · $15.74&#10;iPhone 15 Pro Max · Soft OLED · $36.69"></textarea></div><div id="wsb-prev" style="margin-top:10px"></div>',
+  var m = modalShell('wsb', 'Paste new prices', '<p class="muted" style="margin-bottom:8px">One screen per line with its cash &amp; Zelle price, like <b>iPhone 13 · Incell · $15.74</b>, <b>15 Pro Max Soft OLED 36.69</b> or <b>13 Hard OLED 25</b>. “OLED” alone means Soft OLED. You see every change before anything is saved.</p><div class="f"><label for="wsb-txt">Prices</label><textarea class="in" id="wsb-txt" rows="9" spellcheck="false" autocomplete="off" style="font-size:14px;line-height:1.45" placeholder="iPhone 13 · Incell · $15.74&#10;iPhone 15 Pro Max · Soft OLED · $36.69"></textarea></div><div id="wsb-prev" style="margin-top:10px"></div>',
     '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="wsb-ok" disabled>Save prices</button>', true);
   var ta = $('#wsb-txt', m), prev = $('#wsb-prev', m), ok = $('#wsb-ok', m), plan = [];
   var draw = function(){
@@ -6039,7 +6042,7 @@ function wsBulkBox(){
     plan = ch.filter(function(h){ return !(skipLow && low.indexOf(h) > -1); });
     var same = res.hits.length - ch.length;
     prev.innerHTML = !ta.value.trim() ? '' :
-      (ch.length ? '<table class="rtable" style="font-size:14px"><thead><tr><th>Screen</th><th class="right">Now</th><th class="right">New</th><th class="right">Your cost</th></tr></thead><tbody>' + ch.map(function(h){ var i = h.row.item || {}, c = num(i.cost), bad = c && h.price < c; return '<tr' + (bad ? ' style="color:var(--red)"' : '') + '><td>' + esc(h.row.model.replace('iPhone ', '')) + ' <span class="t2" style="display:inline">' + (h.row.grade === 'oled' ? 'Soft OLED' : 'Incell') + '</span>' + (i.wsOn ? '' : ' <span class="t2" style="display:inline">· not on site</span>') + '</td><td class="right">' + (num(i.wsPrice) ? money(num(i.wsPrice)) : '—') + '</td><td class="right"><b>' + money(h.price) + '</b></td><td class="right">' + (c ? money(c) + (bad ? ' ⚠' : '') : '—') + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
+      (ch.length ? '<table class="rtable" style="font-size:14px"><thead><tr><th>Screen</th><th class="right">Now</th><th class="right">New</th><th class="right">Your cost</th></tr></thead><tbody>' + ch.map(function(h){ var i = h.row.item || {}, c = num(i.cost), bad = c && h.price < c; return '<tr' + (bad ? ' style="color:var(--red)"' : '') + '><td>' + esc(h.row.model.replace('iPhone ', '')) + ' <span class="t2" style="display:inline">' + wsG(h.row.grade) + '</span>' + (i.wsOn ? '' : ' <span class="t2" style="display:inline">· not on site</span>') + '</td><td class="right">' + (num(i.wsPrice) ? money(num(i.wsPrice)) : '—') + '</td><td class="right"><b>' + money(h.price) + '</b></td><td class="right">' + (c ? money(c) + (bad ? ' ⚠' : '') : '—') + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
       '<p class="hint" style="margin-top:8px">' + [ch.length + ' to change', same ? same + ' already that price' : '', res.miss.length ? res.miss.length + ' line' + (res.miss.length === 1 ? '' : 's') + ' not understood' : ''].filter(Boolean).join(' · ') + '</p>' +
       (low.length ? '<label class="check" style="margin-top:6px"><input type="checkbox" id="wsb-low"' + (skipLow ? ' checked' : '') + '><span>Skip the ' + low.length + ' marked ⚠ (below your cost)</span></label>' : '') +
       (res.miss.length ? '<details style="margin-top:6px"><summary class="link">Lines not understood</summary><pre style="white-space:pre-wrap;font:inherit;font-size:13px;margin-top:6px">' + esc(res.miss.join('\n')) + '</pre></details>' : '') +
@@ -6119,6 +6122,7 @@ document.addEventListener('click', async function(e){
   var a = b.getAttribute('data-ws'), id = b.getAttribute('data-id'), v = b.getAttribute('data-v');
   if (a === 'mode') { S.wsMode = v; render(); window.scrollTo(0, 0); return; }
   if (a === 'only') { S.wsOnly = !S.wsOnly; render(); return; }
+  if (a === 'g') { S.wsG = v || ''; render(); return; }
   if (a === 'sheet') { wsSheetBox(); return; }
   if (!S.canWrite) return;
   if (a === 'bulk') { wsBulkBox(); return; }
