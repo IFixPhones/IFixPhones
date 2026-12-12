@@ -5682,7 +5682,7 @@ function wsCatalog(){
 function wsPublishSoon(){
   if (S.status !== 'ready' || !S.canWrite || !S.invLoaded || !S.settingsLoaded || S.cacheOnly || !S.db) return;
   if (!S.settings.ws && !(S.inv || []).some(function(i){ return i.wsOn; })) return; // wholesale never set up
-  clearTimeout(wsPubT); wsPubT = setTimeout(wsPublish, 1200);
+  clearTimeout(wsPubT); wsPubT = setTimeout(function(){ wsPublish(); wsCreditSync(); }, 1200);
 }
 function wsSig(c){ return JSON.stringify([c.priv.items, c.priv.set, c.pub.items, c.pub.set]); }
 function wsPublish(){
@@ -5809,38 +5809,43 @@ function wsConfirmBox(o){
     }).catch(function(e){ if (e && e.code === 'ws-gone') { toast('The shop already cancelled this order. Nothing was taken off stock.'); render(); } else writeErr(e); });
   });
 }
+function wsShopCredit(shop, o){ var ph = (shop && shop.phone) || (o && o.phone) || ''; return digits(ph).length >= 10 ? creditOf(custKey({phone:ph})) : 0; }
 function wsPickupBox(o){
-  var f = o.final || o, shop = wsShop(o.uid) || {}, c = wsCfg();
+  var f = o.final || o, shop = wsShop(o.uid) || {}, c = wsCfg(), credit = wsShopCredit(shop, o);
   var m = modalShell('wsp', 'Picked up · ' + esc(o.code),
-    '<p class="muted">' + esc(shop.shop || o.shop) + ' · ' + (f.items || []).reduce(function(a, l){ return a + num(l.qty); }, 0) + ' screens</p>' +
-    '<div class="f" style="margin-top:12px"><label for="wsp-m">How they paid</label><select class="in" id="wsp-m">' + WS_PAY.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></div>' +
+    '<p class="muted">' + esc(shop.shop || o.shop) + ' · ' + (f.items || []).reduce(function(a, l){ return a + num(l.qty); }, 0) + ' screens · total ' + money(f.total) + '</p>' +
+    (credit > 0 ? '<label class="check" style="margin-top:12px"><input type="checkbox" id="wsp-cr" checked><span>Use their store credit (' + money(credit) + ' available)</span></label>' : '') +
+    '<div class="f" style="margin-top:12px" id="wsp-mw"><label for="wsp-m">How they paid the rest</label><select class="in" id="wsp-m">' + WS_PAY.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></div>' +
     '<div id="wsp-amt" style="margin-top:12px;font-size:15px"></div>' +
     '<label class="check" style="margin-top:12px" id="wsp-zw"><input type="checkbox" id="wsp-z"><span>I see the Zelle payment in <b>our bank app</b>. (A screenshot isn’t proof.)</span></label>' +
     '<label class="check" style="margin-top:10px"><input type="checkbox" id="wsp-i"><span>They tested the screens at the counter. No cracks or damage.</span></label><div class="err" id="wsp-err" role="alert"></div>',
     '<button class="btn ghost" data-mclose>Not now</button><button class="btn" id="wsp-ok">Done</button>');
   function amt(){
-    var meth = $('#wsp-m', m).value, card = isCardM(meth) && surRate() > 0, extra = card ? cardFee(f.total, f.rate).all : 0;
-    $('#wsp-zw', m).style.display = meth === 'Zelle' ? '' : 'none';
-    $('#wsp-amt', m).innerHTML = (card ? 'Charge on Square: ' : 'Collect: ') + '<b style="font-size:22px">' + money(r2(f.total + extra)) + '</b>' + (card ? '<div class="t2">Card price: ' + surRate() + '% more than ' + money(f.total) + '.</div>' : '') + (meth === 'Zelle' && c.zelle ? '<div class="t2">Zelle to ' + esc(c.zelle) + '</div>' : '');
-    return {meth:meth, extra:extra, card:card};
+    var use = credit > 0 && $('#wsp-cr', m) && $('#wsp-cr', m).checked, cr = use ? Math.min(credit, num(f.total)) : 0, rest = r2(num(f.total) - cr);
+    var meth = $('#wsp-m', m).value, card = rest > 0 && isCardM(meth) && surRate() > 0, extra = card ? cardFee(rest, f.rate).all : 0;
+    $('#wsp-mw', m).style.display = rest > 0 ? '' : 'none';
+    $('#wsp-zw', m).style.display = rest > 0 && meth === 'Zelle' ? '' : 'none';
+    $('#wsp-amt', m).innerHTML = (cr ? '<div>Store credit used: <b>' + money(cr) + '</b></div>' : '') + (rest > 0 ? (card ? 'Charge on Square: ' : 'Collect: ') + '<b style="font-size:22px">' + money(r2(rest + extra)) + '</b>' + (card ? '<div class="t2">The card price (same for credit and debit). Cash / Zelle price is ' + money(rest) + '.</div>' : '') + (meth === 'Zelle' && c.zelle ? '<div class="t2">Zelle to ' + esc(c.zelle) + '</div>' : '') : '<div style="font-size:17px"><b>Nothing to collect.</b> Store credit covers it.</div>');
+    return {meth:meth, extra:extra, card:card, cr:cr, rest:rest};
   }
   m.addEventListener('change', amt); amt();
   $('#wsp-ok', m).addEventListener('click', function(){
     var a = amt(), err = $('#wsp-err', m);
-    if (a.meth === 'Zelle' && !$('#wsp-z', m).checked) { err.textContent = 'Check the Zelle payment in your bank app first.'; return; }
+    if (a.rest > 0 && a.meth === 'Zelle' && !$('#wsp-z', m).checked) { err.textContent = 'Check the Zelle payment in your bank app first.'; return; }
     if (!$('#wsp-i', m).checked) { err.textContent = 'Have them test the screens first, then tick the box.'; return; }
     var now = Date.now(), cost = r2((f.items || []).reduce(function(s2, l){ var i = invById(l.id); return s2 + num(l.qty) * (i ? num(i.cost) : 0); }, 0));
-    var x = {at:now, by:who(), items:(f.items || []).map(function(l){ return {k:'ws_' + l.id, name:l.model + ' screen · ' + (l.label || wsLabel(l.grade)), price:num(l.price), qty:num(l.qty)}; }).concat(f.disc ? [{k:'ws_disc', name:'Bulk OLED deal (' + f.pct + '%)', price:-num(f.disc), qty:1}] : []),
-      sub:num(f.net), taxRate:num(f.rate), taxExempt:!num(f.rate), tax:num(f.tax), total:num(f.total), payMethod:a.meth, split:[], surcharge:0, surTax:0, surMethod:'', cashIn:0, refunds:[],
+    var payM = a.cr && a.rest > 0 ? 'Split' : a.cr ? 'Store credit' : a.meth;
+    var x = {at:now, by:who(), items:(f.items || []).map(function(l){ return {k:'ws_' + l.id, name:l.model + ' screen · ' + (l.label || wsLabel(l.grade)), price:num(l.price), qty:num(l.qty)}; }).concat(f.disc ? [{k:'ws_disc', name:'Bulk discount (' + f.pct + '%)', price:-num(f.disc), qty:1}] : []),
+      sub:num(f.net), taxRate:num(f.rate), taxExempt:!num(f.rate), tax:num(f.tax), total:num(f.total), payMethod:payM, split:payM === 'Split' ? [{m:'Store credit', a:a.cr}, {m:a.meth, a:a.rest}] : [], surcharge:0, surTax:0, surMethod:'', cashIn:0, refunds:[],
       cust:{name:String(shop.shop || o.shop || '').slice(0, 80), phone:fmtPhone(shop.phone || o.phone)}, ws:true, wsOrder:o.id, wsCode:o.code, cost:cost};
-    if (a.card) { var cf = cardFee(f.total, f.rate); x.surcharge = cf.all; x.surTax = cf.tax; x.surMethod = a.meth; }
+    if (a.card) { var cf = cardFee(a.rest, f.rate); x.surcharge = cf.all; x.surTax = cf.tax; x.surMethod = a.meth; }
     var ref = S.db.collection('sales').doc(); x.id = ref.id;
-    var pay = {method:a.meth, amount:r2(f.total + a.extra), extra:a.extra, inspected:true, zelleChecked:a.meth === 'Zelle', by:who()};
+    var pay = {method:a.cr ? (a.rest > 0 ? 'Store credit + ' + a.meth : 'Store credit') : a.meth, amount:r2(a.rest + a.extra), credit:a.cr, extra:a.extra, inspected:true, zelleChecked:a.rest > 0 && a.meth === 'Zelle', by:who()};
     m.remove();
     S.sales = [x].concat(S.sales || []); o.status = 'done'; o.pay = pay; o.doneAt = now; render();
     retryOnce(function(){ var s0 = clone(x); delete s0.id; return ref.set(s0); }).then(function(){
       return retryOnce(function(){ return S.db.doc('wsorders/' + o.id).update({status:'done', doneAt:now, pay:pay, saleId:ref.id}); });
-    }).then(function(){ toast('Done. ' + money(pay.amount) + ' ' + a.meth + ' is in your reports.'); }).catch(writeErr);
+    }).then(function(){ toast('Done. ' + (a.cr ? money(a.cr) + ' store credit used. ' : '') + (a.rest > 0 ? money(pay.amount) + ' ' + a.meth + ' is in your reports.' : '')); wsPublishSoon(); }).catch(writeErr);
   });
 }
 async function wsCancel(o){
@@ -5864,9 +5869,9 @@ function wsDoc(o){
     '<table><thead><tr><th>' + (done ? '' : 'Pulled') + '</th><th>Screen</th><th class="n">Qty × each</th><th class="n">Amount</th></tr></thead><tbody>' +
     (f.items || []).map(function(l){ return '<tr><td>' + (done ? '' : '<span class="box"></span>') + '</td><td>' + esc(l.model) + ' · ' + esc(l.label || wsLabel(l.grade)) + '</td><td class="n">' + num(l.qty) + ' × ' + money(l.price) + '</td><td class="n">' + money(num(l.qty) * num(l.price)) + '</td></tr>'; }).join('') +
     tr('Subtotal', money(f.sub)) + (f.disc ? tr('Bulk OLED deal (' + f.pct + '%)', '−' + money(f.disc)) : '') + tr(f.rate ? 'Sales tax ' + f.rate + '%' : 'Sales tax: exempt (resale certificate on file)', money(f.tax)) +
-    (done && o.pay && o.pay.extra ? tr('Card price', money(o.pay.extra)) : '') + tr(done && o.pay ? 'Paid · ' + esc(o.pay.method) : 'Total (cash or Zelle)', money(done && o.pay ? o.pay.amount : f.total), 'b') + '</tbody></table>' +
+    (done && o.pay && o.pay.credit ? tr('Store credit used', '−' + money(o.pay.credit)) : '') + (done && o.pay && o.pay.extra ? tr('Total at cash / Zelle price', money(r2(f.total - num(o.pay.credit)))) : '') + tr(done && o.pay ? 'Paid · ' + esc(o.pay.method) + (o.pay.extra ? ' (card price)' : '') : 'Total, cash or Zelle (card price is higher)', money(done && o.pay ? o.pay.amount : f.total), 'b') + '</tbody></table>' +
     (o.note ? '<p class="s">Shop note: ' + esc(o.note) + '</p>' : '') +
-    '<p class="fine"><b>Warranty:</b> ' + Math.round(num(c.warrantyDays) / 30) + ' month (' + num(c.warrantyDays) + ' days) from pickup, for defects only. Not covered: cracks, pressure marks, lines or spots from damage, bent or torn flex cables, water damage, or damage during or after install. Report a bad screen from My orders on 210iparts.com.</p>' +
+    '<p class="fine"><b>Warranty:</b> ' + num(c.warrantyDays) + ' days from pickup, for defects only. A covered screen gets store credit for what was paid. No swaps, no cash or card refunds. Not covered: cracks, pressure marks, lines or spots from damage, bent or torn flex cables, water damage, or damage during or after install. Report a bad screen from My orders on 210iparts.com. Aftermarket parts, not made by Apple. <b>Except for this warranty, screens are sold as is, without any implied warranty of merchantability or fitness for a particular purpose.</b> Full terms: 210iparts.com/terms.html</p>' +
     (done ? '<p class="fine">Screens were tested and received in good condition at pickup.</p>' : '<div class="sig"><div>Screens tested and received in good condition (signature)</div><div>Date</div></div>') + '</body></html>';
 }
 
@@ -5894,6 +5899,7 @@ function wsShopBox(s, st){
     '<div class="meta">📍 ' + esc([s.address, s.city, s.zip].filter(Boolean).join(', ') || 'No address') + '</div>' +
     '<div class="meta">TX permit: ' + (s.taxId ? esc(s.taxId) + ' · <a href="https://comptroller.texas.gov/taxes/sales/taxpayer-search.php" target="_blank" rel="noopener">Check it’s active</a>' : 'not given') + '</div>' +
     (st ? '<div class="meta">' + st.n + ' order' + (st.n === 1 ? '' : 's') + ' · ' + money(st.a) + ' · last ' + esc(rel(st.last)) + '</div>' : '') +
+    (num(s.credit) > 0 ? '<div class="meta">Store credit: <b>' + money(s.credit) + '</b></div>' : '') +
     '</div><div class="side">' + tags + (s.taxExempt ? '<span class="tagk ok">Tax-free</span>' : '<span class="tagk gr">Pays tax</span>') + '<span class="t2">Applied ' + esc(rel(s.createdAt)) + '</span></div><div class="acts">' + acts + '</div></div>';
 }
 function wsSetShop(s, patch, msg){
@@ -5992,11 +5998,11 @@ function wsInvSet(id, spec, patch){
 }
 function wsSheetBox(){
   var items = wsCatalog().priv.items, c = wsCfg();
-  var text = '210 iParts · wholesale price list · ' + dateOnly(Date.now()) + '\n' + items.map(function(i){ return i.model + ' ' + wsLabel(i.grade) + ': ' + money(i.price) + (i.avail ? '' : ' (out)'); }).join('\n') + (wsTiers().length ? '\nBulk deal on Soft OLED: ' + wsTiers().map(function(x){ return x.pct + '% off ' + x.n + '+'; }).join(', ') : '') + '\nPickup only · ' + c.pickup + '\nOrder at 210iparts.com · ' + c.phone;
+  var text = '210 iParts · cash & Zelle price list · ' + dateOnly(Date.now()) + '\n' + items.map(function(i){ return i.model + ' ' + wsLabel(i.grade) + ': ' + money(i.price) + (i.avail ? '' : ' (out)'); }).join('\n') + (wsTiers().length ? '\nBulk deal on Soft OLED: ' + wsTiers().map(function(x){ return x.pct + '% off ' + x.n + '+'; }).join(', ') : '') + '\nCash & Zelle prices. Card prices are listed on 210iparts.com.\nPickup only · ' + c.pickup + '\nOrder at 210iparts.com · ' + c.phone;
   var m = modalShell('wss', 'Price list', items.length ? '<pre style="white-space:pre-wrap;background:var(--mist);border-radius:12px;padding:12px 14px;font:inherit;font-size:14px">' + esc(text) + '</pre>' : '<div class="empty" style="padding:24px"><h3>Nothing on the site yet</h3><p>Give a screen a wholesale price and tick “On site”.</p></div>',
     '<button class="btn ghost" data-mclose>Close</button>' + (items.length ? '<button class="btn ghost" id="wss-p">Print</button><button class="btn" id="wss-c">Copy</button>' : ''), true);
   var cp = $('#wss-c', m); if (cp) cp.addEventListener('click', function(){ navigator.clipboard.writeText(text).then(function(){ toast('Copied'); }, function(){ toast('Select the text and copy it'); }); });
-  var pp = $('#wss-p', m); if (pp) pp.addEventListener('click', function(){ printHtml('<!DOCTYPE html><html><head><meta charset="utf-8"><title>210 iParts price list</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:24px auto;padding:0 18px}h1{font-size:24px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}td{padding:7px 4px;border-bottom:1px solid #eee}.n{text-align:right}p{color:#555;font-size:12px}</style></head><body><h1>210 iParts</h1><p>Wholesale price list · ' + esc(dateOnly(Date.now())) + ' · prices before tax · pickup only</p><table>' + items.map(function(i){ return '<tr><td>' + esc(i.model) + '</td><td>' + esc(wsLabel(i.grade)) + '</td><td class="n">' + money(i.price) + '</td></tr>'; }).join('') + '</table><p>' + (wsTiers().length ? 'Bulk deal on Soft OLED: ' + esc(wsTiers().map(function(x){ return x.pct + '% off ' + x.n + '+'; }).join(', ')) + '. ' : '') + 'Pay with Zelle, cash or card (card price ' + surRate() + '% more). ' + Math.round(num(c.warrantyDays) / 30) + '-month warranty for defects. ' + esc(c.pickup) + ' · ' + esc(c.phone) + ' · 210iparts.com</p></body></html>'); });
+  var pp = $('#wss-p', m); if (pp) pp.addEventListener('click', function(){ printHtml('<!DOCTYPE html><html><head><meta charset="utf-8"><title>210 iParts price list</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:24px auto;padding:0 18px}h1{font-size:24px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}td{padding:7px 4px;border-bottom:1px solid #eee}.n{text-align:right}p{color:#555;font-size:12px}</style></head><body><h1>210 iParts</h1><p>Cash &amp; Zelle price list · ' + esc(dateOnly(Date.now())) + ' · before tax · pickup only · card prices are listed on 210iparts.com</p><table>' + items.map(function(i){ return '<tr><td>' + esc(i.model) + '</td><td>' + esc(wsLabel(i.grade)) + '</td><td class="n">' + money(i.price) + '</td></tr>'; }).join('') + '</table><p>' + (wsTiers().length ? 'Bulk deal on Soft OLED: ' + esc(wsTiers().map(function(x){ return x.pct + '% off ' + x.n + '+'; }).join(', ')) + '. ' : '') + 'Pay with cash, Zelle or card. ' + Math.round(num(c.warrantyDays) / 30) + '-month warranty for defects. ' + esc(c.pickup) + ' · ' + esc(c.phone) + ' · 210iparts.com</p></body></html>'); });
 }
 
 /* ---------- warranty claims ---------- */
@@ -6008,24 +6014,51 @@ function wsClaimsView(){
 }
 function wsClaimBox(c){
   var o = wsOrder(c.orderId) || {}, days = o.doneAt ? Math.floor((c.createdAt - o.doneAt) / 864e5) : null, wd = num(wsCfg().warrantyDays);
-  var tag = c.status === 'open' ? '<span class="tagk" style="background:#e30000;color:#fff">Open</span>' : c.status === 'ok' ? '<span class="tagk ok">Swapped</span>' : '<span class="tagk gr">Not covered</span>';
+  var tag = c.status === 'open' ? '<span class="tagk" style="background:#e30000;color:#fff">Open</span>' : c.status === 'credit' || c.status === 'ok' ? '<span class="tagk ok">Store credit' + (c.credit ? ' ' + money(c.credit) : '') + '</span>' : '<span class="tagk gr">Not covered</span>';
   return '<div class="bk' + (c.status === 'open' ? ' new' : '') + '"><div><div class="when">' + esc(c.model) + ' · ' + esc(c.label || '') + '</div><div class="who"><b>' + esc(c.shop || '') + '</b> · order ' + esc(c.code || '') + (days != null ? ' · reported ' + days + ' day' + (days === 1 ? '' : 's') + ' after pickup' + (days > wd ? ' <span style="color:var(--red)">(past ' + wd + ' days)</span>' : '') : '') + '</div>' +
     '<div class="note">' + esc(c.why || '') + '</div>' + (c.img ? '<a href="' + esc(c.img) + '" target="_blank" rel="noopener"><img src="' + esc(c.img) + '" alt="Photo from the shop" style="max-height:120px;border-radius:10px;margin-top:8px"></a>' : '') +
     (c.reply ? '<div class="meta">Reply: ' + esc(c.reply) + '</div>' : '') + '</div><div class="side">' + tag + '<span class="t2">' + esc(rel(c.createdAt)) + '</span></div>' +
-    (c.status === 'open' ? '<div class="acts"><button class="btn sm" data-ws="claim" data-v="ok" data-id="' + esc(c.id) + '">Swap it</button><button class="btn sm ghost" data-ws="claim" data-v="no" data-id="' + esc(c.id) + '">Not covered</button></div>' : '') + '</div>';
+    (c.status === 'open' ? '<div class="acts"><button class="btn sm" data-ws="claim" data-v="ok" data-id="' + esc(c.id) + '">Give store credit</button><button class="btn sm ghost" data-ws="claim" data-v="no" data-id="' + esc(c.id) + '">Not covered</button></div>' : '') + '</div>';
+}
+function wsClaimValue(c){
+  var o = wsOrder(c.orderId) || {}, f = o.final || o, l = (f.items || []).filter(function(x){ return x.id === c.itemId; })[0];
+  if (!l) return 0;
+  var each = num(l.price); if (l.grade === 'oled' && num(f.pct)) each = r2(each - rHE(each * num(f.pct) / 100));
+  return r2(each + (num(f.rate) ? rHE(each * num(f.rate) / 100) : 0));
 }
 function wsClaimDo(c, ok){
-  var inv = invById(c.itemId), m = modalShell('wcl', ok ? 'Swap ' + esc(c.model) + '?' : 'Not covered?',
-    (ok ? '<p class="muted">Test the screen they bring back first. Give them a new one from the shelf.</p>' + (inv ? '<label class="check" style="margin-top:12px"><input type="checkbox" id="wcl-st" checked><span>Take 1 off stock (' + num(inv.qty) + ' on shelf)</span></label>' : '') + '<p class="hint">If you’re out, refund it in Customers → Quick sales on order ' + esc(c.code || '') + '. The bad screen can go back to your supplier in Parts → Returns.</p>' : '<p class="muted">Tell them why, like “lines from a pressure mark” or “flex cable torn”.</p>') +
+  var o = wsOrder(c.orderId) || {}, sale = (S.sales || []).filter(function(z){ return z.id === o.saleId; })[0], val = wsClaimValue(c), left = sale ? refundLeft(sale, true) : 0;
+  var m = modalShell('wcl', ok ? 'Store credit for ' + esc(c.model) + '?' : 'Not covered?',
+    (ok ? '<p class="muted">Test the screen they bring back first. If it’s defective, they get store credit for what they paid for it. No swaps, no cash or card refunds.</p>' +
+      (sale ? '<div class="f" style="margin-top:12px"><label for="wcl-a">Store credit amount</label><input class="in" id="wcl-a" inputmode="decimal" value="' + (val ? val.toFixed(2) : '') + '"></div><p class="hint">What they paid for one ' + esc(c.model) + (num((o.final || o).rate) ? ', with tax' : '') + '. It comes off that sale in your reports and goes on their account.</p>' : '<p class="err">Couldn’t find the sale for order ' + esc(c.code || '') + '. Give credit in Customers instead.</p>') :
+      '<p class="muted">Tell them why, like “lines from a pressure mark” or “flex cable torn”.</p>') +
     '<div class="f" style="margin-top:12px"><label for="wcl-r">Reply the shop sees' + (ok ? ' (optional)' : '') + '</label><input class="in" id="wcl-r" maxlength="200"></div><div class="err" id="wcl-err" role="alert"></div>',
-    '<button class="btn ghost" data-mclose>Go back</button><button class="btn' + (ok ? '' : ' danger') + '" id="wcl-ok">' + (ok ? 'Swap it' : 'Not covered') + '</button>');
+    '<button class="btn ghost" data-mclose>Go back</button><button class="btn' + (ok ? '' : ' danger') + '" id="wcl-ok"' + (ok && !sale ? ' disabled' : '') + '>' + (ok ? 'Give store credit' : 'Not covered') + '</button>');
   $('#wcl-ok', m).addEventListener('click', function(){
-    var r = $('#wcl-r', m).value.trim();
-    if (!ok && r.length < 3) { $('#wcl-err', m).textContent = 'Write a short reason for the shop.'; return; }
-    var st = ok && $('#wcl-st', m) && $('#wcl-st', m).checked;
-    var p = {status:ok ? 'ok' : 'no', reply:r.slice(0, 200), doneAt:Date.now(), doneBy:who()};
-    m.remove(); Object.assign(c, p); render();
-    retryOnce(function(){ return S.db.doc('wsclaims/' + c.id).update(p); }).then(function(){ if (st) stockQty(c.itemId, -1); toast(ok ? 'Marked as swapped' : 'Marked not covered'); }).catch(writeErr);
+    var r = $('#wcl-r', m).value.trim(), err = $('#wcl-err', m);
+    if (!ok && r.length < 3) { err.textContent = 'Write a short reason for the shop.'; return; }
+    var amt = ok ? r2(num($('#wcl-a', m).value)) : 0;
+    if (ok && !(amt > 0)) { err.textContent = 'Type the store credit amount.'; return; }
+    if (ok && amt > left) { err.textContent = 'That sale only has ' + money(left) + ' left that can be credited.'; return; }
+    var p = {status:ok ? 'credit' : 'no', reply:r.slice(0, 200), doneAt:Date.now(), doneBy:who()};
+    if (ok) p.credit = amt;
+    m.remove(); Object.assign(c, p);
+    var done = function(){ retryOnce(function(){ return S.db.doc('wsclaims/' + c.id).update(p); }).then(function(){ toast(ok ? money(amt) + ' store credit added for ' + (c.shop || 'the shop') : 'Marked not covered'); wsPublishSoon(); }).catch(writeErr); };
+    if (!ok) { render(); done(); return; }
+    var rate = num(sale.taxRate), rec = {id:uid(), at:Date.now(), amt:amt, how:'Store credit', reason:'Warranty', note:('Bad screen: ' + c.model + ' · claim').slice(0, 120), by:who(), tax:rate ? rHE(amt - amt / (1 + rate / 100)) : 0, claim:c.id};
+    var list = refundsOf(sale).concat([rec]); sale.refunds = list; render();
+    retryOnce(function(){ return S.db.doc('sales/' + sale.id).update({refunds:list}); }).then(done).catch(writeErr);
+  });
+}
+/* keep each shop's store credit balance on their account so 210iparts.com can show it */
+function wsCreditSync(){
+  if (!S.sales || !S.wsShops) return;
+  S.wsShops.forEach(function(s){
+    if (s.status !== 'approved' || digits(s.phone).length < 10) return;
+    var bal = creditOf(custKey({phone:s.phone}));
+    if (r2(bal) === r2(num(s.credit))) return;
+    s.credit = bal;
+    S.db.doc('wholesalers/' + s.id).update({credit:bal}).catch(function(){});
   });
 }
 
