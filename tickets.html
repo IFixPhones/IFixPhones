@@ -611,7 +611,12 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 .cpasq{max-width:520px}
 .cpadays{margin-top:14px}.cpadays summary{cursor:pointer}
 .cpag .rtable tr.tb td{border-top:1px solid var(--line)}
-.grecaptcha-badge{visibility:hidden!important}.rcnote{font-size:11px;color:#86868b;line-height:1.4}.rcnote a{color:inherit;text-decoration:underline}</style>
+.grecaptcha-badge{visibility:hidden!important}.rcnote{font-size:11px;color:#86868b;line-height:1.4}.rcnote a{color:inherit;text-decoration:underline}
+.wsl{margin-top:8px;font-size:14px}.wsl td{padding:5px 0;border-bottom:1px solid var(--mist)}.wsl td:first-child{width:38px;color:var(--graphite)}
+.wssum{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;font-size:13.5px;color:var(--graphite);margin-top:6px}.wssum b{font-size:16px;color:var(--ink)}
+.wsp td{vertical-align:middle}.wspin{width:96px;padding:7px 9px;text-align:right;display:inline-block}.wstog{width:20px;height:20px;accent-color:var(--blue)}
+@media (max-width:620px){.wspin{width:78px}.wsp .hide-s{display:none}}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -699,7 +704,7 @@ var DEFAULT_TECHS = ['Mark','Ray','David'];
 var SUPPLIERS = ['MobileSentrix','XcellParts/Balad','Phone LCD Parts','JK','Amazon','Other'];
 var PSTAT = [['needed','Needs order'],['ordered','Ordered'],['arrived','Arrived'],['used','Installed']];
 var PSMAP = {}; PSTAT.forEach(function(p){ PSMAP[p[0]] = p[1]; });
-var VIEWS = [['tickets','Tickets'],['bookings','Bookings'],['parts','Parts'],['buyback','Buyback'],['customers','Customers'],['reports','Reports'],['settings','Settings']];
+var VIEWS = [['tickets','Tickets'],['bookings','Bookings'],['parts','Parts'],['buyback','Buyback'],['customers','Customers'],['wholesale','Wholesale'],['reports','Reports'],['settings','Settings']];
 var SHOP = {name:'iFixPhones', addr:'9055 Marbach Rd, Suite 105, San Antonio, TX', shop:'(210) 773-3548', mobile:'(210) 724-2800', web:'ifixphones.net'};
 
 /* ---------- state ---------- */
@@ -1093,6 +1098,7 @@ function pushPhone(title, msg){
 }
 
 function startData(){
+  if (/^#wholesale/.test(location.hash || '')) { S.view = 'wholesale'; try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {} }
   var db = firebase.firestore();
   seenTickets = null; seenReqs = null; S.reqs = []; S.reqsErr = false;
   S.db = db; S.status = 'loading'; render();
@@ -1127,6 +1133,7 @@ function startData(){
   }, function(){}));
   unsubs.push(db.collection('customers').onSnapshot(function(snap){ var o = {}; snap.docs.forEach(function(d){ o[d.id] = clone(d.data()); }); S.custs = o; render(); }, function(){}));
   unsubs.push(db.collection('sales').orderBy('at','desc').limit(3000).onSnapshot(function(snap){ var all = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); S.sales = all.filter(function(x){ return !x.void; }); S.salesGone = all.filter(function(x){ return x.void; }); render(); }, function(){ S.sales = S.sales || []; }));
+  wsListen(db);
   unsubs.push(db.collection('giftcards').orderBy('at','desc').limit(3000).onSnapshot(function(snap){ S.gcs = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){ S.gcs = S.gcs || []; }));
   unsubs.push(db.collection('expenses').orderBy('at','desc').limit(1500).onSnapshot(function(snap){ S.exp = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){}));
   unsubs.push(db.collection('clock').orderBy('in','desc').limit(400).onSnapshot(function(snap){ S.clock = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){}));
@@ -1236,10 +1243,11 @@ function render(){
   if (S.status === 'ready' && !S.cacheOnly) backfillStatus();
   if (keep) { var ke = document.getElementById(keep.id); if (ke && app.contains(ke)) { ke.value = keep.v; if (document.activeElement !== ke) ke.focus(); if (keep.s != null) try { ke.setSelectionRange(keep.s, keep.e); } catch(e) {} } }
   if (S.status === 'ready' && /#t=\d+/.test(location.hash||'')) setTimeout(checkHash, 50);
+  wsPublishSoon();
 }
 
 function newReqCount(){ return (S.reqs||[]).filter(function(r){ return r.status === 'new'; }).length; }
-function tabBadge(v){ if (v === 'parts') { var lc = lowCount(); return lc ? '<span class="tbadge" style="background:#b25000" aria-label="'+lc+' running low">'+lc+'</span>' : ''; } if (v !== 'bookings') return ''; var n = newReqCount(); return n ? '<span class="tbadge" aria-label="'+n+' new">'+n+'</span>' : ''; }
+function tabBadge(v){ if (v === 'wholesale') { var wn = wsCount(); return wn ? '<span class="tbadge" aria-label="'+wn+' new">'+wn+'</span>' : ''; } if (v === 'parts') { var lc = lowCount(); return lc ? '<span class="tbadge" style="background:#b25000" aria-label="'+lc+' running low">'+lc+'</span>' : ''; } if (v !== 'bookings') return ''; var n = newReqCount(); return n ? '<span class="tbadge" aria-label="'+n+' new">'+n+'</span>' : ''; }
 function topbar(){
   var tabs = VIEWS.map(function(t){
     return '<button data-act="view" data-v="'+t[0]+'" aria-pressed="'+(S.view===t[0])+'">'+t[1]+tabBadge(t[0])+'</button>';
@@ -1272,6 +1280,7 @@ function body(){
   if (S.view === 'parts') return note + partsView();
   if (S.view === 'reports') return note + (locked('reports') ? lockedView('reports') : ownBar('reports') + reportsView());
   if (S.view === 'settings') return note + (locked('settings') ? lockedView('settings') : ownBar('settings') + settingsView());
+  if (S.view === 'wholesale') return note + (locked('wholesale') ? lockedView('wholesale') : ownBar('wholesale') + wsView());
   if (S.view === 'bookings') return note + bookingsView();
   if (S.view === 'buyback') return note + buybackView();
   return note + ticketsView();
@@ -1446,14 +1455,15 @@ function rStats(a, b){
   var refundPre = r2(refunds.reduce(function(s2,r){ return s2 + num(r.x.amt) - num(r.x.tax); }, 0));
   var tAcc = r2(paid.reduce(function(s2,t){ return s2 + accRev(t); }, 0));
   var repRev = r2(paid.reduce(function(s2,t){ return s2 + netSales(t); }, 0) - tAcc);
-  var saleRev = r2(sales.reduce(function(s2,x){ return s2 + num(x.sub); }, 0));
+  var saleRev = r2(sales.reduce(function(s2,x){ return s2 + (x.ws ? 0 : num(x.sub)); }, 0));
+  var wsSales = sales.filter(function(x){ return x.ws; }), wsRev = r2(wsSales.reduce(function(s2,x){ return s2 + num(x.sub); }, 0)), wsCost = r2(wsSales.reduce(function(s2,x){ return s2 + num(x.cost); }, 0));
   var accTotal = r2(tAcc + saleRev);
-  var partCost = r2(paid.reduce(function(s2,t){ return s2 + partsCost(t); }, 0));
+  var partCost = r2(paid.reduce(function(s2,t){ return s2 + partsCost(t); }, 0) + wsCost);
   var exps = (S.exp||[]).filter(function(x){ return inR(x.at); });
   var expTotal = r2(exps.reduce(function(s2,x){ return s2 + num(x.amt); }, 0));
   var bbSold = (S.bb||[]).filter(function(x){ return x.status === 'sold' && inR(x.soldAt); });
   var bbP = r2(bbSold.reduce(function(s2,x){ return s2 + bbProfit(x); }, 0));
-  var salesNet = r2(repRev + accTotal - refundPre);
+  var salesNet = r2(repRev + accTotal + wsRev - refundPre);
   var done = S.tickets.filter(function(t){ return t.status === 'done' && inR(t.pickedUpAt || t.paidAt || t.updatedAt); });
   var rd = done.map(function(t){ var r = readyTs(t); return r && r > t.createdAt ? {t:t, ms:r - t.createdAt, same:sameDay(r, t.createdAt)} : null; }).filter(Boolean);
   var created = S.tickets.filter(function(t){ return inR(t.createdAt) && t.status !== 'cancel'; });
@@ -1461,7 +1471,7 @@ function rStats(a, b){
   var taxC = r2(paid.reduce(function(s2,t){ return s2 + allTax(t); }, 0) + sales.reduce(function(s2,x){ return s2 + num(x.tax) + num(x.surTax); }, 0) - refunds.reduce(function(s2,r){ return s2 + num(r.x.tax); }, 0));
   var orders = paid.length + sales.length;
   return {paid:paid, sales:sales, refunds:refunds, refundPre:refundPre, refundAmt:r2(refunds.reduce(function(s2,r){ return s2 + num(r.x.amt); }, 0)),
-    repRev:repRev, accTotal:accTotal, partCost:partCost, exps:exps, expTotal:expTotal, bbSold:bbSold, bbP:bbP, salesNet:salesNet,
+    repRev:repRev, accTotal:accTotal, wsRev:wsRev, wsN:wsSales.length, partCost:partCost, exps:exps, expTotal:expTotal, bbSold:bbSold, bbP:bbP, salesNet:salesNet,
     profit:r2(salesNet - partCost - expTotal + bbP), margin: salesNet > 0 ? (salesNet - partCost) / salesNet : null,
     done:done, created:created, rd:rd, avgReady: rd.length ? rd.reduce(function(s2,x){ return s2 + x.ms; }, 0) / rd.length : 0,
     sameDayPct: rd.length ? rd.filter(function(x){ return x.same; }).length / rd.length : null,
@@ -1775,7 +1785,7 @@ function cpaData(a, b){
   var st = rStats(a, b), inR = function(ts){ return ts >= a && ts < b; };
   var disc = r2(st.paid.reduce(function(s2,t){ return s2 + discountAmt(t); }, 0));
   var cardX = r2(st.paid.reduce(function(s2,t){ return s2 + cardFees(t); }, 0) + st.sales.reduce(function(s2,x){ return s2 + num(x.surcharge) - num(x.surTax); }, 0));
-  var items = r2(st.repRev + st.accTotal);
+  var items = r2(st.repRev + st.accTotal + num(st.wsRev));
   var exempt = r2(st.paid.filter(function(t){ return t.taxExempt; }).reduce(function(s2,t){ return s2 + netSales(t) + cardFees(t); }, 0) + st.sales.filter(function(x){ return x.taxExempt; }).reduce(function(s2,x){ return s2 + num(x.sub) + num(x.surcharge); }, 0));
   var net = r2(items + cardX - st.refundPre);
   var gifts = r2((S.gcs||[]).filter(function(g){ return num(g.amt) && inR(g.at); }).reduce(function(s2,g){ return s2 + num(g.amt); }, 0));
@@ -1886,10 +1896,11 @@ function reportsView(){
     kpi('Check-in to ready', fmtDur(st.avgReady), delta(st.avgReady || null, pv.avgReady || null, null, true), 'average') +
     kpi('Comebacks', pctTxt(st.comebackPct), delta(st.comebackPct, pv.comebackPct, 'pct', true), st.comebacks + ' warranty return' + (st.comebacks === 1 ? '' : 's')) +
   '</div>';
-  var mixMax = Math.max(st.repRev, st.accTotal, st.bbP, 1);
+  var mixMax = Math.max(st.repRev, st.accTotal, num(st.wsRev), st.bbP, 1);
   var money1 = '<div class="panel"><h2>Where the money comes from</h2><p class="d">Before sales tax.</p><table class="rtable"><tbody>' +
     '<tr><td>Repairs</td><td style="width:38%">'+hbar(st.repRev, mixMax)+'</td><td class="right amt">'+money(st.repRev)+'</td></tr>' +
     '<tr><td>Cases, protectors and services</td><td>'+hbar(st.accTotal, mixMax)+'</td><td class="right amt">'+money(st.accTotal)+'</td></tr>' +
+    (st.wsRev ? '<tr><td>Wholesale · 210 iParts ('+st.wsN+')</td><td>'+hbar(st.wsRev, mixMax)+'</td><td class="right amt">'+money(st.wsRev)+'</td></tr>' : '') +
     (st.refundPre ? '<tr><td>Refunds</td><td></td><td class="right amt" style="color:var(--red)">−'+money(st.refundPre)+'</td></tr>' : '') +
     '<tr><td><b>Sales</b></td><td></td><td class="right amt"><b>'+money(st.salesNet)+'</b></td></tr>' +
     '<tr><td>Part costs</td><td></td><td class="right amt">'+neg(st.partCost)+'</td></tr>' +
@@ -1953,7 +1964,7 @@ function reportDoc(){
   var k = function(l, v){ return '<div><b>'+v+'</b><span>'+l+'</span></div>'; };
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>iFixPhones report · '+esc(R.label)+'</title><style>'+css+'</style></head><body><h1>iFixPhones · Report</h1><div>'+esc(R.label)+' · printed '+esc(dt(Date.now()))+' by '+esc(who())+'</div>' +
     '<div class="k">'+k('Sales', money(st.salesNet))+k('Profit', money(st.profit))+k('Repairs done', st.done.length)+k('Average ticket', st.avgTicket ? money(st.avgTicket) : '—')+k('Profit margin', pctTxt(st.margin))+k('Same-day repairs', pctTxt(st.sameDayPct))+k('Check-in to ready', fmtDur(st.avgReady))+k('Comebacks', pctTxt(st.comebackPct))+'</div>' +
-    '<h2>Money</h2><table>'+tr('Repairs', money(st.repRev))+tr('Cases, protectors and services', money(st.accTotal))+(st.refundPre ? tr('Refunds', '−'+money(st.refundPre)) : '')+tr('<b>Sales</b>', '<b>'+money(st.salesNet)+'</b>')+tr('Part costs', '−'+money(st.partCost))+tr('Expenses', '−'+money(st.expTotal))+tr('Phones resold (profit)', money(st.bbP))+tr('<b>Profit</b>', '<b>'+money(st.profit)+'</b>')+tr('Sales tax collected', money(st.taxC))+'</table>' +
+    '<h2>Money</h2><table>'+tr('Repairs', money(st.repRev))+tr('Cases, protectors and services', money(st.accTotal))+(st.wsRev ? tr('Wholesale · 210 iParts', money(st.wsRev)) : '')+(st.refundPre ? tr('Refunds', '−'+money(st.refundPre)) : '')+tr('<b>Sales</b>', '<b>'+money(st.salesNet)+'</b>')+tr('Part costs', '−'+money(st.partCost))+tr('Expenses', '−'+money(st.expTotal))+tr('Phones resold (profit)', money(st.bbP))+tr('<b>Profit</b>', '<b>'+money(st.profit)+'</b>')+tr('Sales tax collected', money(st.taxC))+'</table>' +
     '<h2>Repairs that make money</h2>' + repairTable(st.paid).replace(/<button[^>]*>|<\/button>|<details[\s\S]*?<\/details>/g, '').replace(/<td style="width:18%" class="hide-s">[\s\S]*?<\/td>/g, '') +
     '<h2>Screens</h2>' + screensBlock(st).replace(/<details[\s\S]*?<\/details>/g, '') + '<h2>Screens by supplier</h2>' + supplierBlock(st) +
     '<h2>Technicians</h2>' + techBlock(st, R.a, R.b) +
@@ -2113,8 +2124,8 @@ function settingsView(){
   return '<div class="setwrap">' + nav + '<div class="setmain">' + body + '</div></div>';
 }
 /* ---------- owner PIN ---------- */
-var LOCKS = [['reports','Reports','Sales, profit, the close-out and exports'],['settings','Settings',''],['refund','Refunds and undoing payments','Also cancelling a gift card'],['delete','Deleting tickets, quick sales and buyback records',''],['credit','Changing store credit','']];
-var LOCK_WHY = {reports:'to open Reports', settings:'to open Settings', refund:'to give a refund or undo a payment', delete:'to delete this', credit:'to change store credit'};
+var LOCKS = [['reports','Reports','Sales, profit, the close-out and exports'],['settings','Settings',''],['refund','Refunds and undoing payments','Also cancelling a gift card'],['delete','Deleting tickets, quick sales and buyback records',''],['credit','Changing store credit',''],['wholesale','Wholesale','210 iParts orders, shops and prices']];
+var LOCK_WHY = {reports:'to open Reports', settings:'to open Settings', refund:'to give a refund or undo a payment', delete:'to delete this', credit:'to change store credit', wholesale:'to open Wholesale'};
 var OWN_MIN = 15, ownMem = 0, ownT = null;
 function ownPin(){ var p = S.settings.ownerPin; return p && p.h && p.s ? p : null; }
 function ownLocks(){ var l = S.settings.ownerLock; if (l && typeof l === 'object') return l; var d = {}; LOCKS.forEach(function(x){ d[x[0]] = true; }); return d; }
@@ -2243,8 +2254,8 @@ function ownerPanel(){
   '</div>';
 }
 function lockedView(v){
-  var n = v === 'reports' ? 'Reports' : 'Settings';
-  return '<div class="panel empty lockv"><div class="lockic" aria-hidden="true">🔒</div><h3>' + n + ' are for the owner</h3><p>Enter the owner PIN to open them.</p><button class="btn" data-act="ownunlock" data-v="' + v + '">Enter PIN</button></div>';
+  var n = v === 'reports' ? 'Reports are' : v === 'wholesale' ? 'Wholesale is' : 'Settings are';
+  return '<div class="panel empty lockv"><div class="lockic" aria-hidden="true">🔒</div><h3>' + n + ' for the owner</h3><p>Enter the owner PIN to open them.</p><button class="btn" data-act="ownunlock" data-v="' + v + '">Enter PIN</button></div>';
 }
 function ownBar(v){
   if (!ownPin() || !ownLocks()[v]) return '';
@@ -5610,6 +5621,447 @@ async function exportCsv(){
 /* ---------- events ---------- */
 document.addEventListener('fullscreenchange', function(){ if (!document.fullscreenElement) document.body.classList.remove('board-full'); });
 
+/* ---------- 210 iParts wholesale (orders, shops, prices) ---------- */
+var WS_DEF = {on:true, hold:3, tiers:[], zelle:'', pickup:'9055 Marbach Rd, Suite 105, San Antonio, TX 78245', hours:'Mon–Sat 10am–8pm · Sun 12–6pm', phone:'(210) 773-3548', brand:'JK', warrantyDays:30};
+var WS_ST = {new:'New', confirmed:'Confirmed', ready:'Ready for pickup', done:'Picked up', cancelled:'Cancelled'};
+var WS_PAY = ['Zelle','Cash','Credit card','Debit card','Apple / Google Pay'];
+var wsPubT = null, seenWs = null;
+function wsCfg(){ var o = Object.assign({}, WS_DEF, S.settings.ws || {}); if (!Array.isArray(o.tiers)) o.tiers = WS_DEF.tiers; return o; }
+function wsTaxRate(){ return S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate); }
+function wsLabel(g){ var b = wsCfg().brand; return (b ? b + ' ' : '') + (g === 'oled' ? 'Soft OLED' : 'Incell'); }
+function wsModels(){ return (CATALOG['Apple iPhone'] || []).filter(function(m){ var x = /iPhone (\d+)/.exec(m); return (x && +x[1] >= 11) || /iPhone Air/.test(m); }); }
+function wsRows(){
+  var out = [];
+  wsModels().forEach(function(m){ partTypes('Apple iPhone', m).forEach(function(pt){
+    var g = pt === 'Screen · OLED' ? 'oled' : pt === 'Screen · Incell' ? 'incell' : '';
+    if (g) { var id = stockId('Apple iPhone', m, pt); out.push({id:id, model:m, part:pt, grade:g, item:invById(id)}); }
+  }); });
+  return out;
+}
+function wsAvail(i){ return i ? Math.max(0, num(i.qty) - num(wsCfg().hold)) : 0; }
+function wsTiers(){ return (wsCfg().tiers || []).map(function(t){ return {n:Math.round(num(t && t.n)), pct:num(t && t.pct)}; }).filter(function(t){ return t.n > 0 && t.pct > 0; }).sort(function(a, b){ return a.n - b.n; }); }
+function wsTotals(lines, exempt){
+  var sub = 0, oledSub = 0, oledQty = 0;
+  lines.forEach(function(l){ var a = num(l.qty) * num(l.price); sub += a; if (l.grade === 'oled') { oledSub += a; oledQty += num(l.qty); } });
+  sub = r2(sub); oledSub = r2(oledSub);
+  var pct = 0; wsTiers().forEach(function(t){ if (oledQty >= t.n) pct = t.pct; });
+  var disc = pct ? rHE(oledSub * pct / 100) : 0, net = r2(sub - disc), rate = exempt ? 0 : wsTaxRate(), tax = rate ? rHE(net * rate / 100) : 0;
+  return {sub:sub, oledQty:oledQty, pct:pct, disc:disc, net:net, rate:rate, tax:tax, total:r2(net + tax)};
+}
+function wsShop(uid){ return (S.wsShops || []).filter(function(s){ return s.id === uid; })[0]; }
+function wsOrder(id){ return (S.wsOrders || []).filter(function(o){ return o.id === id; })[0]; }
+function wsCount(){ return (S.wsOrders || []).filter(function(o){ return o.status === 'new'; }).length + (S.wsShops || []).filter(function(s){ return s.status === 'pending'; }).length + (S.wsClaims || []).filter(function(c){ return c.status === 'open'; }).length; }
+function wsListen(db){
+  unsubs.push(db.collection('wsorders').orderBy('createdAt', 'desc').limit(400).onSnapshot(function(snap){
+    S.wsOrders = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; });
+    if (seenWs && !snap.metadata.fromCache) snap.docChanges().forEach(function(ch){
+      if (ch.type !== 'added' || seenWs[ch.doc.id] || ch.doc.metadata.hasPendingWrites) return;
+      var o = ch.doc.data() || {};
+      alertNew('New 210 iParts order', (o.shop || '') + ' · ' + (o.items || []).reduce(function(a, l){ return a + num(l.qty); }, 0) + ' screens · ' + money(o.total), function(){ S.view = 'wholesale'; S.wsMode = 'orders'; render(); });
+    });
+    if (!snap.metadata.fromCache) { seenWs = {}; S.wsOrders.forEach(function(o){ seenWs[o.id] = 1; }); }
+    render();
+  }, function(){ S.wsErr = true; render(); }));
+  unsubs.push(db.collection('wholesalers').onSnapshot(function(snap){ S.wsShops = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){ S.wsErr = true; }));
+  unsubs.push(db.doc('public/wsimg').onSnapshot(function(snap){ var d = snap.exists ? clone(snap.data()) : {}; S.wsImg = {g:d.g || {}, i:d.i || {}}; render(); }, function(){}));
+  unsubs.push(db.collection('wsclaims').orderBy('createdAt', 'desc').limit(200).onSnapshot(function(snap){ S.wsClaims = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }); render(); }, function(){}));
+}
+
+/* publish the price list the 210 iParts site reads (only when something changed) */
+function wsCatalog(){
+  var c = wsCfg(), items = [], pub = [];
+  if (c.on) wsRows().forEach(function(r){
+    var i = r.item; if (!i || !i.wsOn || !(num(i.wsPrice) > 0)) return;
+    var av = wsAvail(i);
+    items.push({id:r.id, model:r.model, grade:r.grade, price:r2(num(i.wsPrice)), avail:av});
+    pub.push({id:r.id, model:r.model, grade:r.grade, inStock:av > 0});
+  });
+  var set = {tiers:wsTiers(), cardPct:surRate(), taxRate:wsTaxRate(), warrantyDays:Math.round(num(c.warrantyDays)) || 30, brand:String(c.brand || ''), pickup:String(c.pickup || ''), hours:String(c.hours || ''), phone:String(c.phone || ''), closed:!c.on};
+  return {priv:{items:items, set:{zelle:String(c.zelle || '')}}, pub:{items:pub, set:set}};
+}
+function wsPublishSoon(){
+  if (S.status !== 'ready' || !S.canWrite || !S.invLoaded || !S.settingsLoaded || S.cacheOnly || !S.db) return;
+  if (!S.settings.ws && !(S.inv || []).some(function(i){ return i.wsOn; })) return; // wholesale never set up
+  clearTimeout(wsPubT); wsPubT = setTimeout(wsPublish, 1200);
+}
+function wsSig(c){ return JSON.stringify([c.priv.items, c.priv.set, c.pub.items, c.pub.set]); }
+function wsPublish(){
+  if (S.wsPubSig === undefined) {
+    S.wsPubSig = null;
+    Promise.all([S.db.doc('wholesale/catalog').get(), S.db.doc('public/wscatalog').get()]).then(function(r){
+      var a = r[0].exists ? r[0].data() : null, b = r[1].exists ? r[1].data() : null;
+      S.wsPubSig = a && b ? wsSig({priv:{items:a.items || [], set:a.set || {}}, pub:{items:b.items || [], set:b.set || {}}}) : '';
+      wsPublish();
+    }).catch(function(){ S.wsPubSig = undefined; S.wsPubErr = true; render(); });
+    return;
+  }
+  if (S.wsPubSig === null) return;
+  var c = wsCatalog(), sig = wsSig(c);
+  if (sig === S.wsPubSig) return;
+  var now = Date.now(), prev = S.wsPubSig; S.wsPubSig = sig;
+  Promise.all([S.db.doc('wholesale/catalog').set({items:c.priv.items, set:c.priv.set, at:now}), S.db.doc('public/wscatalog').set({items:c.pub.items, set:c.pub.set, at:now})])
+    .then(function(){ if (S.wsPubErr) { S.wsPubErr = false; render(); } })
+    .catch(function(){ S.wsPubSig = prev; S.wsPubErr = true; render(); });
+}
+
+/* ---------- view ---------- */
+function wsView(){
+  if (S.wsErr) return '<div class="panel empty"><h3>Wholesale can’t load</h3><p>Update the Firebase rules with the 210 iParts part (see the setup steps), then reload.</p></div>';
+  S.wsMode = S.wsMode || 'orders';
+  var nNew = (S.wsOrders || []).filter(function(o){ return o.status === 'new'; }).length, nShop = (S.wsShops || []).filter(function(s){ return s.status === 'pending'; }).length, nCl = (S.wsClaims || []).filter(function(c){ return c.status === 'open'; }).length;
+  var b = function(n){ return n ? ' <span class="tbadge">' + n + '</span>' : ''; };
+  var c = wsCfg();
+  var bar = '<div class="bkbar"><div class="seg" role="group" aria-label="Wholesale view"><button data-ws="mode" data-v="orders" aria-pressed="' + (S.wsMode === 'orders') + '">Orders' + b(nNew) + '</button><button data-ws="mode" data-v="shops" aria-pressed="' + (S.wsMode === 'shops') + '">Shops' + b(nShop) + '</button><button data-ws="mode" data-v="prices" aria-pressed="' + (S.wsMode === 'prices') + '">Prices</button><button data-ws="mode" data-v="claims" aria-pressed="' + (S.wsMode === 'claims') + '">Warranty' + b(nCl) + '</button></div>' +
+    '<span class="grow" style="flex:1"></span><a class="btn sm ghost" href="https://210iparts.com" target="_blank" rel="noopener">Open 210iparts.com</a></div>';
+  var note = (!c.on ? '<div class="notice warn">210 iParts is paused. Shops can’t see prices or order. Turn it on in Prices → Settings.</div>' : '') + (S.wsPubErr ? '<div class="notice warn">Couldn’t update the 210 iParts price list. Check the internet, or update the Firebase rules.</div>' : '');
+  return bar + note + (S.wsMode === 'shops' ? wsShopsView() : S.wsMode === 'prices' ? wsPricesView() : S.wsMode === 'claims' ? wsClaimsView() : wsOrdersView());
+}
+function wsOrdersView(){
+  var all = S.wsOrders || [];
+  if (!all.length) return '<div class="panel empty"><h3>No orders yet</h3><p>When an approved shop orders on 210iparts.com, it shows up here with a ding.</p></div>';
+  var g = function(st){ return all.filter(function(o){ return o.status === st; }).sort(function(a, b){ return a.createdAt - b.createdAt; }); };
+  var since = Date.now() - 30 * 864e5, past = all.filter(function(o){ return (o.status === 'done' || o.status === 'cancelled') && (o.doneAt || o.cancelledAt || o.createdAt) > since; });
+  var sec = function(t, list){ return list.length ? '<h3 class="bkh">' + t + '</h3>' + list.map(wsOrderBox).join('') : ''; };
+  var open = g('new').length + g('confirmed').length + g('ready').length;
+  var wk = all.filter(function(o){ return o.status === 'done' && o.doneAt > Date.now() - 7 * 864e5; });
+  var head = '<div class="rgrid"><div class="stat"><b>' + open + '</b><span>Open orders</span></div><div class="stat"><b>' + money(wk.reduce(function(a, o){ return a + num((o.final || o).net); }, 0)) + '</b><span>Picked up, last 7 days (before tax)</span></div><div class="stat"><b>' + wk.reduce(function(a, o){ return a + (o.final || o).items.reduce(function(x, l){ return x + num(l.qty); }, 0); }, 0) + '</b><span>Screens sold, last 7 days</span></div></div>';
+  return head + sec('New · confirm stock and price', g('new')) + sec('Confirmed · pull and bag them', g('confirmed')) + sec('Ready for pickup', g('ready')) +
+    (!open ? '<div class="panel empty" style="padding:30px"><h3>All caught up</h3><p>No open orders right now.</p></div>' : '') +
+    (past.length ? '<details class="panel" style="padding:14px 18px"' + '><summary class="link" style="font-weight:600">Last 30 days · ' + past.length + ' done or cancelled</summary><div style="margin-top:10px">' + past.sort(function(a, b){ return (b.doneAt || b.cancelledAt || b.createdAt) - (a.doneAt || a.cancelledAt || a.createdAt); }).map(wsOrderBox).join('') + '</div></details>' : '');
+}
+function wsOrderBox(o){
+  var f = o.final || o, shop = wsShop(o.uid) || {}, n = (f.items || []).reduce(function(a, l){ return a + num(l.qty); }, 0);
+  var stTag = {new:'<span class="tagk" style="background:#e30000;color:#fff">New</span>', confirmed:'<span class="tagk" style="background:#fff1e0;color:#a04a00">Confirmed</span>', ready:'<span class="tagk ok">Ready</span>', done:'<span class="tagk gr">Picked up</span>', cancelled:'<span class="tagk gr">Cancelled</span>'}[o.status] || '';
+  var warn = [];
+  var rows = (f.items || []).map(function(l){
+    var i = invById(l.id), shelf = i ? num(i.qty) : 0, extra = '';
+    if (o.status === 'new') {
+      if (shelf < num(l.qty)) { extra += ' <span class="tagk" style="background:#fdecea;color:#c9302c">' + shelf + ' on shelf</span>'; warn.push(l.model); }
+      if (i && num(i.wsPrice) && r2(num(i.wsPrice)) !== r2(num(l.price))) extra += ' <span class="tagk q">now ' + money(i.wsPrice) + '</span>';
+    }
+    return '<tr><td>' + num(l.qty) + ' ×</td><td>' + esc(l.model) + ' <span class="t2">' + esc(l.label || wsLabel(l.grade)) + '</span>' + extra + '</td><td class="right amt">' + money(num(l.qty) * num(l.price)) + '</td></tr>';
+  }).join('');
+  var sums = '<div class="wssum">' + (f.disc ? '<span>Bulk OLED ' + f.pct + '% −' + money(f.disc) + '</span>' : '') + '<span>' + (f.rate ? 'Tax ' + money(f.tax) : 'Tax-free') + '</span><b>' + money(o.status === 'done' && o.pay ? o.pay.amount : f.total) + (o.status === 'done' && o.pay ? ' · ' + esc(o.pay.method) : '') + '</b></div>';
+  var ph = shop.phone || o.phone, first = String(shop.name || o.name || '').split(' ')[0];
+  var readyMsg = 'Hi ' + first + ', your 210 iParts order ' + o.code + ' is ready for pickup at ' + wsCfg().pickup + '. Total ' + money(f.total) + ' (cash or Zelle). Please test the screens at the counter. Thanks!';
+  var acts = '';
+  if (o.status === 'new') acts = '<button class="btn sm" data-ws="confirm" data-id="' + esc(o.id) + '">Confirm order</button>';
+  else if (o.status === 'confirmed') acts = '<button class="btn sm" data-ws="ready" data-id="' + esc(o.id) + '">Mark ready</button>';
+  else if (o.status === 'ready') acts = '<button class="btn sm" data-ws="pickup" data-id="' + esc(o.id) + '">Picked up and paid</button><a class="btn sm ghost" href="sms:' + esc(e164(ph)) + '?&body=' + encodeURIComponent(readyMsg) + '">Text them it’s ready</a>';
+  if (o.status !== 'done' && o.status !== 'cancelled') acts += '<a class="btn sm ghost" href="tel:' + esc(e164(ph)) + '">Call</a><button class="btn sm ghost" data-ws="print" data-id="' + esc(o.id) + '">Print</button><button class="link red" data-ws="cancel" data-id="' + esc(o.id) + '">Cancel</button>';
+  else acts += '<button class="btn sm ghost" data-ws="print" data-id="' + esc(o.id) + '">' + (o.status === 'done' ? 'Receipt' : 'Print') + '</button>';
+  return '<div class="bk' + (o.status === 'new' ? ' new' : '') + '" id="wso-' + esc(o.id) + '"><div>' +
+    '<div class="when">' + esc(o.code) + ' · ' + n + ' screen' + (n === 1 ? '' : 's') + '</div>' +
+    '<div class="who"><b>' + esc(shop.shop || o.shop) + '</b> · ' + esc(shop.name || o.name || '') + ' · <a href="tel:' + esc(e164(ph)) + '">' + esc(fmtPhone(ph)) + '</a></div>' +
+    '<table class="rtable wsl"><tbody>' + rows + '</tbody></table>' + sums +
+    (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
+    (o.shopNote ? '<div class="meta">Note to shop: ' + esc(o.shopNote) + '</div>' : '') +
+    (warn.length ? '<div class="meta" style="color:var(--red)">Not enough on the shelf for ' + esc(warn.join(', ')) + '. Lower the quantity when you confirm.</div>' : '') +
+    '</div><div class="side">' + stTag + (f.rate ? '' : '<span class="tagk ok">Tax-free</span>') + '<span class="t2">' + esc(rel(o.createdAt)) + '</span></div><div class="acts">' + acts + '</div></div>';
+}
+
+/* confirm: prices come from today's price list, not from the order */
+function wsConfirmBox(o){
+  var shop = wsShop(o.uid) || {}, ex = !!shop.taxExempt;
+  var lines = (o.items || []).map(function(l){ var i = invById(l.id); return {id:l.id, model:l.model, grade:l.grade, label:wsLabel(l.grade), was:num(l.price), price:i && num(i.wsPrice) ? r2(num(i.wsPrice)) : num(l.price), want:num(l.qty), shelf:i ? num(i.qty) : 0, cost:i ? num(i.cost) : 0}; });
+  lines.forEach(function(l){ l.qty = Math.min(l.want, l.shelf); });
+  var m = modalShell('wsc', 'Confirm ' + esc(o.code) + ' · ' + esc(shop.shop || o.shop),
+    '<p class="muted" style="margin-bottom:10px">Check each screen is on the shelf. Prices are from your price list today. Confirming takes these screens off your stock.</p><div id="wsc-lines"></div><div id="wsc-sum" style="margin-top:10px"></div>' +
+    '<div class="f" style="margin-top:12px"><label for="wsc-note">Note to the shop (optional)</label><input class="in" id="wsc-note" maxlength="200" placeholder="Only had 3 of the 14 Pro Max"></div>' +
+    (ex ? '<p class="hint">Tax-free: resale certificate on file.</p>' : '<p class="hint">' + wsTaxRate() + '% sales tax. To make this shop tax-free, accept their resale certificate under Shops.</p>') + '<div class="err" id="wsc-err" role="alert"></div>',
+    '<button class="btn ghost" data-mclose>Not now</button><button class="btn" id="wsc-ok">Confirm</button>', true);
+  function draw(){
+    $('#wsc-lines', m).innerHTML = '<table class="items">' + lines.map(function(l, k){
+      return '<tr><td>' + esc(l.model) + '<div class="t2">' + esc(l.label) + ' · ' + l.shelf + ' on shelf' + (l.want > l.shelf ? ' · wanted ' + l.want : '') + '</div></td>' +
+        '<td style="width:84px"><input class="in" style="padding:8px;text-align:center" inputmode="numeric" aria-label="How many ' + esc(l.model) + '" data-wq="' + k + '" value="' + l.qty + '"></td>' +
+        '<td style="width:100px"><input class="in" style="padding:8px;text-align:right" inputmode="decimal" aria-label="Price each ' + esc(l.model) + '" data-wp="' + k + '" value="' + l.price.toFixed(2) + '">' + (l.was !== l.price ? '<div class="t2" style="text-align:right">was ' + money(l.was) + '</div>' : '') + '</td></tr>';
+    }).join('') + '</table>';
+    sum();
+  }
+  function sum(){
+    var T = wsTotals(lines.filter(function(l){ return l.qty > 0; }), ex);
+    $('#wsc-sum', m).innerHTML = '<div class="tot"><span>Subtotal</span><span>' + money(T.sub) + '</span></div>' + (T.disc ? '<div class="tot"><span>Bulk OLED deal (' + T.pct + '% on ' + T.oledQty + ')</span><span>−' + money(T.disc) + '</span></div>' : '') + '<div class="tot"><span>Sales tax' + (T.rate ? ' (' + T.rate + '%)' : ' (resale certificate)') + '</span><span>' + money(T.tax) + '</span></div><div class="tot b" style="font-size:19px"><span>Total, cash or Zelle</span><span>' + money(T.total) + '</span></div>';
+  }
+  m.addEventListener('input', function(e){
+    var q = e.target.getAttribute('data-wq'), p = e.target.getAttribute('data-wp');
+    if (q != null) lines[+q].qty = Math.max(0, Math.round(num(e.target.value)));
+    if (p != null) lines[+p].price = r2(num(e.target.value));
+    sum();
+  });
+  draw();
+  $('#wsc-ok', m).addEventListener('click', function(){
+    var err = $('#wsc-err', m), keep = lines.filter(function(l){ return l.qty > 0; });
+    var over = lines.filter(function(l){ return l.qty > l.shelf; })[0];
+    if (over) { err.textContent = 'Only ' + over.shelf + ' ' + over.model + ' on the shelf. Lower it, or add stock in Parts first.'; return; }
+    if (!keep.length) { err.textContent = 'Nothing left to sell. Cancel the order instead.'; return; }
+    if (keep.some(function(l){ return !(l.price > 0); })) { err.textContent = 'Every screen needs a price.'; return; }
+    var T = wsTotals(keep, ex), items = keep.map(function(l){ return {id:l.id, model:l.model, grade:l.grade, label:l.label, price:l.price, qty:l.qty}; });
+    var changed = lines.some(function(l){ return l.qty !== l.want || r2(l.price) !== r2(l.was); });
+    var patch = {status:'confirmed', confirmedAt:Date.now(), confirmedBy:who(), final:Object.assign({items:items, taxExempt:ex}, T), stock:keep.map(function(l){ return {id:l.id, qty:l.qty}; })};
+    var nt = $('#wsc-note', m).value.trim(); if (nt) patch.shopNote = nt.slice(0, 200);
+    if (changed) patch.priceNote = 'We updated your order to what we have and today’s prices. New total: ' + money(T.total) + '.';
+    m.remove();
+    o.status = 'confirmed'; Object.assign(o, patch); render();
+    var ref = S.db.doc('wsorders/' + o.id);
+    S.db.runTransaction(function(tx){ return tx.get(ref).then(function(d){ if (!d.exists || (d.data() || {}).status !== 'new') throw {code:'ws-gone'}; tx.update(ref, patch); }); }).then(function(){
+      keep.forEach(function(l){ stockQty(l.id, -l.qty); });
+      toast('Confirmed. ' + keep.reduce(function(a, l){ return a + l.qty; }, 0) + ' screens taken off your stock.');
+    }).catch(function(e){ if (e && e.code === 'ws-gone') { toast('The shop already cancelled this order. Nothing was taken off stock.'); render(); } else writeErr(e); });
+  });
+}
+function wsPickupBox(o){
+  var f = o.final || o, shop = wsShop(o.uid) || {}, c = wsCfg();
+  var m = modalShell('wsp', 'Picked up · ' + esc(o.code),
+    '<p class="muted">' + esc(shop.shop || o.shop) + ' · ' + (f.items || []).reduce(function(a, l){ return a + num(l.qty); }, 0) + ' screens</p>' +
+    '<div class="f" style="margin-top:12px"><label for="wsp-m">How they paid</label><select class="in" id="wsp-m">' + WS_PAY.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></div>' +
+    '<div id="wsp-amt" style="margin-top:12px;font-size:15px"></div>' +
+    '<label class="check" style="margin-top:12px" id="wsp-zw"><input type="checkbox" id="wsp-z"><span>I see the Zelle payment in <b>our bank app</b>. (A screenshot isn’t proof.)</span></label>' +
+    '<label class="check" style="margin-top:10px"><input type="checkbox" id="wsp-i"><span>They tested the screens at the counter. No cracks or damage.</span></label><div class="err" id="wsp-err" role="alert"></div>',
+    '<button class="btn ghost" data-mclose>Not now</button><button class="btn" id="wsp-ok">Done</button>');
+  function amt(){
+    var meth = $('#wsp-m', m).value, card = isCardM(meth) && surRate() > 0, extra = card ? cardFee(f.total, f.rate).all : 0;
+    $('#wsp-zw', m).style.display = meth === 'Zelle' ? '' : 'none';
+    $('#wsp-amt', m).innerHTML = (card ? 'Charge on Square: ' : 'Collect: ') + '<b style="font-size:22px">' + money(r2(f.total + extra)) + '</b>' + (card ? '<div class="t2">Card price: ' + surRate() + '% more than ' + money(f.total) + '.</div>' : '') + (meth === 'Zelle' && c.zelle ? '<div class="t2">Zelle to ' + esc(c.zelle) + '</div>' : '');
+    return {meth:meth, extra:extra, card:card};
+  }
+  m.addEventListener('change', amt); amt();
+  $('#wsp-ok', m).addEventListener('click', function(){
+    var a = amt(), err = $('#wsp-err', m);
+    if (a.meth === 'Zelle' && !$('#wsp-z', m).checked) { err.textContent = 'Check the Zelle payment in your bank app first.'; return; }
+    if (!$('#wsp-i', m).checked) { err.textContent = 'Have them test the screens first, then tick the box.'; return; }
+    var now = Date.now(), cost = r2((f.items || []).reduce(function(s2, l){ var i = invById(l.id); return s2 + num(l.qty) * (i ? num(i.cost) : 0); }, 0));
+    var x = {at:now, by:who(), items:(f.items || []).map(function(l){ return {k:'ws_' + l.id, name:l.model + ' screen · ' + (l.label || wsLabel(l.grade)), price:num(l.price), qty:num(l.qty)}; }).concat(f.disc ? [{k:'ws_disc', name:'Bulk OLED deal (' + f.pct + '%)', price:-num(f.disc), qty:1}] : []),
+      sub:num(f.net), taxRate:num(f.rate), taxExempt:!num(f.rate), tax:num(f.tax), total:num(f.total), payMethod:a.meth, split:[], surcharge:0, surTax:0, surMethod:'', cashIn:0, refunds:[],
+      cust:{name:String(shop.shop || o.shop || '').slice(0, 80), phone:fmtPhone(shop.phone || o.phone)}, ws:true, wsOrder:o.id, wsCode:o.code, cost:cost};
+    if (a.card) { var cf = cardFee(f.total, f.rate); x.surcharge = cf.all; x.surTax = cf.tax; x.surMethod = a.meth; }
+    var ref = S.db.collection('sales').doc(); x.id = ref.id;
+    var pay = {method:a.meth, amount:r2(f.total + a.extra), extra:a.extra, inspected:true, zelleChecked:a.meth === 'Zelle', by:who()};
+    m.remove();
+    S.sales = [x].concat(S.sales || []); o.status = 'done'; o.pay = pay; o.doneAt = now; render();
+    retryOnce(function(){ var s0 = clone(x); delete s0.id; return ref.set(s0); }).then(function(){
+      return retryOnce(function(){ return S.db.doc('wsorders/' + o.id).update({status:'done', doneAt:now, pay:pay, saleId:ref.id}); });
+    }).then(function(){ toast('Done. ' + money(pay.amount) + ' ' + a.meth + ' is in your reports.'); }).catch(writeErr);
+  });
+}
+async function wsCancel(o){
+  var taken = Array.isArray(o.stock) ? o.stock : [];
+  var m = modalShell('wsx', 'Cancel ' + esc(o.code) + '?', '<p class="muted">' + (taken.length ? 'The screens go back on your stock. ' : '') + 'The shop sees it as cancelled.</p><div class="f" style="margin-top:12px"><label for="wsx-n">Reason for the shop (optional)</label><input class="in" id="wsx-n" maxlength="200" placeholder="Out of stock"></div>',
+    '<button class="btn ghost" data-mclose>Go back</button><button class="btn danger" id="wsx-ok">Cancel order</button>');
+  $('#wsx-ok', m).addEventListener('click', function(){
+    var p = {status:'cancelled', cancelledAt:Date.now(), cancelledBy:who()}, nt = $('#wsx-n', m).value.trim();
+    if (nt) p.shopNote = nt.slice(0, 200);
+    if (taken.length) p.stock = [];
+    m.remove(); Object.assign(o, p); render();
+    retryOnce(function(){ return S.db.doc('wsorders/' + o.id).update(p); }).then(function(){ taken.forEach(function(s){ stockQty(s.id, num(s.qty)); }); toast(taken.length ? 'Cancelled. Screens back on stock.' : 'Cancelled'); }).catch(writeErr);
+  });
+}
+function wsDoc(o){
+  var f = o.final || o, shop = wsShop(o.uid) || {}, c = wsCfg(), done = o.status === 'done';
+  var tr = function(a, b, cl){ return '<tr' + (cl ? ' class="' + cl + '"' : '') + '><td colspan="3">' + a + '</td><td class="n">' + b + '</td></tr>'; };
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>210 iParts ' + esc(o.code) + '</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;max-width:720px;margin:24px auto;padding:0 18px;font-size:13px}h1{font-size:24px;margin:0}.top{display:flex;justify-content:space-between;border-bottom:2px solid #1d1d1f;padding-bottom:12px}.s{color:#555;line-height:1.5}table{width:100%;border-collapse:collapse;margin-top:16px}th{text-align:left;font-size:11px;color:#666;border-bottom:1px solid #ccc;padding:5px}td{padding:7px 5px;border-bottom:1px solid #eee}.n{text-align:right}.b td{font-weight:700;font-size:15px;border:0}.box{display:inline-block;width:14px;height:14px;border:1.5px solid #333;border-radius:3px;vertical-align:middle;margin-right:6px}.fine{font-size:11px;color:#555;margin-top:18px;line-height:1.5}.sig{display:flex;gap:30px;margin-top:30px}.sig div{flex:1;border-top:1px solid #888;padding-top:5px;font-size:11px;color:#555}</style></head><body>' +
+    '<div class="top"><div><h1>210 iParts</h1><div class="s">UBRINGIFIX INC<br>' + esc(c.pickup) + '<br>' + esc(c.phone) + '</div></div><div class="s" style="text-align:right"><b style="font-size:16px;color:#1d1d1f">' + (done ? 'Receipt ' : 'Order ') + esc(o.code) + '</b><br>' + esc(dateOnly(o.doneAt || o.createdAt)) + '<br>' + esc(WS_ST[o.status] || o.status) + '</div></div>' +
+    '<div class="s" style="margin-top:12px"><b style="color:#1d1d1f">Sold to:</b> ' + esc(shop.shop || o.shop) + ' · ' + esc(shop.name || o.name || '') + ' · ' + esc(fmtPhone(shop.phone || o.phone)) + (shop.taxId ? ' · TX permit ' + esc(shop.taxId) : '') + '</div>' +
+    '<table><thead><tr><th>' + (done ? '' : 'Pulled') + '</th><th>Screen</th><th class="n">Qty × each</th><th class="n">Amount</th></tr></thead><tbody>' +
+    (f.items || []).map(function(l){ return '<tr><td>' + (done ? '' : '<span class="box"></span>') + '</td><td>' + esc(l.model) + ' · ' + esc(l.label || wsLabel(l.grade)) + '</td><td class="n">' + num(l.qty) + ' × ' + money(l.price) + '</td><td class="n">' + money(num(l.qty) * num(l.price)) + '</td></tr>'; }).join('') +
+    tr('Subtotal', money(f.sub)) + (f.disc ? tr('Bulk OLED deal (' + f.pct + '%)', '−' + money(f.disc)) : '') + tr(f.rate ? 'Sales tax ' + f.rate + '%' : 'Sales tax: exempt (resale certificate on file)', money(f.tax)) +
+    (done && o.pay && o.pay.extra ? tr('Card price', money(o.pay.extra)) : '') + tr(done && o.pay ? 'Paid · ' + esc(o.pay.method) : 'Total (cash or Zelle)', money(done && o.pay ? o.pay.amount : f.total), 'b') + '</tbody></table>' +
+    (o.note ? '<p class="s">Shop note: ' + esc(o.note) + '</p>' : '') +
+    '<p class="fine"><b>Warranty:</b> ' + Math.round(num(c.warrantyDays) / 30) + ' month (' + num(c.warrantyDays) + ' days) from pickup, for defects only. Not covered: cracks, pressure marks, lines or spots from damage, bent or torn flex cables, water damage, or damage during or after install. Report a bad screen from My orders on 210iparts.com.</p>' +
+    (done ? '<p class="fine">Screens were tested and received in good condition at pickup.</p>' : '<div class="sig"><div>Screens tested and received in good condition (signature)</div><div>Date</div></div>') + '</body></html>';
+}
+
+/* ---------- shops ---------- */
+function wsShopsView(){
+  var all = (S.wsShops || []).slice();
+  if (!all.length) return '<div class="panel empty"><h3>No shops yet</h3><p>Shops apply on 210iparts.com. You approve them here before they can see prices.</p></div>';
+  var stats = {}; (S.wsOrders || []).forEach(function(o){ if (o.status !== 'done') return; var s = stats[o.uid] = stats[o.uid] || {n:0, a:0, last:0}; s.n++; s.a += num((o.final || o).net); s.last = Math.max(s.last, o.doneAt || 0); });
+  var g = function(st){ return all.filter(function(s){ return (st === 'other' ? ['declined', 'off'].indexOf(s.status) > -1 : s.status === st); }).sort(function(a, b){ return st === 'approved' ? ((stats[b.id] || {}).a || 0) - ((stats[a.id] || {}).a || 0) : b.createdAt - a.createdAt; }); };
+  var sec = function(t, list){ return list.length ? '<h3 class="bkh">' + t + '</h3>' + list.map(function(s){ return wsShopBox(s, stats[s.id]); }).join('') : ''; };
+  return sec('Waiting for approval', g('pending')) + sec('Approved', g('approved')) + sec('Declined or turned off', g('other'));
+}
+function wsShopBox(s, st){
+  var ph = s.phone, first = String(s.name || '').split(' ')[0];
+  var okMsg = 'Hi ' + first + ', your 210 iParts account for ' + (s.shop || 'your shop') + ' is approved. Sign in at 210iparts.com to see prices and order. Pickup only. Thanks!';
+  var tags = {pending:'<span class="tagk" style="background:#e30000;color:#fff">New</span>', approved:'<span class="tagk ok">Approved</span>', declined:'<span class="tagk gr">Declined</span>', off:'<span class="tagk gr">Off</span>'}[s.status] || '';
+  var acts = '<a class="btn sm ghost" href="tel:' + esc(e164(ph)) + '">Call</a>';
+  if (s.status === 'pending') acts = '<button class="btn sm" data-ws="approve" data-id="' + esc(s.id) + '">Approve</button>' + acts + '<button class="link red" data-ws="decline" data-id="' + esc(s.id) + '">Decline</button>';
+  else if (s.status === 'approved') acts += '<a class="btn sm ghost" href="sms:' + esc(e164(ph)) + '?&body=' + encodeURIComponent(okMsg) + '">Text approval</a><button class="link red" data-ws="off" data-id="' + esc(s.id) + '">Turn off</button>';
+  else acts += '<button class="btn sm ghost" data-ws="approve" data-id="' + esc(s.id) + '">Approve</button>';
+  acts += '<button class="btn sm ghost" data-ws="cert" data-id="' + esc(s.id) + '">' + (s.taxExempt ? 'Certificate ✓' : 'Resale certificate') + '</button>';
+  return '<div class="bk' + (s.status === 'pending' ? ' new' : '') + '"><div>' +
+    '<div class="when">' + esc(s.shop || 'Shop') + '</div>' +
+    '<div class="who">' + esc(s.name || '') + ' · <a href="tel:' + esc(e164(ph)) + '">' + esc(fmtPhone(ph)) + '</a>' + (s.email ? ' · <a href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a>' : '') + '</div>' +
+    '<div class="meta">📍 ' + esc([s.address, s.city, s.zip].filter(Boolean).join(', ') || 'No address') + '</div>' +
+    '<div class="meta">TX permit: ' + (s.taxId ? esc(s.taxId) + ' · <a href="https://comptroller.texas.gov/taxes/sales/taxpayer-search.php" target="_blank" rel="noopener">Check it’s active</a>' : 'not given') + '</div>' +
+    (st ? '<div class="meta">' + st.n + ' order' + (st.n === 1 ? '' : 's') + ' · ' + money(st.a) + ' · last ' + esc(rel(st.last)) + '</div>' : '') +
+    '</div><div class="side">' + tags + (s.taxExempt ? '<span class="tagk ok">Tax-free</span>' : '<span class="tagk gr">Pays tax</span>') + '<span class="t2">Applied ' + esc(rel(s.createdAt)) + '</span></div><div class="acts">' + acts + '</div></div>';
+}
+function wsSetShop(s, patch, msg){
+  Object.assign(s, patch); render();
+  retryOnce(function(){ return S.db.doc('wholesalers/' + s.id).update(patch); }).then(function(){ if (msg) toast(msg); }).catch(writeErr);
+}
+function wsCertBox(s){
+  var c = wsCfg();
+  var m = modalShell('wsr', 'Resale certificate · ' + esc(s.shop || ''),
+    '<div id="wsr-img" class="muted" style="text-align:center;padding:20px 0">Loading…</div>' +
+    '<p style="font-weight:600;margin-top:10px">Check before you accept it</p><ul class="hint" style="margin:6px 0 0 18px;line-height:1.7">' +
+    '<li>It’s Form 01-339 (Texas Sales and Use Tax <b>Resale</b> Certificate)</li><li>Seller: UBRINGIFIX INC, ' + esc(c.pickup) + '</li><li>Their name, address, phone and 11-digit permit number' + (s.taxId ? ' (they gave ' + esc(s.taxId) + ')' : '') + '</li><li>Items: phone screens / parts for resale</li><li>Signed and dated</li><li>Permit is active on the <a href="https://comptroller.texas.gov/taxes/sales/taxpayer-search.php" target="_blank" rel="noopener">Comptroller’s permit search</a></li></ul>' +
+    '<p class="hint">Keep it at least 4 years. It stays saved here.</p>',
+    (s.taxExempt ? '<button class="link red" id="wsr-no" style="margin-right:auto">Stop tax-free</button><button class="btn" data-mclose>Close</button>' : '<button class="btn ghost" data-mclose>Not now</button><button class="btn" id="wsr-ok" disabled>Accept · make tax-free</button>'), true);
+  S.db.doc('wscerts/' + s.id).get().then(function(d){
+    var x = d.exists ? d.data() : null, box = $('#wsr-img', m); if (!box) return;
+    if (!x || !x.img) { box.innerHTML = 'They haven’t uploaded a certificate yet. Ask them to upload it in their account on 210iparts.com.'; return; }
+    box.innerHTML = '<a href="' + esc(x.img) + '" target="_blank" rel="noopener"><img src="' + esc(x.img) + '" alt="Resale certificate" style="max-width:100%;max-height:420px;border-radius:12px;border:1px solid var(--line)"></a><div class="t2" style="margin-top:6px">Uploaded ' + esc(dateOnly(x.at)) + ' · tap to open full size</div>';
+    var ok = $('#wsr-ok', m); if (ok) ok.disabled = false;
+  }).catch(function(){ var box = $('#wsr-img', m); if (box) box.textContent = 'Couldn’t load it. Check the Firebase rules.'; });
+  var ok = $('#wsr-ok', m);
+  if (ok) ok.addEventListener('click', function(){ m.remove(); wsSetShop(s, {taxExempt:true, certOkAt:Date.now(), certOkBy:who()}, s.shop + ' is now tax-free'); });
+  var no = $('#wsr-no', m);
+  if (no) no.addEventListener('click', function(){ m.remove(); wsSetShop(s, {taxExempt:false}, 'Sales tax is back on for ' + s.shop); });
+}
+
+/* ---------- prices + settings ---------- */
+function wsPricesView(){
+  var c = wsCfg(), rows = wsRows(), q = (S.wsQ || '').toLowerCase().trim();
+  if (q) rows = rows.filter(function(r){ return q.split(/\s+/).every(function(w){ return (r.model + ' ' + r.grade).toLowerCase().indexOf(w) > -1; }); });
+  if (S.wsOnly) rows = rows.filter(function(r){ return r.item && r.item.wsOn; });
+  var live = wsCatalog().priv.items;
+  var head = '<div class="rgrid"><div class="stat"><b>' + live.length + '</b><span>Screens on 210iparts.com</span></div><div class="stat"><b>' + live.reduce(function(a, i){ return a + i.avail; }, 0) + '</b><span>Available to shops (after keeping ' + num(c.hold) + ' of each)</span></div><button class="stat" data-ws="sheet"><b>📋</b><span>Copy or print the price list</span></button></div>';
+  var bar = '<div class="bar"><div class="search"><label class="sr" for="wsq">Search models</label><input id="wsq" type="search" placeholder="Search, like 14 Pro" value="' + esc(S.wsQ || '') + '" autocomplete="off"></div><button class="btn sm ghost" data-ws="only" aria-pressed="' + !!S.wsOnly + '">' + (S.wsOnly ? 'Showing: on the site' : 'Showing: all screens') + '</button></div>';
+  var tbl = '<div class="panel" style="padding:8px 14px"><table class="rtable wsp"><thead><tr><th>Screen</th><th class="right">Shelf</th><th class="right hide-s">Cost</th><th class="right">Wholesale</th><th class="right">On site</th></tr></thead><tbody>' +
+    rows.map(function(r){
+      var i = r.item || {}, qty = num(i.qty), pr = num(i.wsPrice), cost = num(i.cost), on = !!i.wsOn;
+      var mg = pr && cost ? '<div class="t2" style="color:' + (pr - cost > 0 ? 'var(--green)' : 'var(--red)') + '">' + (pr - cost >= 0 ? '+' : '') + money(pr - cost) + '</div>' : '';
+      var own = (wsImg().i || {})[r.id];
+      return '<tr><td><b>' + esc(r.model.replace('iPhone ', '')) + '</b> <span class="tagk ' + (r.grade === 'oled' ? 'q' : 'shop') + '">' + (r.grade === 'oled' ? 'Soft OLED' : 'Incell') + '</span>' + (S.canWrite ? ' <label title="Photo for this model" style="cursor:pointer;font-size:14px;margin-left:4px">📷<input type="file" accept="image/*" data-wsimg="i:' + esc(r.id) + '" style="display:none" aria-label="Photo for ' + esc(r.model) + ' ' + r.grade + '"></label>' : '') + (own ? ' <button class="link red" style="font-size:12.5px" data-ws="imgdel" data-v="i:' + esc(r.id) + '">own photo · remove</button>' : '') + '</td><td class="right">' + qty + (on ? '<div class="t2">' + wsAvail(r.item) + ' for shops</div>' : '') + '</td><td class="right hide-s">' + (cost ? money(cost) : '—') + '</td>' +
+        '<td class="right"><input class="in wspin" id="wsp_' + esc(r.id) + '" inputmode="decimal" placeholder="$" aria-label="Wholesale price ' + esc(r.model) + ' ' + r.grade + '" data-wsprice="' + esc(r.id) + '" data-spec="' + esc(JSON.stringify({model:r.model, part:r.part})) + '" value="' + (pr ? pr.toFixed(2) : '') + '">' + mg + '</td>' +
+        '<td class="right"><input type="checkbox" class="wstog" aria-label="Show ' + esc(r.model) + ' ' + r.grade + ' on the site" data-wson="' + esc(r.id) + '" data-spec="' + esc(JSON.stringify({model:r.model, part:r.part})) + '"' + (on ? ' checked' : '') + '></td></tr>';
+    }).join('') + '</tbody></table>' + (rows.length ? '' : '<p class="muted" style="padding:14px">No screens match.</p>') + '</div>';
+  return head + wsSettingsPanel() + wsPhotosPanel() + bar + tbl;
+}
+function wsImg(){ return S.wsImg || {g:{}, i:{}}; }
+function wsPhotosPanel(){
+  var g = wsImg().g || {}, n = Object.keys(wsImg().i || {}).length;
+  var slot = function(k, lbl){ var u = g[k]; return '<div style="display:flex;gap:12px;align-items:center;flex:1;min-width:220px"><div style="width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none">' + (u ? '<img src="' + esc(u) + '" alt="" style="width:100%;height:100%;object-fit:contain">' : '<span class="t2">None</span>') + '</div><div><b>' + lbl + '</b><div class="acts" style="margin-top:4px">' + (S.canWrite ? '<label class="btn sm ghost" style="cursor:pointer">' + (u ? 'Replace' : 'Add photo') + '<input type="file" accept="image/*" data-wsimg="g:' + k + '" style="display:none"></label>' + (u ? '<button class="link red" data-ws="imgdel" data-v="g:' + k + '">Remove</button>' : '') : '') + '</div></div></div>'; };
+  return '<div class="panel"><h2>Product photos</h2><p class="d">One photo for each quality shows on every screen of that type on 210iparts.com. A clear photo of the screen on a white background looks best. To use a different photo for one model, tap 📷 next to it below.' + (n ? ' ' + n + ' model' + (n === 1 ? ' has' : 's have') + ' their own photo.' : '') + '</p><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px">' + slot('oled', 'Soft OLED') + slot('incell', 'Incell LCD') + '</div></div>';
+}
+function wsImgShrink(file, cb){
+  if (!file || !/^image\//.test(file.type)) return cb('Pick a photo.');
+  var rd = new FileReader();
+  rd.onload = function(){ var im = new Image(); im.onload = function(){ var s = Math.min(1, 800 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s); var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height); var q = 0.82, out = cv.toDataURL('image/jpeg', q); while (out.length > 140000 && q > 0.4) { q -= 0.08; out = cv.toDataURL('image/jpeg', q); } cb(null, out); }; im.onerror = function(){ cb('Couldn’t read that photo.'); }; im.src = rd.result; };
+  rd.onerror = function(){ cb('Couldn’t read that photo.'); }; rd.readAsDataURL(file);
+}
+function wsImgSet(key, url){
+  var d = clone(wsImg()), p = key.split(':'), bucket = p[0] === 'g' ? 'g' : 'i', id = p.slice(1).join(':');
+  d.g = d.g || {}; d.i = d.i || {};
+  if (url) d[bucket][id] = url; else delete d[bucket][id];
+  if (JSON.stringify(d).length > 950000) { toast('Too many photos saved. Remove a few model photos first.'); return; }
+  S.wsImg = d; render();
+  S.db.doc('public/wsimg').set({g:d.g, i:d.i, at:Date.now()}).then(function(){ toast(url ? 'Photo saved. It shows on 210iparts.com now.' : 'Photo removed'); }).catch(writeErr);
+}
+function wsSettingsPanel(){
+  var c0 = wsCfg(), D = S.wsDraft || {}, dv = function(id, v){ return id in D ? D[id] : v; }, t0 = c0.tiers.concat([{}, {}]).slice(0, 2), dis = S.canWrite ? '' : ' disabled';
+  var c = {on:dv('ws-on', c0.on), hold:dv('ws-hold', num(c0.hold)), warrantyDays:dv('ws-wd', num(c0.warrantyDays)), zelle:dv('ws-z', c0.zelle), brand:dv('ws-br', c0.brand), pickup:dv('ws-pk', c0.pickup), hours:dv('ws-hr', c0.hours), phone:dv('ws-ph', c0.phone)};
+  var t = t0.map(function(x, k){ return {n:dv('ws-tn' + k, x.n || ''), pct:dv('ws-tp' + k, x.pct || '')}; });
+  return '<details class="panel" id="ws-set"' + (S.wsSetOpen ? ' open' : '') + '><summary class="link" style="font-weight:600">Settings · ' + (c0.on ? 'taking orders' : 'paused') + ', keep ' + num(c0.hold) + ' of each' + (wsTiers().length ? ', ' + wsTiers().map(function(x){ return x.pct + '% at ' + x.n + '+'; }).join(', ') : ', no bulk discount') + '</summary>' +
+    '<label class="check" style="margin-top:14px"><input type="checkbox" id="ws-on"' + (c.on ? ' checked' : '') + dis + '><span><b>Take orders on 210iparts.com</b><span class="hint" style="display:block;margin:2px 0 0">Turn off to pause. Shops won’t see prices or order.</span></span></label>' +
+    '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-hold">Keep this many of each screen for my repairs</label><input class="in" id="ws-hold" inputmode="numeric" value="' + esc(c.hold) + '"' + dis + '></div><div class="f"><label for="ws-wd">Warranty days</label><input class="in" id="ws-wd" inputmode="numeric" value="' + esc(c.warrantyDays) + '"' + dis + '></div></div>' +
+    '<p style="font-weight:600;margin-top:14px">Bulk discount (optional, Soft OLED only)</p><p class="hint" style="margin:2px 0 6px">Leave empty for no discount.</p><div class="g2">' + t.map(function(x, k){ return '<div class="g2"><div class="f"><label for="ws-tn' + k + '">' + (k ? 'Then at' : 'At') + ' (OLEDs)</label><input class="in" id="ws-tn' + k + '" inputmode="numeric" value="' + esc(x.n || '') + '"' + dis + '></div><div class="f"><label for="ws-tp' + k + '">% off</label><input class="in" id="ws-tp' + k + '" inputmode="decimal" value="' + esc(x.pct || '') + '"' + dis + '></div></div>'; }).join('') + '</div>' +
+    '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-z">Zelle (shown to approved shops)</label><input class="in" id="ws-z" maxlength="80" placeholder="email or phone for your business Zelle" value="' + esc(c.zelle) + '"' + dis + '></div><div class="f"><label for="ws-br">Screen brand shown</label><input class="in" id="ws-br" maxlength="20" value="' + esc(c.brand) + '"' + dis + '></div></div>' +
+    '<div class="f" style="margin-top:12px"><label for="ws-pk">Pickup address</label><input class="in" id="ws-pk" maxlength="120" value="' + esc(c.pickup) + '"' + dis + '></div>' +
+    '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-hr">Pickup hours</label><input class="in" id="ws-hr" maxlength="80" value="' + esc(c.hours) + '"' + dis + '></div><div class="f"><label for="ws-ph">Phone shown</label><input class="in" id="ws-ph" maxlength="20" value="' + esc(c.phone) + '"' + dis + '></div></div>' +
+    '<p class="hint">Card price (' + surRate() + '%) and sales tax (' + wsTaxRate() + '%) come from your shop settings.</p>' +
+    (S.canWrite ? '<div class="acts" style="margin-top:12px"><button class="btn" data-ws="saveset">Save settings</button></div>' : '') + '<div class="err" id="ws-err" role="alert"></div></details>';
+}
+function wsSaveSettings(){
+  var v = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; }, err = document.getElementById('ws-err');
+  var tiers = [0, 1].map(function(k){ return {n:Math.round(num(v('ws-tn' + k))), pct:num(v('ws-tp' + k))}; }).filter(function(t){ return t.n > 0 && t.pct > 0; });
+  if (tiers.some(function(t){ return t.pct > 30; })) { err.textContent = 'A bulk discount over 30% looks like a typo.'; return; }
+  if (tiers.length === 2 && !(tiers[1].n > tiers[0].n && tiers[1].pct > tiers[0].pct)) { err.textContent = 'The second level needs more OLEDs and a bigger % than the first.'; return; }
+  var ws = {on:!!(document.getElementById('ws-on') || {}).checked, hold:Math.max(0, Math.round(num(v('ws-hold')))), warrantyDays:Math.max(1, Math.round(num(v('ws-wd')) || 30)), tiers:tiers, zelle:v('ws-z').slice(0, 80), brand:v('ws-br').slice(0, 20), pickup:v('ws-pk').slice(0, 120) || WS_DEF.pickup, hours:v('ws-hr').slice(0, 80), phone:v('ws-ph').slice(0, 20) || WS_DEF.phone};
+  S.wsSetOpen = false; S.wsDraft = null;
+  saveSettings({ws:ws}); toast('Saved. 210iparts.com updates in a few seconds.');
+}
+function wsInvSet(id, spec, patch){
+  var i = invById(id), body = Object.assign({updatedAt:Date.now()}, patch);
+  if (!i) { body.brand = 'Apple iPhone'; body.model = spec.model; body.part = spec.part; body.name = spec.model + ' · ' + spec.part; body.cat = 'Screen'; body.qty = 0; body.min = 1; S.inv = (S.inv || []).concat([Object.assign({id:id}, body)]); }
+  else Object.assign(i, patch);
+  S.db.doc('inventory/' + id).set(body, {merge:true}).catch(writeErr);
+  if (!S.settings.ws) saveSettings({ws:wsCfg()});
+  wsPublishSoon();
+}
+function wsSheetBox(){
+  var items = wsCatalog().priv.items, c = wsCfg();
+  var text = '210 iParts · wholesale price list · ' + dateOnly(Date.now()) + '\n' + items.map(function(i){ return i.model + ' ' + wsLabel(i.grade) + ': ' + money(i.price) + (i.avail ? '' : ' (out)'); }).join('\n') + (wsTiers().length ? '\nBulk deal on Soft OLED: ' + wsTiers().map(function(x){ return x.pct + '% off ' + x.n + '+'; }).join(', ') : '') + '\nPickup only · ' + c.pickup + '\nOrder at 210iparts.com · ' + c.phone;
+  var m = modalShell('wss', 'Price list', items.length ? '<pre style="white-space:pre-wrap;background:var(--mist);border-radius:12px;padding:12px 14px;font:inherit;font-size:14px">' + esc(text) + '</pre>' : '<div class="empty" style="padding:24px"><h3>Nothing on the site yet</h3><p>Give a screen a wholesale price and tick “On site”.</p></div>',
+    '<button class="btn ghost" data-mclose>Close</button>' + (items.length ? '<button class="btn ghost" id="wss-p">Print</button><button class="btn" id="wss-c">Copy</button>' : ''), true);
+  var cp = $('#wss-c', m); if (cp) cp.addEventListener('click', function(){ navigator.clipboard.writeText(text).then(function(){ toast('Copied'); }, function(){ toast('Select the text and copy it'); }); });
+  var pp = $('#wss-p', m); if (pp) pp.addEventListener('click', function(){ printHtml('<!DOCTYPE html><html><head><meta charset="utf-8"><title>210 iParts price list</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:640px;margin:24px auto;padding:0 18px}h1{font-size:24px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}td{padding:7px 4px;border-bottom:1px solid #eee}.n{text-align:right}p{color:#555;font-size:12px}</style></head><body><h1>210 iParts</h1><p>Wholesale price list · ' + esc(dateOnly(Date.now())) + ' · prices before tax · pickup only</p><table>' + items.map(function(i){ return '<tr><td>' + esc(i.model) + '</td><td>' + esc(wsLabel(i.grade)) + '</td><td class="n">' + money(i.price) + '</td></tr>'; }).join('') + '</table><p>' + (wsTiers().length ? 'Bulk deal on Soft OLED: ' + esc(wsTiers().map(function(x){ return x.pct + '% off ' + x.n + '+'; }).join(', ')) + '. ' : '') + 'Pay with Zelle, cash or card (card price ' + surRate() + '% more). ' + Math.round(num(c.warrantyDays) / 30) + '-month warranty for defects. ' + esc(c.pickup) + ' · ' + esc(c.phone) + ' · 210iparts.com</p></body></html>'); });
+}
+
+/* ---------- warranty claims ---------- */
+function wsClaimsView(){
+  var all = S.wsClaims || [];
+  if (!all.length) return '<div class="panel empty"><h3>No warranty claims</h3><p>When a shop reports a bad screen, it shows up here.</p></div>';
+  var open = all.filter(function(c){ return c.status === 'open'; }), done = all.filter(function(c){ return c.status !== 'open'; }).slice(0, 40);
+  return (open.length ? '<h3 class="bkh">Open</h3>' + open.map(wsClaimBox).join('') : '<div class="panel empty" style="padding:30px"><h3>All caught up</h3><p>No open claims.</p></div>') + (done.length ? '<h3 class="bkh">Handled</h3>' + done.map(wsClaimBox).join('') : '');
+}
+function wsClaimBox(c){
+  var o = wsOrder(c.orderId) || {}, days = o.doneAt ? Math.floor((c.createdAt - o.doneAt) / 864e5) : null, wd = num(wsCfg().warrantyDays);
+  var tag = c.status === 'open' ? '<span class="tagk" style="background:#e30000;color:#fff">Open</span>' : c.status === 'ok' ? '<span class="tagk ok">Swapped</span>' : '<span class="tagk gr">Not covered</span>';
+  return '<div class="bk' + (c.status === 'open' ? ' new' : '') + '"><div><div class="when">' + esc(c.model) + ' · ' + esc(c.label || '') + '</div><div class="who"><b>' + esc(c.shop || '') + '</b> · order ' + esc(c.code || '') + (days != null ? ' · reported ' + days + ' day' + (days === 1 ? '' : 's') + ' after pickup' + (days > wd ? ' <span style="color:var(--red)">(past ' + wd + ' days)</span>' : '') : '') + '</div>' +
+    '<div class="note">' + esc(c.why || '') + '</div>' + (c.img ? '<a href="' + esc(c.img) + '" target="_blank" rel="noopener"><img src="' + esc(c.img) + '" alt="Photo from the shop" style="max-height:120px;border-radius:10px;margin-top:8px"></a>' : '') +
+    (c.reply ? '<div class="meta">Reply: ' + esc(c.reply) + '</div>' : '') + '</div><div class="side">' + tag + '<span class="t2">' + esc(rel(c.createdAt)) + '</span></div>' +
+    (c.status === 'open' ? '<div class="acts"><button class="btn sm" data-ws="claim" data-v="ok" data-id="' + esc(c.id) + '">Swap it</button><button class="btn sm ghost" data-ws="claim" data-v="no" data-id="' + esc(c.id) + '">Not covered</button></div>' : '') + '</div>';
+}
+function wsClaimDo(c, ok){
+  var inv = invById(c.itemId), m = modalShell('wcl', ok ? 'Swap ' + esc(c.model) + '?' : 'Not covered?',
+    (ok ? '<p class="muted">Test the screen they bring back first. Give them a new one from the shelf.</p>' + (inv ? '<label class="check" style="margin-top:12px"><input type="checkbox" id="wcl-st" checked><span>Take 1 off stock (' + num(inv.qty) + ' on shelf)</span></label>' : '') + '<p class="hint">If you’re out, refund it in Customers → Quick sales on order ' + esc(c.code || '') + '. The bad screen can go back to your supplier in Parts → Returns.</p>' : '<p class="muted">Tell them why, like “lines from a pressure mark” or “flex cable torn”.</p>') +
+    '<div class="f" style="margin-top:12px"><label for="wcl-r">Reply the shop sees' + (ok ? ' (optional)' : '') + '</label><input class="in" id="wcl-r" maxlength="200"></div><div class="err" id="wcl-err" role="alert"></div>',
+    '<button class="btn ghost" data-mclose>Go back</button><button class="btn' + (ok ? '' : ' danger') + '" id="wcl-ok">' + (ok ? 'Swap it' : 'Not covered') + '</button>');
+  $('#wcl-ok', m).addEventListener('click', function(){
+    var r = $('#wcl-r', m).value.trim();
+    if (!ok && r.length < 3) { $('#wcl-err', m).textContent = 'Write a short reason for the shop.'; return; }
+    var st = ok && $('#wcl-st', m) && $('#wcl-st', m).checked;
+    var p = {status:ok ? 'ok' : 'no', reply:r.slice(0, 200), doneAt:Date.now(), doneBy:who()};
+    m.remove(); Object.assign(c, p); render();
+    retryOnce(function(){ return S.db.doc('wsclaims/' + c.id).update(p); }).then(function(){ if (st) stockQty(c.itemId, -1); toast(ok ? 'Marked as swapped' : 'Marked not covered'); }).catch(writeErr);
+  });
+}
+
+/* ---------- clicks + inputs ---------- */
+document.addEventListener('click', async function(e){
+  var b = e.target.closest && e.target.closest('[data-ws]'); if (!b || b.closest('.modal')) return;
+  var a = b.getAttribute('data-ws'), id = b.getAttribute('data-id'), v = b.getAttribute('data-v');
+  if (a === 'mode') { S.wsMode = v; render(); window.scrollTo(0, 0); return; }
+  if (a === 'only') { S.wsOnly = !S.wsOnly; render(); return; }
+  if (a === 'sheet') { wsSheetBox(); return; }
+  if (!S.canWrite) return;
+  if (a === 'saveset') { wsSaveSettings(); return; }
+  if (a === 'imgdel') { wsImgSet(v, ''); return; }
+  var o = id ? wsOrder(id) : null, s = id ? wsShop(id) : null;
+  if (a === 'confirm' && o) wsConfirmBox(o);
+  else if (a === 'ready' && o) { var pr = {status:'ready', readyAt:Date.now(), readyBy:who()}; Object.assign(o, pr); render(); retryOnce(function(){ return S.db.doc('wsorders/' + o.id).update(pr); }).then(function(){ toast('Ready. Text them so they know.'); }).catch(writeErr); }
+  else if (a === 'pickup' && o) wsPickupBox(o);
+  else if (a === 'cancel' && o) wsCancel(o);
+  else if (a === 'print' && o) printHtml(wsDoc(o));
+  else if (a === 'approve' && s) wsSetShop(s, {status:'approved', approvedAt:Date.now(), approvedBy:who()}, s.shop + ' approved. Text them so they know.');
+  else if (a === 'decline' && s) { if (await confirmBox('Decline ' + (s.shop || 'this shop') + '?', 'They won’t see prices or be able to order.', 'Decline', true)) wsSetShop(s, {status:'declined'}, 'Declined'); }
+  else if (a === 'off' && s) { if (await confirmBox('Turn off ' + (s.shop || 'this shop') + '?', 'They won’t see prices or be able to order until you approve them again.', 'Turn off', true)) wsSetShop(s, {status:'off'}, 'Turned off'); }
+  else if (a === 'cert' && s) wsCertBox(s);
+  else if (a === 'claim') { var c = (S.wsClaims || []).filter(function(x){ return x.id === id; })[0]; if (c) wsClaimDo(c, v === 'ok'); }
+});
+document.addEventListener('change', function(e){
+  var t = e.target; if (!t.closest || t.closest('.modal') || !S.canWrite) return;
+  if (t.id === 'ws-on') { S.wsDraft = S.wsDraft || {}; S.wsDraft['ws-on'] = t.checked; return; }
+  if (t.hasAttribute('data-wsimg')) { var key = t.getAttribute('data-wsimg'); wsImgShrink(t.files && t.files[0], function(m, url){ if (m) { toast(m); return; } wsImgSet(key, url); }); return; }
+  if (t.hasAttribute('data-wsprice')) { var p = r2(num(t.value)); if (t.value.trim() && !(p > 0)) { toast('Type a price, like 89'); return; } var sp = JSON.parse(t.getAttribute('data-spec')); var patch = {wsPrice:p}; if (!p) patch.wsOn = false; wsInvSet(t.getAttribute('data-wsprice'), sp, patch); render(); toast(p ? 'Price saved' : 'Removed from the site'); }
+  else if (t.hasAttribute('data-wson')) { var id = t.getAttribute('data-wson'), i = invById(id); if (t.checked && !(i && num(i.wsPrice) > 0)) { t.checked = false; toast('Give it a wholesale price first'); return; } wsInvSet(id, JSON.parse(t.getAttribute('data-spec')), {wsOn:t.checked}); render(); }
+});
+document.addEventListener('input', function(e){ var ti = e.target; if (ti.id && /^ws-/.test(ti.id) && ti.closest && ti.closest('#ws-set')) { S.wsDraft = S.wsDraft || {}; S.wsDraft[ti.id] = ti.type === 'checkbox' ? ti.checked : ti.value; } if (e.target.id === 'wsq') { S.wsQ = e.target.value; clearTimeout(wsInput.t); wsInput.t = setTimeout(render, 150); } });
+document.addEventListener('toggle', function(e){ if (e.target.id === 'ws-set') S.wsSetOpen = e.target.open; }, true);
+function wsInput(){}
+
 document.addEventListener('click', async function(e){
   var cf = e.target.closest('[data-cflag]');
   if (cf && S.profile) { saveCust(S.profile, {flag: cf.getAttribute('data-cflag')}); return; }
@@ -5625,7 +6077,7 @@ document.addEventListener('click', async function(e){
   var act = a.getAttribute('data-act');
   var t = S.openId ? byId(S.openId) : null;
   switch (act) {
-    case 'view': { var nv = a.getAttribute('data-v'); if ((nv === 'reports' || nv === 'settings') && S.view !== nv && !(await needOwner(nv))) break; S.view = nv; S.q = ''; render(); window.scrollTo(0,0); break; }
+    case 'view': { var nv = a.getAttribute('data-v'); if ((nv === 'reports' || nv === 'settings' || nv === 'wholesale') && S.view !== nv && !(await needOwner(nv))) break; S.view = nv; S.q = ''; render(); window.scrollTo(0,0); break; }
     case 'ownunlock': { var uv = a.getAttribute('data-v'); if (await ownAsk(uv ? 'Enter the owner PIN ' + LOCK_WHY[uv] + '.' : '')) { render(); toast('Unlocked'); } break; }
     case 'ownlock': ownLock(); render(); toast('Locked'); break;
     case 'gift': giftBox('sell'); break;
