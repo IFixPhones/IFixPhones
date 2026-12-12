@@ -5622,7 +5622,7 @@ async function exportCsv(){
 document.addEventListener('fullscreenchange', function(){ if (!document.fullscreenElement) document.body.classList.remove('board-full'); });
 
 /* ---------- 210 iParts wholesale (orders, shops, prices) ---------- */
-var WS_DEF = {on:true, hold:3, tiers:[], zelle:'', pickup:'9055 Marbach Rd, Suite 105, San Antonio, TX 78245', hours:'Mon–Sat 10am–8pm · Sun 12–6pm', phone:'(210) 773-3548', brand:'JK', warrantyDays:30};
+var WS_DEF = {live:false, on:true, hold:3, tiers:[], zelle:'', pickup:'9055 Marbach Rd, Suite 105, San Antonio, TX 78245', hours:'Mon–Sat 10am–8pm · Sun 12–6pm', phone:'(210) 773-3548', brand:'JK', warrantyDays:30};
 var WS_ST = {new:'New', confirmed:'Confirmed', ready:'Ready for pickup', done:'Picked up', cancelled:'Cancelled'};
 var WS_PAY = ['Zelle','Cash','Credit card','Debit card','Apple / Google Pay'];
 var wsPubT = null, seenWs = null;
@@ -5679,14 +5679,27 @@ function wsCatalog(){
     items.push({id:r.id, model:r.model, grade:r.grade, price:r2(num(i.wsPrice)), avail:av});
     pub.push({id:r.id, model:r.model, grade:r.grade, inStock:av > 0});
   });
-  var set = {tiers:wsTiers(), cardPct:surRate(), taxRate:wsTaxRate(), warrantyDays:Math.round(num(c.warrantyDays)) || 30, brand:String(c.brand || ''), pickup:String(c.pickup || ''), hours:String(c.hours || ''), phone:String(c.phone || ''), closed:!c.on};
+  var set = {tiers:wsTiers(), cardPct:surRate(), taxRate:wsTaxRate(), warrantyDays:Math.round(num(c.warrantyDays)) || 30, brand:String(c.brand || ''), pickup:String(c.pickup || ''), hours:String(c.hours || ''), phone:String(c.phone || ''), closed:!c.on, live:!!c.live, ph:String(c.previewHash || '')};
   return {priv:{items:items, set:{zelle:String(c.zelle || '')}}, pub:{items:pub, set:set}};
 }
 function wsPublishSoon(){
   if (S.status !== 'ready' || !S.canWrite || !S.invLoaded || !S.settingsLoaded || S.cacheOnly || !S.db) return;
   if (!S.settings.ws && !(S.inv || []).some(function(i){ return i.wsOn; })) return; // wholesale never set up
+  wsEnsureKey();
   clearTimeout(wsPubT); wsPubT = setTimeout(function(){ wsPublish(); wsCreditSync(); }, 1200);
 }
+/* a private preview link so only the owner sees 210iparts.com before it opens (the site gets only its SHA-256) */
+function wsHex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }
+function wsEnsureKey(){
+  if (S.wsKeyBusy || wsCfg().previewKey || !(window.crypto && crypto.subtle && crypto.getRandomValues && window.TextEncoder)) return;
+  S.wsKeyBusy = true;
+  var a = new Uint8Array(16); crypto.getRandomValues(a); var k = wsHex(a.buffer);
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function(b){
+    S.wsKeyBusy = false; if (wsCfg().previewKey) return;
+    saveSettings({ws:Object.assign(wsCfg(), {previewKey:k, previewHash:wsHex(b)})});
+  }, function(){ S.wsKeyBusy = false; });
+}
+function wsSiteUrl(){ var c = wsCfg(); return 'https://210iparts.com/' + (!c.live && c.previewKey ? '?preview=' + encodeURIComponent(c.previewKey) : ''); }
 function wsSig(c){ return JSON.stringify([c.priv.items, c.priv.set, c.pub.items, c.pub.set]); }
 function wsPublish(){
   if (S.wsPubSig === undefined) {
@@ -5715,8 +5728,8 @@ function wsView(){
   var b = function(n){ return n ? ' <span class="tbadge">' + n + '</span>' : ''; };
   var c = wsCfg();
   var bar = '<div class="bkbar"><div class="seg" role="group" aria-label="Wholesale view"><button data-ws="mode" data-v="orders" aria-pressed="' + (S.wsMode === 'orders') + '">Orders' + b(nNew) + '</button><button data-ws="mode" data-v="shops" aria-pressed="' + (S.wsMode === 'shops') + '">Shops' + b(nShop) + '</button><button data-ws="mode" data-v="prices" aria-pressed="' + (S.wsMode === 'prices') + '">Prices</button><button data-ws="mode" data-v="claims" aria-pressed="' + (S.wsMode === 'claims') + '">Warranty' + b(nCl) + '</button></div>' +
-    '<span class="grow" style="flex:1"></span><a class="btn sm ghost" href="https://210iparts.com" target="_blank" rel="noopener">Open 210iparts.com</a></div>';
-  var note = (!c.on ? '<div class="notice warn">210 iParts is paused. Shops can’t see prices or order. Turn it on in Prices → Settings.</div>' : '') + (S.wsPubErr ? '<div class="notice warn">Couldn’t update the 210 iParts price list. Check the internet, or update the Firebase rules.</div>' : '');
+    '<span class="grow" style="flex:1"></span><a class="btn sm ghost" href="' + esc(wsSiteUrl()) + '" target="_blank" rel="noopener">' + (c.live ? 'Open 210iparts.com' : 'Preview 210iparts.com') + '</a></div>';
+  var note = (!c.live ? '<div class="notice">210iparts.com isn’t open yet. Everyone else sees “Opening soon.” Tap <b>Preview 210iparts.com</b> to see it yourself. When you’re ready, open it in Prices → Settings.</div>' : '') + (!c.on ? '<div class="notice warn">210 iParts is paused. Shops can’t see prices or order. Turn it on in Prices → Settings.</div>' : '') + (S.wsPubErr ? '<div class="notice warn">Couldn’t update the 210 iParts price list. Check the internet, or update the Firebase rules.</div>' : '');
   return bar + note + (S.wsMode === 'shops' ? wsShopsView() : S.wsMode === 'prices' ? wsPricesView() : S.wsMode === 'claims' ? wsClaimsView() : wsOrdersView());
 }
 function wsOrdersView(){
@@ -5972,10 +5985,11 @@ function wsImgSet(key, url){
 }
 function wsSettingsPanel(){
   var c0 = wsCfg(), D = S.wsDraft || {}, dv = function(id, v){ return id in D ? D[id] : v; }, t0 = c0.tiers.concat([{}, {}]).slice(0, 2), dis = S.canWrite ? '' : ' disabled';
-  var c = {on:dv('ws-on', c0.on), hold:dv('ws-hold', num(c0.hold)), warrantyDays:dv('ws-wd', num(c0.warrantyDays)), zelle:dv('ws-z', c0.zelle), brand:dv('ws-br', c0.brand), pickup:dv('ws-pk', c0.pickup), hours:dv('ws-hr', c0.hours), phone:dv('ws-ph', c0.phone)};
+  var c = {live:dv('ws-live', !!c0.live), on:dv('ws-on', c0.on), hold:dv('ws-hold', num(c0.hold)), warrantyDays:dv('ws-wd', num(c0.warrantyDays)), zelle:dv('ws-z', c0.zelle), brand:dv('ws-br', c0.brand), pickup:dv('ws-pk', c0.pickup), hours:dv('ws-hr', c0.hours), phone:dv('ws-ph', c0.phone)};
   var t = t0.map(function(x, k){ return {n:dv('ws-tn' + k, x.n || ''), pct:dv('ws-tp' + k, x.pct || '')}; });
-  return '<details class="panel" id="ws-set"' + (S.wsSetOpen ? ' open' : '') + '><summary class="link" style="font-weight:600">Settings · ' + (c0.on ? 'taking orders' : 'paused') + ', keep ' + num(c0.hold) + ' of each' + (wsTiers().length ? ', ' + wsTiers().map(function(x){ return x.pct + '% at ' + x.n + '+'; }).join(', ') : ', no bulk discount') + '</summary>' +
-    '<label class="check" style="margin-top:14px"><input type="checkbox" id="ws-on"' + (c.on ? ' checked' : '') + dis + '><span><b>Take orders on 210iparts.com</b><span class="hint" style="display:block;margin:2px 0 0">Turn off to pause. Shops won’t see prices or order.</span></span></label>' +
+  return '<details class="panel" id="ws-set"' + (S.wsSetOpen ? ' open' : '') + '><summary class="link" style="font-weight:600">Settings · ' + (c0.live ? '' : 'not open yet, ') + (c0.on ? 'taking orders' : 'paused') + ', keep ' + num(c0.hold) + ' of each' + (wsTiers().length ? ', ' + wsTiers().map(function(x){ return x.pct + '% at ' + x.n + '+'; }).join(', ') : ', no bulk discount') + '</summary>' +
+    '<label class="check" style="margin-top:14px"><input type="checkbox" id="ws-live"' + (c.live ? ' checked' : '') + dis + '><span><b>Open 210iparts.com to the public</b><span class="hint" style="display:block;margin:2px 0 0">Off: everyone sees “Opening soon” except you (tap Preview 210iparts.com). Turn on when you’re ready to open.</span></span></label>' +
+    '<label class="check" style="margin-top:10px"><input type="checkbox" id="ws-on"' + (c.on ? ' checked' : '') + dis + '><span><b>Take orders on 210iparts.com</b><span class="hint" style="display:block;margin:2px 0 0">Turn off to pause. Shops won’t see prices or order.</span></span></label>' +
     '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-hold">Keep this many of each screen for my repairs</label><input class="in" id="ws-hold" inputmode="numeric" value="' + esc(c.hold) + '"' + dis + '></div><div class="f"><label for="ws-wd">Warranty days</label><input class="in" id="ws-wd" inputmode="numeric" value="' + esc(c.warrantyDays) + '"' + dis + '></div></div>' +
     '<p style="font-weight:600;margin-top:14px">Bulk discount (optional, Soft OLED only)</p><p class="hint" style="margin:2px 0 6px">Leave empty for no discount.</p><div class="g2">' + t.map(function(x, k){ return '<div class="g2"><div class="f"><label for="ws-tn' + k + '">' + (k ? 'Then at' : 'At') + ' (OLEDs)</label><input class="in" id="ws-tn' + k + '" inputmode="numeric" value="' + esc(x.n || '') + '"' + dis + '></div><div class="f"><label for="ws-tp' + k + '">% off</label><input class="in" id="ws-tp' + k + '" inputmode="decimal" value="' + esc(x.pct || '') + '"' + dis + '></div></div>'; }).join('') + '</div>' +
     '<div class="g2" style="margin-top:12px"><div class="f"><label for="ws-z">Zelle (shown to approved shops)</label><input class="in" id="ws-z" maxlength="80" placeholder="email or phone for your business Zelle" value="' + esc(c.zelle) + '"' + dis + '></div><div class="f"><label for="ws-br">Screen brand shown</label><input class="in" id="ws-br" maxlength="20" value="' + esc(c.brand) + '"' + dis + '></div></div>' +
@@ -5989,9 +6003,10 @@ function wsSaveSettings(){
   var tiers = [0, 1].map(function(k){ return {n:Math.round(num(v('ws-tn' + k))), pct:num(v('ws-tp' + k))}; }).filter(function(t){ return t.n > 0 && t.pct > 0; });
   if (tiers.some(function(t){ return t.pct > 30; })) { err.textContent = 'A bulk discount over 30% looks like a typo.'; return; }
   if (tiers.length === 2 && !(tiers[1].n > tiers[0].n && tiers[1].pct > tiers[0].pct)) { err.textContent = 'The second level needs more OLEDs and a bigger % than the first.'; return; }
-  var ws = {on:!!(document.getElementById('ws-on') || {}).checked, hold:Math.max(0, Math.round(num(v('ws-hold')))), warrantyDays:Math.max(1, Math.round(num(v('ws-wd')) || 30)), tiers:tiers, zelle:v('ws-z').slice(0, 80), brand:v('ws-br').slice(0, 20), pickup:v('ws-pk').slice(0, 120) || WS_DEF.pickup, hours:v('ws-hr').slice(0, 80), phone:v('ws-ph').slice(0, 20) || WS_DEF.phone};
+  var c0 = wsCfg(), live = !!(document.getElementById('ws-live') || {}).checked;
+  var ws = {live:live, previewKey:c0.previewKey || '', previewHash:c0.previewHash || '', on:!!(document.getElementById('ws-on') || {}).checked, hold:Math.max(0, Math.round(num(v('ws-hold')))), warrantyDays:Math.max(1, Math.round(num(v('ws-wd')) || 30)), tiers:tiers, zelle:v('ws-z').slice(0, 80), brand:v('ws-br').slice(0, 20), pickup:v('ws-pk').slice(0, 120) || WS_DEF.pickup, hours:v('ws-hr').slice(0, 80), phone:v('ws-ph').slice(0, 20) || WS_DEF.phone};
   S.wsSetOpen = false; S.wsDraft = null;
-  saveSettings({ws:ws}); toast('Saved. 210iparts.com updates in a few seconds.');
+  saveSettings({ws:ws}); toast(live && !c0.live ? '210iparts.com is open to everyone now.' : !live && c0.live ? '210iparts.com is closed. Everyone else sees “Opening soon.”' : 'Saved. 210iparts.com updates in a few seconds.');
 }
 function wsInvSet(id, spec, patch){
   var i = invById(id), body = Object.assign({updatedAt:Date.now()}, patch);
@@ -6142,7 +6157,7 @@ document.addEventListener('click', async function(e){
 });
 document.addEventListener('change', function(e){
   var t = e.target; if (!t.closest || t.closest('.modal') || !S.canWrite) return;
-  if (t.id === 'ws-on') { S.wsDraft = S.wsDraft || {}; S.wsDraft['ws-on'] = t.checked; return; }
+  if (t.id === 'ws-on' || t.id === 'ws-live') { S.wsDraft = S.wsDraft || {}; S.wsDraft[t.id] = t.checked; return; }
   if (t.hasAttribute('data-wsimg')) { var key = t.getAttribute('data-wsimg'); wsImgShrink(t.files && t.files[0], function(m, url){ if (m) { toast(m); return; } wsImgSet(key, url); }); return; }
   if (t.hasAttribute('data-wsprice')) { var p = r2(num(t.value)); if (t.value.trim() && !(p > 0)) { toast('Type a price, like 89'); return; } var sp = JSON.parse(t.getAttribute('data-spec')); var patch = {wsPrice:p}; if (!p) patch.wsOn = false; wsInvSet(t.getAttribute('data-wsprice'), sp, patch); render(); toast(p ? 'Price saved' : 'Removed from the site'); }
   else if (t.hasAttribute('data-wson')) { var id = t.getAttribute('data-wson'), i = invById(id); if (t.checked && !(i && num(i.wsPrice) > 0)) { t.checked = false; toast('Give it a wholesale price first'); return; } wsInvSet(id, JSON.parse(t.getAttribute('data-spec')), {wsOn:t.checked}); render(); }
