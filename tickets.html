@@ -5830,6 +5830,7 @@ function wsPickupBox(o){
   var f = o.final || o, shop = wsShop(o.uid) || {}, c = wsCfg(), credit = wsShopCredit(shop, o);
   var m = modalShell('wsp', 'Picked up · ' + esc(o.code),
     '<p class="muted">' + esc(shop.shop || o.shop) + ' · ' + (f.items || []).reduce(function(a, l){ return a + num(l.qty); }, 0) + ' screens · total ' + money(f.total) + '</p>' +
+    '<div class="notice" style="margin-top:12px">🔦 Mark every screen with the UV pen before it leaves.</div>' +
     (credit > 0 ? '<label class="check" style="margin-top:12px"><input type="checkbox" id="wsp-cr" checked><span>Use their store credit (' + money(credit) + ' available)</span></label>' : '') +
     '<div class="f" style="margin-top:12px" id="wsp-mw"><label for="wsp-m">How they paid the rest</label><select class="in" id="wsp-m">' + WS_PAY.map(function(p){ return '<option>' + p + '</option>'; }).join('') + '</select></div>' +
     '<div id="wsp-amt" style="margin-top:12px;font-size:15px"></div>' +
@@ -6085,7 +6086,7 @@ function wsClaimBox(c){
   var o = wsOrder(c.orderId) || {}, days = o.doneAt ? Math.floor((c.createdAt - o.doneAt) / 864e5) : null, wd = num(wsCfg().warrantyDays);
   var tag = c.status === 'open' ? '<span class="tagk" style="background:#e30000;color:#fff">Open</span>' : c.status === 'credit' || c.status === 'ok' ? '<span class="tagk ok">Store credit' + (c.credit ? ' ' + money(c.credit) : '') + '</span>' : '<span class="tagk gr">Not covered</span>';
   return '<div class="bk' + (c.status === 'open' ? ' new' : '') + '"><div><div class="when">' + esc(c.model) + ' · ' + esc(c.label || '') + '</div><div class="who"><b>' + esc(c.shop || '') + '</b> · order ' + esc(c.code || '') + (days != null ? ' · reported ' + days + ' day' + (days === 1 ? '' : 's') + ' after pickup' + (days > wd ? ' <span style="color:var(--red)">(past ' + wd + ' days)</span>' : '') : '') + '</div>' +
-    '<div class="note">' + esc(c.why || '') + '</div>' + (wsSafeImg(c.img) ? '<img src="' + esc(wsSafeImg(c.img)) + '" alt="Photo from the shop" style="max-width:100%;max-height:260px;border-radius:10px;margin-top:8px">' : '') +
+    '<div class="note">' + esc(c.why || '') + '</div>' + (c.status === 'open' ? '<div class="meta">🔦 Check for your UV mark before giving credit. No mark, not covered.</div>' : '') + (wsSafeImg(c.img) ? '<img src="' + esc(wsSafeImg(c.img)) + '" alt="Photo from the shop" style="max-width:100%;max-height:260px;border-radius:10px;margin-top:8px">' : '') +
     (c.reply ? '<div class="meta">Reply: ' + esc(c.reply) + '</div>' : '') + '</div><div class="side">' + tag + '<span class="t2">' + esc(rel(c.createdAt)) + '</span></div>' +
     (c.status === 'open' ? '<div class="acts"><button class="btn sm" data-ws="claim" data-v="ok" data-id="' + esc(c.id) + '">Give store credit</button><button class="btn sm ghost" data-ws="claim" data-v="no" data-id="' + esc(c.id) + '">Not covered</button></div>' : '') + '</div>';
 }
