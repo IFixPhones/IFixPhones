@@ -5626,6 +5626,7 @@ var WS_DEF = {on:true, hold:3, tiers:[], zelle:'', pickup:'9055 Marbach Rd, Suit
 var WS_ST = {new:'New', confirmed:'Confirmed', ready:'Ready for pickup', done:'Picked up', cancelled:'Cancelled'};
 var WS_PAY = ['Zelle','Cash','Credit card','Debit card','Apple / Google Pay'];
 var wsPubT = null, seenWs = null;
+function wsSafeImg(u){ u = String(u || ''); return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
 function wsCfg(){ var o = Object.assign({}, WS_DEF, S.settings.ws || {}); if (!Array.isArray(o.tiers)) o.tiers = WS_DEF.tiers; return o; }
 function wsTaxRate(){ return S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate); }
 function wsLabel(g){ var b = wsCfg().brand; return (b ? b + ' ' : '') + (g === 'oled' ? 'Soft OLED' : 'Incell'); }
@@ -5916,8 +5917,9 @@ function wsCertBox(s){
     (s.taxExempt ? '<button class="link red" id="wsr-no" style="margin-right:auto">Stop tax-free</button><button class="btn" data-mclose>Close</button>' : '<button class="btn ghost" data-mclose>Not now</button><button class="btn" id="wsr-ok" disabled>Accept · make tax-free</button>'), true);
   S.db.doc('wscerts/' + s.id).get().then(function(d){
     var x = d.exists ? d.data() : null, box = $('#wsr-img', m); if (!box) return;
+    if (x) x.img = wsSafeImg(x.img);
     if (!x || !x.img) { box.innerHTML = 'They haven’t uploaded a certificate yet. Ask them to upload it in their account on 210iparts.com.'; return; }
-    box.innerHTML = '<a href="' + esc(x.img) + '" target="_blank" rel="noopener"><img src="' + esc(x.img) + '" alt="Resale certificate" style="max-width:100%;max-height:420px;border-radius:12px;border:1px solid var(--line)"></a><div class="t2" style="margin-top:6px">Uploaded ' + esc(dateOnly(x.at)) + ' · tap to open full size</div>';
+    box.innerHTML = '<img src="' + esc(x.img) + '" alt="Resale certificate" style="max-width:100%;max-height:70vh;border-radius:12px;border:1px solid var(--line)"><div class="t2" style="margin-top:6px">Uploaded ' + esc(dateOnly(x.at)) + '</div>';
     var ok = $('#wsr-ok', m); if (ok) ok.disabled = false;
   }).catch(function(){ var box = $('#wsr-img', m); if (box) box.textContent = 'Couldn’t load it. Check the Firebase rules.'; });
   var ok = $('#wsr-ok', m);
@@ -5948,7 +5950,7 @@ function wsPricesView(){
 function wsImg(){ return S.wsImg || {g:{}, i:{}}; }
 function wsPhotosPanel(){
   var g = wsImg().g || {}, n = Object.keys(wsImg().i || {}).length;
-  var slot = function(k, lbl){ var u = g[k]; return '<div style="display:flex;gap:12px;align-items:center;flex:1;min-width:220px"><div style="width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none">' + (u ? '<img src="' + esc(u) + '" alt="" style="width:100%;height:100%;object-fit:contain">' : '<span class="t2">None</span>') + '</div><div><b>' + lbl + '</b><div class="acts" style="margin-top:4px">' + (S.canWrite ? '<label class="btn sm ghost" style="cursor:pointer">' + (u ? 'Replace' : 'Add photo') + '<input type="file" accept="image/*" data-wsimg="g:' + k + '" style="display:none"></label>' + (u ? '<button class="link red" data-ws="imgdel" data-v="g:' + k + '">Remove</button>' : '') : '') + '</div></div></div>'; };
+  var slot = function(k, lbl){ var u = wsSafeImg(g[k]); return '<div style="display:flex;gap:12px;align-items:center;flex:1;min-width:220px"><div style="width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none">' + (u ? '<img src="' + esc(u) + '" alt="" style="width:100%;height:100%;object-fit:contain">' : '<span class="t2">None</span>') + '</div><div><b>' + lbl + '</b><div class="acts" style="margin-top:4px">' + (S.canWrite ? '<label class="btn sm ghost" style="cursor:pointer">' + (u ? 'Replace' : 'Add photo') + '<input type="file" accept="image/*" data-wsimg="g:' + k + '" style="display:none"></label>' + (u ? '<button class="link red" data-ws="imgdel" data-v="g:' + k + '">Remove</button>' : '') : '') + '</div></div></div>'; };
   return '<div class="panel"><h2>Product photos</h2><p class="d">One photo for each quality shows on every screen of that type on 210iparts.com. A clear photo of the screen on a white background looks best. To use a different photo for one model, tap 📷 next to it below.' + (n ? ' ' + n + ' model' + (n === 1 ? ' has' : 's have') + ' their own photo.' : '') + '</p><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px">' + slot('oled', 'Soft OLED') + slot('incell', 'Incell LCD') + '</div></div>';
 }
 function wsImgShrink(file, cb){
@@ -6016,7 +6018,7 @@ function wsClaimBox(c){
   var o = wsOrder(c.orderId) || {}, days = o.doneAt ? Math.floor((c.createdAt - o.doneAt) / 864e5) : null, wd = num(wsCfg().warrantyDays);
   var tag = c.status === 'open' ? '<span class="tagk" style="background:#e30000;color:#fff">Open</span>' : c.status === 'credit' || c.status === 'ok' ? '<span class="tagk ok">Store credit' + (c.credit ? ' ' + money(c.credit) : '') + '</span>' : '<span class="tagk gr">Not covered</span>';
   return '<div class="bk' + (c.status === 'open' ? ' new' : '') + '"><div><div class="when">' + esc(c.model) + ' · ' + esc(c.label || '') + '</div><div class="who"><b>' + esc(c.shop || '') + '</b> · order ' + esc(c.code || '') + (days != null ? ' · reported ' + days + ' day' + (days === 1 ? '' : 's') + ' after pickup' + (days > wd ? ' <span style="color:var(--red)">(past ' + wd + ' days)</span>' : '') : '') + '</div>' +
-    '<div class="note">' + esc(c.why || '') + '</div>' + (c.img ? '<a href="' + esc(c.img) + '" target="_blank" rel="noopener"><img src="' + esc(c.img) + '" alt="Photo from the shop" style="max-height:120px;border-radius:10px;margin-top:8px"></a>' : '') +
+    '<div class="note">' + esc(c.why || '') + '</div>' + (wsSafeImg(c.img) ? '<img src="' + esc(wsSafeImg(c.img)) + '" alt="Photo from the shop" style="max-width:100%;max-height:260px;border-radius:10px;margin-top:8px">' : '') +
     (c.reply ? '<div class="meta">Reply: ' + esc(c.reply) + '</div>' : '') + '</div><div class="side">' + tag + '<span class="t2">' + esc(rel(c.createdAt)) + '</span></div>' +
     (c.status === 'open' ? '<div class="acts"><button class="btn sm" data-ws="claim" data-v="ok" data-id="' + esc(c.id) + '">Give store credit</button><button class="btn sm ghost" data-ws="claim" data-v="no" data-id="' + esc(c.id) + '">Not covered</button></div>' : '') + '</div>';
 }
