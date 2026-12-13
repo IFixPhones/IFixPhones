@@ -1,7 +1,7 @@
-// 210 iParts: live shipping rates, online payments (Square) and shipping labels (Shippo).
+// iFixPhones wholesale (210iparts.com): live shipping rates, online payments (Square) and shipping labels (Shippo).
 //
 // Who can call it:
-//   - Approved 210 iParts shops (signed in on 210iparts.com): get rates, pay for their own confirmed order.
+//   - Approved wholesale shops (signed in on 210iparts.com): get rates, pay for their own confirmed order.
 //   - The shop owner (signed in to Tickets with an email in SHOP_EMAILS): check payments, buy labels.
 // It never sees card or bank numbers. Square's form turns them into a one-time token in the browser.
 // It reads orders with the shop's own sign-in, so the database rules still decide what it can see.
@@ -21,7 +21,7 @@ const crypto = require('crypto');
 const https = require('https');
 
 const ORIGINS = ['https://210iparts.com', 'https://www.210iparts.com', 'https://ifixphones.net', 'https://www.ifixphones.net'];
-const FROM = { name: '210 iParts', company: 'UBRINGIFIX INC', street1: '9055 Marbach Rd', street2: 'Suite 105', city: 'San Antonio', state: 'TX', zip: '78245', country: 'US', phone: '2107733548' };
+const FROM = { name: 'iFixPhones', company: 'UBRINGIFIX INC', street1: '9055 Marbach Rd', street2: 'Suite 105', city: 'San Antonio', state: 'TX', zip: '78245', country: 'US', phone: '2107733548' };
 const SQ_VERSION = '2026-09-16';
 const CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 let certCache = { at: 0, certs: null }, certRetryAt = 0;
@@ -273,7 +273,7 @@ exports.handler = async function (context, event, callback) {
       const body = {
         idempotency_key: key, source_id: source, amount_money: { amount: amount, currency: 'USD' },
         location_id: context.SQUARE_LOCATION, reference_id: orderId, autocomplete: true,
-        note: str('210 iParts order ' + (o.code || '') + ' · ' + (o.shop || ''), 500),
+        note: str('iFixPhones wholesale order ' + (o.code || '') + ' · ' + (o.shop || ''), 500),
       };
       if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email || '')) body.buyer_email_address = o.email;
       let r;
