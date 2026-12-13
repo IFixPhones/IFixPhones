@@ -6223,8 +6223,8 @@ function wsSaveSettings(){
   var c0 = wsCfg(), live = !!(document.getElementById('ws-live') || {}).checked, ck = function(id){ return !!(document.getElementById(id) || {}).checked; };
   var fn = v('ws-fn'), sqa = v('ws-sqa'), sql = v('ws-sql'), hand = r2(num(v('ws-hand')));
   if (fn && !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.twil\.io\/[A-Za-z0-9\/_-]*$/i.test(fn)) { err.textContent = 'The shipping & payments link should look like https://something.twil.io/ws'; return; }
-  if (sqa && !/^[A-Za-z0-9-]{6,80}$/.test(sqa)) { err.textContent = 'That Square Application ID doesn’t look right.'; return; }
-  if (sql && !/^[A-Za-z0-9]{6,40}$/.test(sql)) { err.textContent = 'That Square Location ID doesn’t look right.'; return; }
+  if (sqa && !/^[A-Za-z0-9_-]{6,80}$/.test(sqa)) { err.textContent = 'That Square Application ID doesn’t look right.'; return; }
+  if (sql && !/^[A-Za-z0-9_-]{6,40}$/.test(sql)) { err.textContent = 'That Square Location ID doesn’t look right.'; return; }
   if (/^sandbox-/.test(sqa) !== ck('ws-sqt') && sqa) { err.textContent = ck('ws-sqt') ? 'Test mode needs the sandbox Application ID (starts with sandbox-).' : 'That’s a sandbox Application ID. Turn on Test mode, or paste the production one.'; return; }
   if (ck('ws-pay') && !(sqa && sql)) { err.textContent = 'Add the Square Application ID and Location ID to turn on online payments.'; return; }
   if (hand < 0 || hand > 50) { err.textContent = 'Packing fee should be between $0 and $50.'; return; }
