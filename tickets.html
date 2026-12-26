@@ -450,6 +450,14 @@ kbd{display:inline-block;min-width:24px;text-align:center;border:1px solid var(-
 /* needs attention */
 .attn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border-radius:var(--r);padding:10px 12px;margin-bottom:14px}
 .attl{font-size:12px;font-weight:700;color:var(--graphite);text-transform:uppercase;letter-spacing:.04em;margin:0 4px 0 2px}
+.tin .tabs:not(.mtabs) button{white-space:nowrap}
+@media (min-width:900px) and (max-width:1440px){.tin{gap:8px}.tin .tabs:not(.mtabs) button{padding-left:9px;padding-right:9px;font-size:13.5px}.tin .btn[data-act=new] .newtxt{display:none}}
+@media (min-width:821px) and (max-width:1150px){.tin .tabs:not(.mtabs){display:none}.tabs.mtabs{display:flex}}
+#syncbar{position:sticky;top:0;z-index:70;background:#b3261e;color:#fff;padding:10px 18px;display:flex;gap:10px 16px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px;line-height:1.4}
+#syncbar .sybtns{display:flex;gap:8px}#syncbar button{border:0;border-radius:999px;background:#fff;color:#8c1d18;font-weight:600;font-size:14px;padding:7px 14px;min-height:36px}
+body.syncbad .top{position:relative}@media print{#syncbar{display:none}}
+.stkrow{padding:14px 0;border-bottom:1px solid var(--mist2)}.stkrow:last-child{border-bottom:0}.stktx{font-size:14px;margin:6px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.sysrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0}.sysi{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:var(--mist2)}.sysi.ok{background:#e3f4e7;color:#1a7f37}.sysi.bad{background:#fbeceb;color:#9b2c27}
 .achip{border:0;background:var(--mist);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:500;white-space:nowrap}
 .achip:hover{background:var(--mist2)}
 .achip.red{background:#fbeceb;color:#9b2c27}
@@ -941,12 +949,14 @@ function lastPrice(model, repair, part, exceptId){
 var toastT;
 function toast(msg){ var el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove('on'); }, 2600); }
 
-/* one write at a time per document */
-var queues = {};
-function enqueue(key, fn){
-  var p = (queues[key] || Promise.resolve()).then(fn, fn);
-  queues[key] = p.catch(function(){});
-  return p;
+/* Save right away. Firestore keeps writes in order and stores them on this device until they sync.
+   Never wait for an earlier save here: with no connection it doesn't finish, and later edits would be lost on a refresh. */
+function enqueue(key, fn){ try { return Promise.resolve(fn()); } catch(e) { return Promise.reject(e); } }
+function withTimeout(p, ms, msg, code){
+  return new Promise(function(ok, no){
+    var t = setTimeout(function(){ var e = new Error(msg); e.code = code || 'timeout'; no(e); }, ms);
+    p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); no(e); });
+  });
 }
 function retryOnce(fn){
   return fn().catch(function(e){
@@ -993,12 +1003,96 @@ function saveSettings(patch){
   var s = Object.assign({}, S.settings, patch);
   S.settings = s; render();
   return enqueue('settings/main', function(){
-    return retryOnce(function(){ return S.db.doc('settings/main').set(s); });
+    // Save only what changed, so a device with an old copy can't undo settings made somewhere else
+    var part = {}; Object.keys(patch).forEach(function(k){ part[k] = patch[k] === undefined ? firebase.firestore.FieldValue.delete() : patch[k]; });
+    var ref = S.db.doc('settings/main');
+    return retryOnce(function(){ return ref.update(part); }).catch(function(e){ if (e && e.code === 'not-found') return ref.set(s); throw e; });
   }).catch(writeErr);
 }
 
 /* ---------- boot ---------- */
 render();
+/* ---------- sync watch: says so, loudly, when this device stops talking to Firebase ---------- */
+var SY = {bad:false, kept:false, since:0, cacheAt:0, offAt:0, wait:null, last:0, tick:0, tryAt:0, busy:false};
+function syncWhy(now){
+  if (!S.db || S.status === 'signin' || S.status === 'nodb' || S.status === 'loading') return '';
+  if (SY.offAt && now - SY.offAt > 5000) return 'This device has no internet.';
+  if (SY.wait && now - SY.wait > 20000) return 'Your latest changes haven’t uploaded.';
+  if (SY.cacheAt && now - SY.cacheAt > 20000) return 'This device lost its connection to Firebase.';
+  return '';
+}
+function syncTick(){
+  var now = Date.now(), live = S.db && S.status !== 'signin';
+  if (SY.tick && now - SY.tick > 30000) { if (SY.cacheAt) SY.cacheAt = now; if (SY.wait) SY.wait = now; } // just woke up: give it a moment
+  SY.tick = now;
+  SY.offAt = navigator.onLine === false ? (SY.offAt || now) : 0;
+  SY.cacheAt = S.status === 'ready' && S.cacheOnly ? (SY.cacheAt || now) : 0;
+  if (live && !SY.wait && typeof S.db.waitForPendingWrites === 'function') {
+    SY.wait = now;
+    var done = function(){ SY.wait = 0; };
+    try { S.db.waitForPendingWrites().then(done, done); } catch(e) { SY.wait = 0; }
+  }
+  var why = syncWhy(now), was = SY.bad;
+  SY.bad = !!why;
+  if (SY.bad && !was) { SY.since = now; ding(); }
+  if (!SY.bad && was) toast('Back online. Everything is synced.');
+  if (SY.bad && !SY.offAt && now - SY.tryAt > 60000) syncRetry();
+  syncBar(why);
+}
+function syncRetry(){
+  if (SY.busy || !S.db || typeof S.db.disableNetwork !== 'function') return Promise.resolve();
+  SY.busy = true; SY.tryAt = Date.now();
+  var on = function(){ return withTimeout(S.db.enableNetwork(), 8000, 'x'); };
+  return withTimeout(S.db.disableNetwork(), 8000, 'x').then(on, on).catch(function(){}).then(function(){ SY.busy = false; });
+}
+function syncBar(why){
+  var el = document.getElementById('syncbar');
+  document.body.classList.toggle('syncbad', !!why);
+  if (!why) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'syncbar'; el.setAttribute('role', 'alert');
+    el.addEventListener('click', function(e){
+      var b = e.target.closest('[data-sy]'); if (!b) return;
+      if (b.getAttribute('data-sy') === 'reload') { location.reload(); return; }
+      b.disabled = true; b.textContent = 'Reconnecting…';
+      syncRetry().then(function(){ setTimeout(function(){ el.removeAttribute('data-k'); syncTick(); }, 4000); });
+    });
+    document.body.insertBefore(el, document.body.firstChild);
+  }
+  var key = why + SY.kept;
+  if (el.getAttribute('data-k') === key) return; // don't repaint under someone's finger
+  el.setAttribute('data-k', key);
+  el.innerHTML = '<div><b>Not syncing.</b> ' + esc(why) + ' Texts and receipts won’t send. ' + (SY.kept ? 'Your work is saved here and uploads when it’s back. Don’t sign out.' : 'Don’t close or reload this page, or new changes could be lost.') + '</div>' +
+    '<div class="sybtns"><button type="button" data-sy="again">Reconnect</button>' + (SY.kept ? '<button type="button" data-sy="reload">Reload</button>' : '') + '</div>';
+}
+setInterval(syncTick, 5000);
+window.addEventListener('online', syncTick); window.addEventListener('offline', syncTick);
+if (window.__noNav) { window.__SY = SY; window.__syncTick = syncTick; }
+
+/* one button that tests everything and answers in plain words */
+function sysCheck(){
+  var m = modalShell('sys', 'System check', '<div id="sys-b"></div>', '<button class="btn ghost" data-mclose>Close</button><button class="btn" id="sys-again">Check again</button>');
+  var rows = [], dup = {}, num2 = [];
+  function paint(){ var b = $('#sys-b', m); if (b) b.innerHTML = rows.map(function(r){ return '<div class="sysrow"><span class="sysi ' + r.s + '" aria-hidden="true">' + (r.s === 'ok' ? '✓' : r.s === 'bad' ? '!' : '…') + '</span><div><b>' + esc(r.n) + '</b><div class="t2">' + esc(r.t) + '</div></div></div>'; }).join(''); }
+  function run(){
+    dup = {}; num2 = [];
+    S.tickets.forEach(function(t){ if (dup[t.num] === 1) num2.push('#' + t.num); dup[t.num] = (dup[t.num] || 0) + 1; });
+    rows = [{n:'Internet', s:navigator.onLine === false ? 'bad' : 'ok', t:navigator.onLine === false ? 'This device is offline. Check the Wi-Fi.' : 'Connected'}, {n:'Saving tickets', s:'w', t:'Checking…'}, {n:'Receipts and repair tracking', s:'w', t:'Checking…'}, {n:'Texting', s:'w', t:'Checking…'}];
+    var st = stuckTexts().length;
+    rows.push({n:'Unsent texts', s:st ? 'bad' : 'ok', t:st ? st + ' didn’t send. Open them from Tickets → Needs attention.' : 'None'});
+    rows.push({n:'Ticket numbers', s:num2.length ? 'bad' : 'ok', t:num2.length ? 'Used twice: ' + num2.slice(0, 8).join(', ') : 'No repeats'});
+    paint();
+    var set = function(i, s2, t){ rows[i].s = s2; rows[i].t = t; paint(); }, no = 'This device can’t reach Firebase. Tap Reconnect or reload the page.';
+    var trip = function(path){ var ref = S.db.doc(path), at = Date.now(); return withTimeout(ref.set({check:true, at:at}).then(function(){ return ref.get({source:'server'}); }), 12000, no).then(function(sn){ if (!sn.exists || sn.data().at !== at) throw new Error('It saved but didn’t read back. Try again.'); }); };
+    var say = function(e){ return e && e.code === 'permission-denied' ? 'Firebase refused it. Check the database rules.' : String((e && e.message) || no); };
+    trip('settings/check').then(function(){ set(1, 'ok', 'Working'); }, function(e){ set(1, 'bad', say(e)); });
+    trip('status/rc_check').then(function(){ set(2, 'ok', 'Working'); }, function(e){ set(2, 'bad', say(e)); });
+    if (S.settings.twilioOn !== true) set(3, 'bad', 'Shop texts are turned off in Settings → Texts');
+    else if (!fnUrl()) set(3, 'bad', 'Add the Twilio send link in Settings → Texts');
+    else fnPost({action:'status', sids:''}).then(function(){ set(3, 'ok', 'Twilio link is working'); }, function(e){ set(3, 'bad', String((e && e.message) || 'No answer')); });
+  }
+  $('#sys-again', m).addEventListener('click', run); run();
+}
 var loadTimer = setTimeout(function(){ if (S.status === 'loading' || S.cacheOnly) { S.slow = true; render(); } }, 10000);
 
 var PO_TOKEN = 'a5kkcfdzh96mzd9vvq56cof48ncp38', PO_USER = 'uku53twtd8174esng6mszeyofke9kh';
@@ -1171,7 +1265,7 @@ function startData(){
     render(); kioskPublishSoon();
   }, function(){}));
   var mStart = new Date(); mStart.setDate(1); mStart.setHours(0,0,0,0);
-  unsubs.push(db.collection('messages').where('createdAt', '>=', mStart.getTime()).onSnapshot(function(snap){
+  unsubs.push(db.collection('messages').where('createdAt', '>=', Math.min(mStart.getTime(), Date.now() - 35*86400e3)).onSnapshot(function(snap){
     S.msgs = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; return o; }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
     if (S.view === 'settings') render();
     var mb = document.getElementById('mb-texts'); if (mb && mb._t) mb.innerHTML = textsList(mb._t);
@@ -1199,7 +1293,7 @@ function startData(){
   try { if (firebase.appCheck) firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider('6LdHexcuAAAAADCVpbaYhNkujz-cz2o-S3rcdp7C'), true); } catch(e) {}
   var fs = firebase.firestore();
   try { fs.settings({ignoreUndefinedProperties:true, merge:true}); } catch(e) {}
-  try { fs.enablePersistence({synchronizeTabs:true}).catch(function(){}); } catch(e) {}
+  try { fs.enablePersistence({synchronizeTabs:true}).then(function(){ SY.kept = true; }, function(){}); } catch(e) {}
   firebase.auth().getRedirectResult().catch(function(){});
   firebase.auth().onAuthStateChanged(function(u){
     stopListening();
@@ -1274,7 +1368,7 @@ function body(){
   if (S.status === 'revoked') return '<div class="panel empty"><h3>No access</h3><p>This account can’t open tickets.</p><button class="btn ghost" data-act="signout">Sign out</button></div>';
   if (S.status === 'error') return '<div class="panel empty"><h3>Tickets couldn’t load</h3><p>Check your connection, then reopen this page.</p></div>';
   var note = '';
-  if (S.slow) note = '<div class="notice warn">Offline or slow connection. You’re seeing saved tickets; changes will sync when the internet is back.</div>';
+  if (S.slow && S.status === 'loading') note = '<div class="notice warn">Offline or slow connection. You’re seeing saved tickets; changes will sync when the internet is back.</div>';
     if (S.status === 'loading') return note + '<div class="list">' + '<div class="skel"></div>'.repeat(6) + '</div>';
   if (S.view === 'customers') return note + customersView();
   if (S.view === 'parts') return note + partsView();
@@ -1356,6 +1450,8 @@ function ticketsView(){
   tAp.forEach(function(r){ at.push('<button class="achip blue" data-act="rqshow" data-id="'+esc(r.id)+'">📅 '+esc(r.time)+' · '+esc(String(r.name||fmtPhone(r.phone)).split(' ')[0])+(r.where==='mobile'?' · mobile':'')+'</button>'); });
   var unTx = inboxOn() ? unreadTexts() : [];
   if (unTx.length) at.push('<button class="achip blue" data-act="inbox">💬 ' + unTx.length + ' new text' + (unTx.length > 1 ? 's' : '') + '</button>');
+  var stk = S.settings.twilioOn === true ? stuckTexts() : [];
+  if (stk.length) at.unshift('<button class="achip red" data-act="stuck">' + stk.length + ' text' + (stk.length > 1 ? 's' : '') + ' didn’t send</button>');
   if (fu.length) at.push('<button class="achip" data-act="followups">🔔 '+fu.length+' follow-up'+(fu.length>1?'s':'')+'</button>');
   if (backupDue()) at.push('<button class="achip" data-act="csv">💾 Weekly backup</button>');
   var strip = at.length ? '<div class="attn"><span class="attl">Needs attention</span>' + at.join('') + '</div>' : '';
@@ -2120,7 +2216,7 @@ function settingsView(){
   var sec = S.setSec || 'team';
   if (!SET_SECS.some(function(x){ return x[0] === sec; })) sec = 'team';
   var nav = '<nav class="setnav" aria-label="Settings sections">' + SET_SECS.map(function(x){ return '<button data-act="setsec" data-v="'+x[0]+'" aria-pressed="'+(sec===x[0])+'">'+esc(x[1])+'</button>'; }).join('') + '</nav>';
-  var body = sec === 'team' ? setTeam() + ownerPanel() + rulesPanel() + shopSetupPanel() : sec === 'prices' ? setPrices() : sec === 'texts' ? twilioPanel() + repliesPanel() + autoTextsPanel() + setAlerts() : sec === 'tablet' ? kioskPanel() + screenPricesPanel() : sec === 'website' ? siteSettingsPanel() : sec === 'printing' ? setPrinting() : sec === 'backup' ? setBackup() : setTeam();
+  var body = sec === 'team' ? setTeam() + ownerPanel() + rulesPanel() + shopSetupPanel() : sec === 'prices' ? setPrices() : sec === 'texts' ? checkPanel() + twilioPanel() + repliesPanel() + autoTextsPanel() + setAlerts() : sec === 'tablet' ? kioskPanel() + screenPricesPanel() : sec === 'website' ? siteSettingsPanel() : sec === 'printing' ? setPrinting() : sec === 'backup' ? setBackup() : setTeam();
   return '<div class="setwrap">' + nav + '<div class="setmain">' + body + '</div></div>';
 }
 /* ---------- owner PIN ---------- */
@@ -2410,7 +2506,7 @@ function rcptPublish(t){
   if (!S.db || !S.canWrite || !t || !t.paid) return '';
   var k = t.rcptKey;
   if (!k) { k = rcptToken(); patchTicket(t, {rcptKey:k}, []); }
-  S.db.doc('status/rc_' + k).set(rcptPayload(byId(t.id) || t)).catch(function(){});
+  S.db.doc('status/rc_' + k).set(rcptPayload(byId(t.id) || t)).catch(function(){ toast('The receipt page didn’t save. Try sending it again.'); });
   return rcptUrl(k);
 }
 var rcptT = {};
@@ -2469,6 +2565,7 @@ function msgStatus(m){
   var d = m.delivery || {}, st = String((d.info && d.info.status) || d.state || '').toLowerCase();
   if (st === 'delivered') return 'Delivered ✓';
   if (st === 'sent' || st === 'success') return 'Sent';
+  if (!st && m.via === 'function' && !m.sid && Date.now() - Math.max(m.createdAt || 0, m.resentAt || 0) > 120000) return 'Not sent';
   if (st === 'undelivered' || st === 'failed' || st === 'error') return 'Didn’t go through' + (d.errorMessage || (d.info && d.info.errorMessage) ? ': ' + String(d.errorMessage || d.info.errorMessage).slice(0, 80) : '');
   return 'Sending…';
 }
@@ -2479,8 +2576,12 @@ function fnPost(params){
   var url = fnUrl(), u = firebase.auth().currentUser;
   if (!url) return Promise.reject(new Error('Add the Twilio send link in Settings'));
   if (!u) return Promise.reject(new Error('Sign in again'));
-  return u.getIdToken().then(function(tok){
-    return fetch(url, {method: 'POST', body: new URLSearchParams(Object.assign({token: tok}, params))});
+  return withTimeout(u.getIdToken(), 15000, 'this device can’t reach Firebase').catch(function(e){
+    if (/network|timeout/i.test(String((e && e.code) || ''))) throw new Error('this device can’t reach Firebase. Tap Reconnect or reload');
+    throw e;
+  }).then(function(tok){
+    return withTimeout(fetch(url, {method: 'POST', body: new URLSearchParams(Object.assign({token: tok}, params))}).catch(function(){ throw new Error('this device can’t reach Twilio'); }),
+      25000, params.to ? 'Twilio didn’t answer. It may have gone out, so ask before sending again' : 'Twilio didn’t answer');
   }).then(function(r){
     return r.json().catch(function(){ return {}; }).then(function(j){
       if (!r.ok) { var e = new Error(j.error || ('Twilio link answered ' + r.status)); e.code = j.code || null; throw e; }
@@ -2531,7 +2632,45 @@ function pollTexts(){
 function queueText(to, body, extra){
   var ref = S.db.collection('messages').doc(), doc = Object.assign({to: to, body: smsClean(body), createdAt: Date.now(), by: who()}, fnUrl() ? {via: 'function'} : {}, extra || {});
   S.msgs = [Object.assign({id: ref.id}, doc)].concat(S.msgs || []);
-  return retryOnce(function(){ return ref.set(doc); }).then(function(){ if (fnUrl()) fnSend(ref, doc); return ref.id; });
+  return withTimeout(retryOnce(function(){ return ref.set(doc); }), 10000, 'Not sent. This device isn’t syncing.', 'nosync').then(function(){ if (fnUrl()) fnSend(ref, doc); return ref.id; }, function(e){
+    S.msgs = (S.msgs || []).filter(function(m){ return m.id !== ref.id; });
+    if (e && e.code === 'nosync') { ref.delete().catch(function(){}); syncTick(); } // called off, so it can't go out hours later
+    throw e;
+  });
+}
+/* texts that never left, or came back failed, in the last 3 days */
+function stuckTexts(){
+  var now = Date.now();
+  return (S.msgs || []).filter(function(m){
+    if (m.dismissed || m.kind === 'Test' || !m.to || (m.createdAt || 0) < now - 3*86400e3) return false;
+    var d = m.delivery || {}, st = String((d.info && d.info.status) || '').toLowerCase();
+    if (d.state === 'ERROR' || st === 'failed' || st === 'undelivered') return true;
+    return m.via === 'function' && !m.sid && !m.delivery && now - Math.max(m.createdAt || 0, m.resentAt || 0) > 120000;
+  });
+}
+function stuckBox(){
+  var m = modalShell('stk', 'Texts that didn’t send', '<div id="stk-b"></div>', '<button class="btn ghost" data-mclose>Close</button>', true);
+  function paint(){
+    var l = stuckTexts();
+    $('#stk-b', m).innerHTML = l.length ? l.map(function(x){
+      var w = whoTexted(x.to), stop = custNoText({phone: fmtPhone(x.to)});
+      return '<div class="stkrow"><b>' + esc(w.name) + (x.ticketNum ? ' · #' + esc(x.ticketNum) : '') + '</b><div class="t2">' + esc(dt(x.createdAt)) + ' · ' + esc(x.delivery ? msgStatus(x) : 'Never left Tickets') + '</div><div class="stktx">' + esc(x.body || '') + '</div><div class="acts">' +
+        (stop ? '<span class="t2">They replied STOP</span>' : S.canWrite && fnUrl() ? '<button class="btn sm" data-stk="send" data-id="' + esc(x.id) + '">Send again</button>' : '') + '<button class="btn sm ghost" data-stk="hide" data-id="' + esc(x.id) + '">Dismiss</button></div></div>';
+    }).join('') : '<div class="empty" style="padding:24px 0"><h3>All clear</h3><p>Every text went out.</p></div>';
+  }
+  m.addEventListener('click', function(e){
+    var b = e.target.closest('[data-stk]'); if (!b) return;
+    var x = (S.msgs || []).filter(function(y){ return y.id === b.getAttribute('data-id'); })[0]; if (!x) return;
+    var ref = S.db.doc('messages/' + x.id);
+    if (b.getAttribute('data-stk') === 'hide') { x.dismissed = true; ref.update({dismissed:true}).catch(writeErr); paint(); renderSoon(); return; }
+    b.disabled = true; b.textContent = 'Sending…';
+    var now = Date.now();
+    withTimeout(ref.update({resentAt:now, sid:'', delivery:firebase.firestore.FieldValue.delete()}), 10000, 'Not sent. This device isn’t syncing.').then(function(){
+      x.resentAt = now; x.sid = ''; delete x.delivery;
+      fnSend(ref, x); toast('Sending again'); paint(); renderSoon();
+    }, function(er){ toast(er.message); paint(); });
+  });
+  paint();
 }
 function sendText(t, body, kind){
   if (!canTwilio(t)) return Promise.reject(new Error('This customer can’t get texts from the shop number'));
@@ -2668,7 +2807,8 @@ function receiptAuto(t){
   var now = Date.now(), rb = receiptBody(t), body = rb.body, asked = rb.asked, f = {rcptTextAt:now};
   if (asked) { f.reviewAskedAt = now; f.reviewAuto = 'receipt'; }
   patchTicket(t, f, []);
-  sendText(t, body, 'Receipt at pickup').then(function(){ toast('Texted ' + name + ' the receipt' + (asked ? ' and review link' : '')); }, function(){
+  sendText(t, body, 'Receipt at pickup').then(function(){ toast('Texted ' + name + ' the receipt' + (asked ? ' and review link' : '')); }, function(e){
+    toast('Receipt didn’t send to ' + name + '. ' + ((e && e.message) || 'Try again.'));
     var live = byId(t.id), back = {rcptTextAt:0}; if (asked) { back.reviewAskedAt = 0; back.reviewAuto = false; }
     if (live) patchTicket(live, back, []);
   });
@@ -2717,7 +2857,7 @@ function autoText(t, kind){
     if (k === 'part') f.partTextAt = Date.now();
     if (live && Object.keys(f).length) patchTicket(live, f, []);
     toast('Texted ' + name + ': ' + kind);
-  }).catch(function(){});
+  }).catch(function(e){ toast('Didn’t text ' + name + '. ' + ((e && e.message) || 'Try again.')); });
 }
 /* timed texts run on whichever signed-in device has the app open; a transaction makes sure only one device sends each one */
 function claimDoc(path, test, patch){
@@ -2778,7 +2918,7 @@ setInterval(autoTick, 60000);
 if (window.__noNav) window.__autoTick = autoTick;
 document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.getAttribute && d.getAttribute('data-adet')) { S.adetOpen = S.adetOpen || {}; S.adetOpen[d.getAttribute('data-adet')] = d.open; } }, true);
 function autoTextsPanel(){
-  var on = S.settings.twilioOn === true, ms = S.msgs || [], dis = S.canWrite ? '' : ' disabled';
+  var on = S.settings.twilioOn === true, ms = monthTexts(), dis = S.canWrite ? '' : ' disabled';
   var sample = {first:'Maria', device:'iPhone 15', ticket:'#1050', link:'https://ifixphones.net/status.html?n=1050&p=0142', balance:'Balance due: $89.00.', due:' and expect it ready today at 5 PM', review:(S.pub||{}).reviewUrl || '(your Google review link)', when:'tomorrow at 2:00 PM', repairs:'Screen (OLED)', receipt:'https://ifixphones.net/receipt.html#Ab3dEf…', paid:'$161.29 (cash)', warranty:'90 days, until Mar 5, 2027. Soft OLED: 30 days for glitches only, not breakage or drops', reviewask:'Happy with the repair? A quick Google review helps a small shop like ours a lot: ' + ((S.pub||{}).reviewUrl || '(your Google review link)')};
   var cfgIn = function(k, lab, max){ return '<label class="inline" style="gap:6px"><input class="in" type="number" min="1" max="'+max+'" style="width:76px" data-autocfg="'+k+'" value="'+autoNum(k)+'"'+dis+'> '+lab+'</label>'; };
   var rows = AUTO.map(function(a){
@@ -2959,8 +3099,10 @@ function textsList(t){
   if (!ms.length) return '';
   return '<div class="match" style="margin-bottom:12px"><b>Texts this month</b>' + ms.slice(0, 5).map(function(m){ return '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:4px"><span>'+esc(m.kind || 'Text')+' · '+esc(rel(m.createdAt))+'</span><span class="t2">'+esc(msgStatus(m))+'</span></div>'; }).join('') + '</div>';
 }
+function checkPanel(){ return '<div class="panel"><div class="phead"><h2>System check</h2><button class="btn sm" data-act="syscheck">Run check</button></div><p class="d">Texts or receipts acting up? This tests saving, receipts and texting, and tells you what’s wrong.</p></div>'; }
+function monthTexts(){ var d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return (S.msgs || []).filter(function(m){ return (m.createdAt || 0) >= d.getTime(); }); }
 function twilioPanel(){
-  var on = S.settings.twilioOn === true, ms = S.msgs || [], cost = 0;
+  var on = S.settings.twilioOn === true, ms = monthTexts(), cost = 0;
   ms.forEach(function(m){ cost += segs(m.body) * 0.0125; });
   var test = ms.filter(function(m){ return m.kind === 'Test'; })[0];
   return '<div class="panel" id="tw-panel"><h2>Text messages</h2><p class="d">Text customers from the shop’s own number through Twilio instead of from your phone. Paste your Twilio send link below (see the setup guide), send yourself a test, then turn this on. Only customers who said yes to texts get them; for anyone else, “Text it” still opens your phone like before.</p>' +
@@ -5902,9 +6044,8 @@ function wsFinish(o, a, more, msg){
   var pay = {method:a.cr ? (a.rest > 0 ? 'Store credit + ' + a.meth : 'Store credit') : a.meth, amount:r2(a.rest + a.extra), credit:a.cr, extra:a.extra, inspected:!wsIsShip(o), zelleChecked:!!a.zelle, online:!!a.online, by:who()};
   var patch = Object.assign({status:'done', doneAt:now, pay:pay, saleId:ref.id}, more || {});
   S.sales = [x].concat(S.sales || []); Object.assign(o, patch); render();
-  return retryOnce(function(){ var s0 = clone(x); delete s0.id; return ref.set(s0); }).then(function(){
-    return retryOnce(function(){ return S.db.doc('wsorders/' + o.id).update(patch); });
-  }).then(function(){ toast(msg || ('Done. ' + (a.cr ? money(a.cr) + ' store credit used. ' : '') + (a.rest > 0 ? money(pay.amount) + ' ' + a.meth + ' is in your reports.' : ''))); wsPublishSoon(); }).catch(writeErr);
+  var s0 = clone(x); delete s0.id; // one save, so a sale can't be recorded without closing its order
+  return retryOnce(function(){ return S.db.batch().set(ref, s0).update(S.db.doc('wsorders/' + o.id), patch).commit(); }).then(function(){ toast(msg || ('Done. ' + (a.cr ? money(a.cr) + ' store credit used. ' : '') + (a.rest > 0 ? money(pay.amount) + ' ' + a.meth + ' is in your reports.' : ''))); wsPublishSoon(); }).catch(writeErr);
 }
 // money part of the pickup / mark-paid boxes
 function wsMoneyHtml(id){
@@ -6589,6 +6730,8 @@ document.addEventListener('click', async function(e){
     case 'rmexp': { var eid = a.getAttribute('data-id'); if (!confirm('Delete this expense?')) break; S.exp = (S.exp||[]).filter(function(x){ return x.id !== eid; }); render(); S.db.doc('expenses/'+eid).delete().catch(writeErr); break; }
     case 'savecnote': { var ck = a.getAttribute('data-key'); saveCust(ck, {note: ($('#cnote')||{}).value || ''}); break; }
     case 'tmode': S.tMode = a.getAttribute('data-v'); try { localStorage.setItem('ifx_tmode', S.tMode); } catch(x) {} render(); break;
+    case 'stuck': stuckBox(); break;
+    case 'syscheck': sysCheck(); break;
     case 'fullboard': { document.body.classList.toggle('board-full'); var de = document.documentElement; if (document.body.classList.contains('board-full')) { if (de.requestFullscreen) de.requestFullscreen().catch(function(){}); toast('Press Esc to exit full screen'); } break; }
     case 'loyal': if (t) { var lp = loyaltyPct(); var dsc = r2(subtotal(t) * lp / 100); patchTicket(t, {discount:dsc, discountNote:'Repeat customer ' + lp + '%'}, [logEntry('gave a ' + lp + '% repeat-customer discount (' + money(dsc) + ')')]); toast(lp + '% off applied'); } break;
     case 'closeout': printHtml(closeoutDoc()); break;
@@ -6629,7 +6772,7 @@ document.addEventListener('click', async function(e){
       var tv = (($('#tw-to')||{}).value || '').trim(), te = e164(tv);
       if (!/^\+1\d{10}$/.test(te)) { toast('Type a 10-digit cell number first'); break; }
       if (tv !== (S.settings.testTo||'')) saveSettings({testTo: tv});
-      queueText(te, 'iFixPhones: test text from your shop app. If you got this, texting works.', {kind:'Test'}).then(function(){ toast('Test text queued. It should arrive in a few seconds.'); render(); }).catch(writeErr);
+      queueText(te, 'iFixPhones: test text from your shop app. If you got this, texting works.', {kind:'Test'}).then(function(){ toast('Test text queued. It should arrive in a few seconds.'); render(); }).catch(function(e){ if (e && e.code === 'nosync') toast(e.message); else writeErr(e); });
       break;
     }
     case 'twurl': {
