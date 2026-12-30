@@ -502,8 +502,9 @@ body.hf7 .brand{display:none}
 .ezchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ezchips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-size:15px;font-weight:500}
 .ezchips button:hover{border-color:var(--ink)}
-.ezpay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
-.ezpay button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px 6px;font-size:18px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:78px;justify-content:center}
+.ezpay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
+@media (max-width:620px){.ezpay{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ezpay button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 6px;font-size:17px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:78px;justify-content:center}
 .ezpay button span{font-size:24px;line-height:1}
 .ezpay button[aria-pressed=true]{border-color:var(--blue);background:#e8f2ff}
 .eztotal{background:var(--mist);border-radius:14px;padding:14px;text-align:center;margin-top:14px}
@@ -512,6 +513,24 @@ body.hf7 .brand{display:none}
 .ezmodal .mfoot .btn{font-size:17px;padding:14px 22px}
 .ezmodal .mfoot .err{font-size:15px}
 .qditem{font-size:15px}
+.ezchips button[aria-pressed=true]{border-color:var(--blue);background:#e8f2ff;font-weight:600}
+.eztx{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 16px;font-size:16px;font-weight:600}
+.ezyn{display:flex;gap:8px}
+.ezyn button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 22px;font-size:17px;font-weight:600;min-width:84px}
+.ezyn button[aria-pressed=true]{border-color:var(--blue);background:#e8f2ff}
+.eztx.bad .ezyn button{border-color:var(--red)}
+.ezrow{display:grid;grid-template-columns:120px minmax(0,1fr) 130px 42px;gap:8px;align-items:center;margin-top:10px}
+.ezrow b{font-size:16px}
+.ezmodal .ezrow .in{font-size:17px;min-height:50px;padding:10px 12px}
+.ezx{border:0;background:var(--mist);border-radius:50%;width:40px;height:40px;font-size:14px}
+@media (max-width:620px){.ezrow{grid-template-columns:minmax(0,1fr) 110px 42px}.ezrow b{grid-column:1/-1;margin-bottom:-4px}}
+.ezwar{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--graphite)}
+.ezmodal .ezwar .in{font-size:16px;min-height:44px;padding:8px 10px;width:auto}
+.ezmodal .ezmore{font-size:16px;min-height:46px;padding:8px 12px;margin-top:10px}
+.ezbig{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.edlinks{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
+#ed-st{text-align:center;margin-top:10px;font-size:14.5px}
+.bub a{color:inherit;text-decoration:underline}
 #qd-st{text-align:center;margin-top:10px;font-size:14.5px;min-height:20px}
 #sr-ph{font-size:20px;min-height:52px}
 .srbub{max-width:100%;display:block;font-size:14.5px}
@@ -1405,7 +1424,7 @@ function topbar(){
     '<div class="grow"></div>' +
     (S.status==='ready' ? '<a class="btn ghost trbtn" href="translate.html" target="_blank" rel="noopener" aria-label="Translator, English and Spanish (opens in a new tab)">🌐<span class="newtxt"> Translate</span></a>' : '') +
     (inboxOn() ? (function(){ var n = unreadTexts().length; return '<button class="btn ghost msgbtn" data-act="inbox" aria-label="Customer texts' + (n ? ', ' + n + ' new' : '') + '">💬<span class="newtxt"> Texts</span>' + (n ? '<span class="tbadge">' + n + '</span>' : '') + '</button>'; })() : '') +
-    (S.status==='ready' && S.canWrite ? '<button class="btn ghost ezbtn" data-act="easy" aria-label="Easy sale: customer name, what we did, price">✏️<span class="newtxt"> Easy sale</span></button>' : '') +
+    (S.status==='ready' && S.canWrite ? '<button class="btn ghost ezbtn" data-act="easy" aria-label="Easy ticket: customer, phone, what we fixed, price">✏️<span class="newtxt"> Easy ticket</span></button>' : '') +
     (S.status==='ready' && S.canWrite ? '<button class="btn ghost qsbtn" data-act="qsale" aria-label="Quick sale: cases, screen protectors, cleaning">🛍<span class="newtxt"> Quick sale</span></button>' : '') +
     (function(){ var on = S.me && openShift(S.me); return '<button class="me'+(on?' clocked':'')+'" data-act="who" aria-label="Working as '+esc(who())+(on?', clocked in':'')+'. Change or clock in"><span class="av">'+esc(S.me ? initials(S.me) : '?')+'</span><span class="nm">'+esc(S.me ? S.me : 'Who’s working?')+(S.me ? '<small>'+(on ? 'On the clock' : 'Clock in')+'</small>' : '')+'</span></button>'; })() +
     (S.status==='ready' && S.canWrite ? '<button class="btn" data-act="new">+ <span class="newtxt">New ticket</span></button>' : '') +
@@ -2212,6 +2231,7 @@ function saleEditBox(x){
       edits:(live.edits || []).concat([{at:Date.now(), by:who(), from:was, to:c.pay}])};
     Object.assign(live, f); m.remove(); render();
     retryOnce(function(){ return S.db.doc('sales/' + live.id).update(f); }).catch(writeErr);
+    if (live.rcptKey) salePublish(live);
     if (live.payGc) gcUse(live.payGc, live.id, c.total, '');
     toast('Price changed · ' + money(was) + ' → ' + money(c.pay));
   });
@@ -2234,7 +2254,7 @@ function qsalesView(){
     return '<tr' + (isGone ? ' class="t2"' : '') + '><td><div>' + esc(saleText(x) || 'Sale') + '</div><div class="t2">' + esc(new Date(x.at).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})) + (isGone ? ' · ' + esc(dateOnly(x.at)) : '') + (x.by ? ' · ' + esc(x.by) : '') + (x.cust && x.cust.name ? ' · ' + esc(x.cust.name) : '') + (rf ? ' · <span style="color:var(--red)">refunded ' + money(rf) + '</span>' : '') + (isGone ? ' · deleted ' + esc(rel(x.voidAt)) + (x.voidBy ? ' by ' + esc(x.voidBy) : '') : '') + ((x.edits || []).length ? ' · edited (was ' + money((x.edits[0] || {}).from) + ')' : '') + '</div></td>' +
       '<td class="right amt">' + (isGone ? '<s>' + money(amtOf(x)) + '</s>' : money(amtOf(x))) + '<div class="t2">' + esc(x.payMethod || '') + '</div></td>' +
       '<td class="right qsacts">' + (isGone ? (S.canWrite ? '<button class="link" data-act="sundel" data-id="' + esc(x.id) + '">Put back</button>' : '') :
-        '<button class="link" data-act="sreceipt" data-id="' + esc(x.id) + '">Receipt</button>' + (S.canWrite ? '<button class="link" data-act="stext" data-id="' + esc(x.id) + '">' + (x.rcptTextAt ? 'Text again' : 'Text receipt') + '</button>' : '') + (S.canWrite ? '<button class="link" data-act="sedit" data-id="' + esc(x.id) + '">Edit price</button>' : '') + (S.canWrite && left > 0 ? '<button class="link" data-act="srefund" data-id="' + esc(x.id) + '">Refund</button>' : '') + (S.canWrite ? '<button class="link red" data-act="sdel" data-id="' + esc(x.id) + '">Delete</button>' : '')) + '</td></tr>';
+        '<button class="link" data-act="sreceipt" data-id="' + esc(x.id) + '">Receipt</button>' + (S.canWrite ? '<button class="link" data-act="stext" data-id="' + esc(x.id) + '">' + (x.rcptTextAt ? 'Text again' : 'Text receipt') + '</button>' : '') + (S.canWrite && x.payMethod !== 'Split' && !isStored(x.payMethod) && !x.payGc && !refundsOf(x).length ? '<button class="link" data-act="smove" data-id="' + esc(x.id) + '">Move to tickets</button>' : '') + (S.canWrite ? '<button class="link" data-act="sedit" data-id="' + esc(x.id) + '">Edit price</button>' : '') + (S.canWrite && left > 0 ? '<button class="link" data-act="srefund" data-id="' + esc(x.id) + '">Refund</button>' : '') + (S.canWrite ? '<button class="link red" data-act="sdel" data-id="' + esc(x.id) + '">Delete</button>' : '')) + '</td></tr>';
   };
   var days = [], cur = null;
   list.forEach(function(x){ var k = isoDay(new Date(x.at)); if (!cur || cur.k !== k) { cur = {k:k, at:x.at, items:[], a:0}; days.push(cur); } cur.items.push(x); cur.a = r2(cur.a + amtOf(x)); });
@@ -2560,9 +2580,26 @@ function rcptPublish(t){
   if (!S.db || !S.canWrite || !t || !t.paid) return '';
   var k = t.rcptKey;
   if (!k) { k = rcptToken(); patchTicket(t, {rcptKey:k}, []); }
-  S.db.doc('status/rc_' + k).set(rcptPayload(byId(t.id) || t)).catch(function(){ toast('The receipt page didn’t save. Try sending it again.'); });
+  rcptP[k] = S.db.doc('status/rc_' + k).set(rcptPayload(byId(t.id) || t)).catch(function(){ toast('The receipt page didn’t save. Try sending it again.'); });
   return rcptUrl(k);
 }
+var rcptP = {}; // receipt key -> the save of its page, so a new tab can wait for it
+/* opens the receipt page the customer sees, in a new tab, once its data has saved */
+function rcptOpen(url, wait){
+  var w = null; try { w = window.open('', '_blank'); } catch(e) {}
+  if (!w) { toast('Allow pop-ups for this site to see the receipt page.'); return; }
+  try { w.document.write('<title>Receipt</title><p style="font:16px -apple-system,Helvetica,Arial,sans-serif;padding:24px">Loading the receipt…</p>'); } catch(e) {}
+  var gone = false, go = function(){ if (gone) return; gone = true; try { w.location.replace(url); } catch(e) {} }, tm = setTimeout(go, 4000);
+  Promise.resolve(wait).then(function(){ clearTimeout(tm); go(); }, function(){ clearTimeout(tm); go(); });
+}
+function rcptView(t){
+  var live = byId(t.id) || t, had = !!live.rcptKey, url = rcptPublish(live) || (live.rcptKey ? rcptUrl(live.rcptKey) : '');
+  if (!url) { toast('Sign in with the shop account to see the receipt page.'); return; }
+  rcptOpen(url, had ? null : rcptP[live.rcptKey]);
+}
+/* receipt links inside a text preview become real links */
+function rcptLinks(html){ return String(html).replace(/https:\/\/ifixphones\.net\/receipt\.html#[A-Za-z0-9]{24}/g, function(u){ return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'; }); }
+function rcptSee(k){ return k ? '<p style="margin-top:8px"><a class="link" href="' + rcptUrl(k) + '" target="_blank" rel="noopener">See the receipt page ↗</a></p>' : ''; }
 var rcptT = {};
 function rcptSoon(t){ clearTimeout(rcptT[t.id]); rcptT[t.id] = setTimeout(function(){ var l = byId(t.id); if (l && l.rcptKey && l.paid) rcptPublish(l); }, 900); }
 function statusUrl(t){ var d = digits(t.customer && t.customer.phone).slice(-4); return 'https://ifixphones.net/status.html?n=' + t.num + '&p=' + d; }
@@ -2825,7 +2862,7 @@ function rcptPreview(t, ro){
   var to = e164((t.customer||{}).phone), es = isEs(t), body = receiptBody(t).body;
   if (!(S.msgs || []).some(function(m){ return m.to === to; }) && !/STOP/.test(body)) body = withStop(body, es);
   return '<div class="rcpv' + (t.rcptSkip ? ' off' : '') + '"><div class="rcph">' + (t.rcptSkip ? 'No receipt text this time' : '📱 When you tap <b>Picked up</b>' + (t.paid ? '' : ' and they’ve paid') + ', ' + esc(String((t.customer||{}).name || 'they').split(' ')[0]) + ' gets this text:') + '</div>' +
-    (t.rcptSkip ? '' : '<div class="bub tx rcbub">' + esc(smsClean(body)) + '</div>' + (t.paid ? '' : '<p class="hint" style="margin-top:6px">The total and how they paid fill in when you take payment.</p>')) +
+    (t.rcptSkip ? '' : '<div class="bub tx rcbub">' + rcptLinks(esc(smsClean(body))) + '</div>' + (t.paid ? '' : '<p class="hint" style="margin-top:6px">The total and how they paid fill in when you take payment.</p>')) +
     (ro ? '' : '<label class="check" style="margin-top:8px"><input type="checkbox" data-act="rcptskip"' + (t.rcptSkip ? ' checked' : '') + '>Don’t send it this time</label>') + '</div>';
 }
 function rcptBox(t){
@@ -2836,7 +2873,7 @@ function rcptBox(t){
   var m = modalShell('rt', 'Text the receipt to ' + esc(name),
     (t.rcptTextAt ? '<div class="match" style="margin-bottom:12px">Already sent ' + esc(rel(t.rcptTextAt)) + '. You can send it again.</div>' : '') +
     (!to ? '<p class="match bad">No phone number on this ticket.</p>' :
-      '<p class="muted" style="margin-bottom:10px">' + esc(fmtPhone ? fmtPhone((t.customer||{}).phone) : (t.customer||{}).phone) + ' gets this text:</p><div class="bub tx rcbub">' + esc(smsClean(body)) + '</div>' +
+      '<p class="muted" style="margin-bottom:10px">' + esc(fmtPhone ? fmtPhone((t.customer||{}).phone) : (t.customer||{}).phone) + ' gets this text:</p><div class="bub tx rcbub">' + rcptLinks(esc(smsClean(body))) + '</div>' + rcptSee(t.rcptKey) +
       (!tw ? '<p class="hint" style="margin-top:8px">' + (why ? esc(why) + '. ' : '') + 'It opens in your Messages app so you can send it from your phone.</p>' : (quietNow() ? '<p class="hint" style="margin-top:8px">It’s after hours. It still sends now if you tap Send.</p>' : ''))),
     '<button class="btn ghost" data-mclose>Not now</button>' + (to ? '<button class="btn" id="rt-ok">' + (t.rcptTextAt ? 'Send again' : 'Send receipt') + '</button>' : ''));
   var ok = $('#rt-ok', m); if (!ok) return;
@@ -3964,6 +4001,7 @@ function refundBox(x, isSale){
     if (isSale) {
       var live = (S.sales||[]).filter(function(z){ return z.id === x.id; })[0] || x, list = refundsOf(live).concat([rec]); live.refunds = list; render();
       retryOnce(function(){ return S.db.doc('sales/'+x.id).update({refunds:list}); }).then(function(){ toast('Refunded ' + money(amt) + ' · ' + how); }).catch(writeErr);
+      if (live.rcptKey) salePublish(live);
     } else {
       var lt = byId(x.id); if (!lt) return;
       patchTicket(lt, {refunds:refundsOf(lt).concat([rec])}, [logEntry('refunded ' + money(amt) + ' as ' + how + ' · ' + rec.reason + (rec.note ? ' (' + rec.note + ')' : ''))]);
@@ -3984,17 +4022,30 @@ function saleReceiptDoc(x){
     '<table>' + (x.items||[]).map(function(i){ return tr(esc(i.name) + (num(i.qty) > 1 ? ' × ' + i.qty : ''), money(num(i.price) * (num(i.qty)||1))); }).join('') + tr('Subtotal', money(x.sub)) + tr('Sales tax' + (x.taxExempt ? ' (exempt)' : ' (' + num(x.taxRate) + '%)'), money(x.tax)) + tr('Total', money(x.total), 1) + (num(x.surcharge) ? tr(cardWord() + ' (with tax)', money(x.surcharge)) : '') + tr('Paid · ' + esc(x.payMethod === 'Split' && x.split ? x.split.map(function(z){ return z.m + ' ' + money(z.a); }).join(' + ') : x.payMethod), money(r2(num(x.total) + num(x.surcharge))), 1) + (x.cashIn ? tr('Cash received / change', money(x.cashIn) + ' / ' + money(r2(x.cashIn - num(x.total)))) : '') + refundsOf(x).map(function(r){ return tr('Refunded · ' + esc(r.how), '−' + money(r.amt)); }).join('') + '</table>' +
     '<p class="c" style="margin-top:16px">Thank you for choosing iFixPhones!</p></body></html>';
 }
+function saleRcptRows(x){
+  var rows = [], R = function(l, v, k, sub){ rows.push({l:String(l), v:String(v), k:k || '', s:sub || ''}); };
+  (x.items || []).forEach(function(i){ var q = num(i.qty) || 1; R(i.name || 'Item', money(r2(num(i.price) * q)), '', q > 1 ? q + ' × ' + money(i.price) : ''); });
+  R('Subtotal', money(x.sub));
+  R('Sales tax' + (x.taxExempt ? ' (exempt)' : num(x.taxRate) ? ' (' + num(x.taxRate) + '%)' : ''), money(x.tax));
+  R('Total', money(x.total), 'b');
+  if (num(x.surcharge)) R(cardWord() + ' (with tax)', money(x.surcharge));
+  var how = x.payMethod === 'Split' && x.split ? x.split.map(function(z){ return z.m + ' ' + money(z.a); }).join(' + ') : (x.payMethod || '');
+  R('Paid' + (how ? ' · ' + how : ''), money(r2(num(x.total) + num(x.surcharge))), 'tot');
+  refundsOf(x).forEach(function(r){ R('Refunded' + (r.how ? ' · ' + r.how : ''), '−' + money(r.amt), '', r.at ? dateOnly(r.at) : ''); });
+  return rows;
+}
+/* puts a quick sale's receipt on the same receipt page tickets use, and returns its link */
+function salePublish(x){
+  if (!S.db || !S.canWrite || !x || !x.id) return '';
+  var live = saleById(x.id) || x, k = live.rcptKey || x.rcptKey;
+  if (!k) { k = rcptToken(); retryOnce(function(){ return S.db.doc('sales/' + x.id).update({rcptKey:k}); }).catch(function(){}); }
+  live.rcptKey = k; x.rcptKey = k;
+  rcptP[k] = S.db.doc('status/rc_' + k).set({v:1, n:'', at:live.at || Date.now(), who:String((live.cust && live.cust.name) || '').trim().split(/\s+/)[0] || '', dev:'', rows:saleRcptRows(live), review:(S.pub || {}).reviewUrl || '', upd:Date.now()}).catch(function(){ toast('The receipt page didn’t save. Try sending it again.'); });
+  return rcptUrl(k);
+}
 function saleSms(x){
-  var first = String((x.cust && x.cust.name) || '').trim().split(/\s+/)[0] || '', rf = refundedAmt(x);
-  var ln = ['iFixPhones receipt, ' + dateOnly(x.at)];
-  (x.items || []).forEach(function(i){ var q = num(i.qty) || 1; ln.push((q > 1 ? q + ' x ' : '') + i.name + ': ' + money(num(i.price) * q)); });
-  if (num(x.tax) || num(x.surTax)) ln.push('Sales tax: ' + money(r2(num(x.tax) + num(x.surTax))));
-  if (num(x.surcharge)) ln.push(cardWord() + ': ' + money(r2(num(x.surcharge) - num(x.surTax))));
-  ln.push('Total paid: ' + money(r2(num(x.total) + num(x.surcharge))) + (x.payMethod ? ' (' + x.payMethod + ')' : ''));
-  if (rf) ln.push('Refunded: -' + money(rf));
-  if (x.easy) ln.push('Policy: ifixphones.net/policy.html');
-  ln.push('Thank you' + (first ? ', ' + first : '') + '! Questions? ' + SHOP.shop);
-  return ln.join('\n');
+  var first = String((x.cust && x.cust.name) || '').trim().split(/\s+/)[0] || '';
+  return (first ? 'Hi ' + first + ', thanks' : 'Thanks') + ' for choosing iFixPhones!\n\nYour receipt:\n' + (x.rcptKey ? rcptUrl(x.rcptKey) : 'https://ifixphones.net/receipt.html#…');
 }
 function saleById(id){ return (S.sales || []).filter(function(z){ return z.id === id; })[0] || null; }
 /* why the shop number can't text this number ('' when it can) */
@@ -4020,6 +4071,7 @@ function capFirst(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.
 function saleRcptSend(x, ph){
   var why = saleTextWhy(ph);
   if (why) return Promise.reject(new Error(capFirst(why)));
+  salePublish(x);
   return sendTextTo(e164(ph), saleSms(x), {kind:'Receipt', saleId:x.id || ''}).then(textOutcome).then(function(id){
     var live = saleById(x.id) || x, f = {rcptTextAt:Date.now()};
     if (digits((live.cust || {}).phone).slice(-10) !== digits(ph).slice(-10)) f.cust = {name:String((live.cust || {}).name || ''), phone:fmtPhone(ph)};
@@ -4033,13 +4085,13 @@ function saleRcptBox(x, after){
   var m = modalShell('sr', 'Text the receipt',
     (x.rcptTextAt ? '<div class="match" style="margin:0 0 12px">Already sent ' + esc(rel(x.rcptTextAt)) + '. You can send it again.</div>' : '') +
     '<div class="f"><label for="sr-ph">Customer’s mobile number</label><input class="in" id="sr-ph" type="tel" inputmode="tel" autocomplete="off" placeholder="(210) 555-0123" value="' + esc(fmtPhone((x.cust && x.cust.phone) || '')) + '"></div>' +
-    '<p class="muted" style="margin:14px 0 8px">They get this text:</p><div class="bub tx srbub" id="sr-b"></div><p class="hint" id="sr-h" style="margin-top:8px"></p>',
+    '<p class="muted" style="margin:14px 0 8px">They get this text:</p><div class="bub tx srbub" id="sr-b"></div>' + rcptSee(salePublish(x) && x.rcptKey) + '<p class="hint" id="sr-h" style="margin-top:8px"></p>',
     '<button class="btn ghost" data-mclose>Not now</button><button class="btn" id="sr-ok">Send receipt</button>');
   var inp = $('#sr-ph', m), ok = $('#sr-ok', m), busy = false;
   function body(to){ var b = saleSms(x); if (S.settings.twilioOn === true && !(S.msgs || []).some(function(z){ return z.to === to; }) && !/STOP/.test(b)) b = withStop(b, false); return smsClean(b); }
   function upd(){
     var ph = inp.value, to = e164(ph), valid = /^\+1\d{10}$/.test(to), why = valid ? saleTextWhy(ph) : '';
-    $('#sr-b', m).textContent = body(to);
+    $('#sr-b', m).innerHTML = rcptLinks(esc(body(to)));
     $('#sr-h', m).textContent = !valid ? 'Type their 10-digit mobile number.' : why ? capFirst(why) + '. It opens in the Messages app so you can send it from this phone.' : 'It sends from the shop number' + (quietNow() ? '. It’s after hours, and it still sends now.' : '.');
     if (!busy) { ok.disabled = !valid; ok.textContent = why ? 'Open Messages' : (x.rcptTextAt ? 'Send again' : 'Send receipt'); }
   }
@@ -4181,7 +4233,7 @@ function quickSale(){
   var cart = [], sr = surRate(), rate = S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate);
   var items = qsItems();
   var m = modalShell('qs', 'Quick sale',
-    '<div class="qsgrid">' + items.map(function(it){ return '<button type="button" class="qsitem" data-qadd="'+esc(it.k)+'"><b>'+esc(it.name)+'</b><span>'+money(it.price)+'</span></button>'; }).join('') + '<button type="button" class="qsitem other" data-qother><b>Something else</b><span>Type a name and price</span></button><button type="button" class="qsitem gift" data-qgift><b>🎁 Gift card</b><span>Sell one or check a balance</span></button><button type="button" class="qsitem other" data-qeasy><b>✏️ Easy sale</b><span>Name, what we did, price</span></button></div>' +
+    '<div class="qsgrid">' + items.map(function(it){ return '<button type="button" class="qsitem" data-qadd="'+esc(it.k)+'"><b>'+esc(it.name)+'</b><span>'+money(it.price)+'</span></button>'; }).join('') + '<button type="button" class="qsitem other" data-qother><b>Something else</b><span>Type a name and price</span></button><button type="button" class="qsitem gift" data-qgift><b>🎁 Gift card</b><span>Sell one or check a balance</span></button></div>' +
     '<div id="qs-other" class="hidden" style="margin-top:10px"><div class="inline" style="max-width:none"><input class="in" id="qs-on" placeholder="What is it? e.g. USB-C charger" maxlength="60"><input class="in" id="qs-op" inputmode="decimal" placeholder="$" style="max-width:100px"><button type="button" class="btn dark" data-qaddo>Add</button></div></div>' +
     '<div id="qs-cart" style="margin-top:14px"></div>' +
     '<details style="margin-top:12px"><summary class="link">Add the customer (optional)</summary><div class="g2" style="margin-top:10px"><div class="f"><label for="qs-ph">Phone</label><input class="in" id="qs-ph" type="tel" inputmode="tel" placeholder="(210) 555-0123"></div><div class="f"><label for="qs-nm">Name</label><input class="in" id="qs-nm"></div></div><p class="hint" id="qs-cr"></p></details>' +
@@ -4230,7 +4282,6 @@ function quickSale(){
     var a = e.target.closest('[data-qadd]');
     if (a) { var it = items.filter(function(z){ return z.k === a.getAttribute('data-qadd'); })[0]; if (!it) return; var ex = cart.filter(function(c){ return c.k === it.k; })[0]; if (ex) ex.qty++; else cart.push({k:it.k, name:it.name, price:it.price, qty:1}); a.classList.add('bump'); setTimeout(function(){ a.classList.remove('bump'); }, 180); upd(); return; }
     if (e.target.closest('[data-qgift]')) { giftBox('sell'); return; }
-    if (e.target.closest('[data-qeasy]')) { m.remove(); easySale(); return; }
     if (e.target.closest('[data-qother]')) { $('#qs-other', m).classList.remove('hidden'); $('#qs-on', m).focus(); return; }
     if (e.target.closest('[data-qaddo]')) { var nm = $('#qs-on', m).value.trim(), pr = num($('#qs-op', m).value); if (!nm || !pr) { $('#qs-err', m).textContent = 'Type a name and a price.'; return; } $('#qs-err', m).textContent = ''; cart.push({k:'o_' + uid(), name:nm.slice(0,60), price:pr, qty:1}); $('#qs-on', m).value = ''; $('#qs-op', m).value = ''; upd(); return; }
     var q = e.target.closest('[data-qq]');
@@ -4272,49 +4323,99 @@ function saleDone(x){
   $('.mbody', m).insertAdjacentHTML('beforeend', '<p class="muted" id="qd-st" role="status"></p>');
   $('#qd-print', m).addEventListener('click', function(){ printHtml(saleReceiptDoc(x)); });
   var tb = $('#qd-text', m), st = $('#qd-st', m);
-  function sent(ph){ tb.disabled = true; tb.textContent = 'Receipt sent ✓'; st.textContent = 'Receipt texted to ' + fmtPhone(ph) + '.'; }
-  var failed = false;
-  tb.addEventListener('click', function(){
-    var ph = (x.cust && x.cust.phone) || '';
-    if (failed || digits(ph).length < 10 || saleTextWhy(ph)) { saleRcptBox(x, sent); return; } // no number yet, the shop number can't text it, or it just failed: show the number so it can be fixed
-    tb.disabled = true; tb.textContent = 'Sending…'; st.textContent = '';
-    saleRcptSend(x, ph).then(function(){ sent(ph); }, function(e){ failed = true; tb.disabled = false; tb.textContent = 'Text receipt'; st.textContent = 'Receipt didn’t send. ' + capFirst((e && e.message) || 'Try again.'); });
-  });
+  function sent(ph){ tb.textContent = 'Text again'; st.textContent = 'Receipt link texted to ' + fmtPhone(ph) + '.'; }
+  tb.addEventListener('click', function(){ saleRcptBox(x, sent); }); // always shows the text before it goes
 }
-/* ---------- easy sale: one simple screen (customer, what we did, price, how they paid) ---------- */
-var EZ_CHIPS = ['Screen repair','Battery','Charging port','Back glass','Camera','Screen protector','Case','Charger'];
-function easySale(){
+/* ---------- easy ticket: the regular ticket system on one simple screen (fixed, paid and picked up in one go) ---------- */
+var EZ_REPAIRS = [['Screen','Screen'],['Battery','Battery'],['Charging port','Charging port'],['Back glass','Back glass'],['Rear camera','Camera'],['Other repair','Something else']];
+var EZ_PAY = [['Cash','💵'],['Debit card','💳'],['Credit card','💳'],['Zelle','📲']];
+/* best guess at the phone and the repairs from an old quick sale, so moving it into tickets is mostly filled in */
+function ezGuess(x){
+  var its = x.items || [], out = {model:'', rows:[]};
+  if (its.length !== 1) { its.forEach(function(i){ out.rows.push({repair:'Other repair', part:'', price:String(r2(num(i.price) * (num(i.qty) || 1))), desc:String(i.name || '').slice(0, 120)}); }); return out; }
+  var txt = String(its[0].name || '').trim(), low = txt.toLowerCase(), price = String(r2(num(its[0].price) * (num(its[0].qty) || 1)));
+  var keys = [['screen repair','Screen'],['screen','Screen'],['battery','Battery'],['charging port','Charging port'],['back glass','Back glass'],['camera','Rear camera']], cut = -1, reps = [];
+  if (!/screen protector|case|charger/.test(low)) keys.forEach(function(k){ var at = low.indexOf(k[0]); if (at < 0) return; if (cut < 0 || at < cut) cut = at; if (reps.indexOf(k[1]) < 0) reps.push(k[1]); });
+  var model = cut > 0 ? txt.slice(0, cut).replace(/[\s,:\-]+$/, '').trim() : '';
+  if (!reps.length || !model) { out.rows.push({repair:'Other repair', part:'', price:price, desc:txt.slice(0, 120)}); return out; }
+  out.model = model;
+  reps.forEach(function(r, n){ out.rows.push({repair:r, part:'', price:n ? '' : price, desc:''}); });
+  return out;
+}
+function easyTicket(opt){
   if (!S.me) { whoBox(); return; }
-  var rate = S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate), meth = '', busy = false, chipped = false;
-  var m = modalShell('ez', 'Easy sale',
-    '<div class="ezg2"><div class="f"><label for="ez-nm">1. Customer name</label><input class="in" id="ez-nm" maxlength="80" autocomplete="off" autocapitalize="words" placeholder="First and last name"></div>' +
-    '<div class="f"><label for="ez-ph">2. Phone <small>to text the receipt</small></label><input class="in" id="ez-ph" type="tel" inputmode="tel" autocomplete="off" placeholder="(210) 555-0123"></div></div>' +
-    '<div class="f"><label for="ez-wh">3. What did we do?</label><input class="in" id="ez-wh" maxlength="80" autocomplete="off" placeholder="iPhone 13 screen repair"><div class="ezchips" role="group" aria-label="Tap to add">' + EZ_CHIPS.map(function(c){ return '<button type="button" data-ezc="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div></div>' +
-    '<div class="f"><label for="ez-pr">4. Price <small>before tax</small></label><input class="in" id="ez-pr" inputmode="decimal" autocomplete="off" placeholder="$"></div>' +
-    '<div class="ezlab" id="ez-pl">5. How did they pay?</div><div class="ezpay" role="group" aria-labelledby="ez-pl"><button type="button" data-ezm="Cash" aria-pressed="false"><span aria-hidden="true">💵</span>Cash</button><button type="button" data-ezm="Credit card" aria-pressed="false"><span aria-hidden="true">💳</span>Card</button><button type="button" data-ezm="Zelle" aria-pressed="false"><span aria-hidden="true">📲</span>Zelle</button></div>' +
+  var from = (opt && opt.fromSale) || null, g = from ? ezGuess(from) : {model:'', rows:[]};
+  var rate = from ? num(from.taxRate) : (S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate)), exempt = !!(from && from.taxExempt);
+  var rows = g.rows, meth = from ? String(from.payMethod || '') : '', txt = null, busy = false;
+  var quick = EZ_PAY.map(function(p){ return p[0]; }), more = PAY.filter(function(p){ return quick.indexOf(p) < 0; });
+  var allModels = []; BRANDS.forEach(function(b){ (CATALOG[b] || []).forEach(function(n){ allModels.push(n); }); });
+  var m = modalShell('ez', from ? 'Move this sale into tickets' : 'Easy ticket',
+    (from ? '<div class="match" style="margin:0 0 16px">From the quick sale on ' + esc(dt(from.at)) + ': ' + esc(saleText(from)) + ' · ' + money(r2(num(from.total) + num(from.surcharge))) + '. Check each part, then save. The sale leaves Quick sales and becomes a normal ticket.</div>' : '') +
+    '<div class="ezg2"><div class="f"><label for="ez-nm">1. Customer name</label><input class="in" id="ez-nm" maxlength="80" autocomplete="off" autocapitalize="words" placeholder="First and last name" value="' + esc((from && from.cust && from.cust.name) || '') + '"></div>' +
+    '<div class="f"><label for="ez-ph">2. Phone number</label><input class="in" id="ez-ph" type="tel" inputmode="tel" autocomplete="off" placeholder="(210) 555-0123" value="' + esc(fmtPhone((from && from.cust && from.cust.phone) || '')) + '"></div></div>' +
+    '<div class="eztx" id="ez-tx" role="group" aria-label="Can we text them?"><span>Can we text them the receipt?</span><div class="ezyn"><button type="button" data-eztx="1" aria-pressed="false">Yes</button><button type="button" data-eztx="0" aria-pressed="false">No</button></div></div>' +
+    '<div class="f"><label for="ez-md">3. Which phone? <small>the model</small></label><input class="in" id="ez-md" maxlength="60" autocomplete="off" list="ez-mdl" placeholder="iPhone 13" value="' + esc(g.model) + '"><datalist id="ez-mdl">' + allModels.map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></div>' +
+    '<div class="ezlab" id="ez-rl">4. What did we fix? <small>tap it, then type the price</small></div><div class="ezchips" role="group" aria-labelledby="ez-rl">' + EZ_REPAIRS.map(function(r){ return '<button type="button" data-ezr="' + esc(r[0]) + '" aria-pressed="false">' + esc(r[1]) + '</button>'; }).join('') + '</div><div id="ez-rows"></div>' +
+    '<div class="ezwar"><label for="ez-war">Warranty</label><select class="in" id="ez-war">' + WARR.map(function(w){ return '<option>' + w + '</option>'; }).join('') + '</select></div>' +
+    '<div class="ezlab" id="ez-pl" style="margin-top:18px">5. How did they pay?</div><div class="ezpay" role="group" aria-labelledby="ez-pl">' + EZ_PAY.map(function(p){ return '<button type="button" data-ezm="' + esc(p[0]) + '" aria-pressed="false"><span aria-hidden="true">' + p[1] + '</span>' + esc(p[0]) + '</button>'; }).join('') + '</div>' +
+    '<select class="in ezmore" id="ez-pm" aria-label="Paid another way"><option value="">Paid another way…</option>' + more.map(function(p){ return '<option>' + esc(p) + '</option>'; }).join('') + '</select>' +
     '<div class="eztotal" id="ez-tot" aria-live="polite"></div>',
-    '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="ez-ok">Save sale</button>', true);
+    '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="ez-ok">Save ticket</button>', true);
   m.classList.add('ezmodal', 'formm'); var bx = $('.mbox', m); bx.classList.add('tall'); bx.style.marginTop = '0';
+  function labOf(k){ return (EZ_REPAIRS.filter(function(z){ return z[0] === k; })[0] || [k, k])[1]; }
+  function paintRows(){
+    $('#ez-rows', m).innerHTML = rows.map(function(r, i){
+      var lab = labOf(r.repair);
+      return '<div class="ezrow" data-i="' + i + '"><b>' + esc(lab) + '</b>' +
+        (r.repair === 'Screen' ? '<select class="in" data-f="part" aria-label="Screen type">' + PARTS.map(function(p){ return '<option value="' + esc(p) + '"' + (p === r.part ? ' selected' : '') + '>' + (p ? esc(p) : 'Screen type (if you know)') + '</option>'; }).join('') + '</select>'
+          : r.repair === 'Other repair' ? '<input class="in" data-f="desc" maxlength="120" autocomplete="off" placeholder="What did we fix?" aria-label="What did we fix" value="' + esc(r.desc) + '">' : '<span></span>') +
+        '<input class="in" data-f="price" inputmode="decimal" autocomplete="off" placeholder="Price $" aria-label="Price for ' + esc(lab) + '" value="' + esc(r.price) + '">' +
+        '<button type="button" class="ezx" data-ezdel="' + i + '" aria-label="Remove ' + esc(lab) + '">✕</button></div>';
+    }).join('');
+    $$('[data-ezr]', m).forEach(function(b){ var k = b.getAttribute('data-ezr'); b.setAttribute('aria-pressed', String(rows.some(function(r){ return r.repair === k; }))); });
+  }
+  function paintPay(){
+    $$('[data-ezm]', m).forEach(function(z){ z.setAttribute('aria-pressed', String(z.getAttribute('data-ezm') === meth)); });
+    $('#ez-pm', m).value = more.indexOf(meth) > -1 ? meth : '';
+  }
+  function hasPhone(){ return digits($('#ez-ph', m).value).length > 0; }
   function draft(){
-    var sub = r2(num($('#ez-pr', m).value)), tax = rHE(sub * rate / 100), total = r2(sub + tax), sr = surRate();
-    var cf = meth === 'Credit card' && sr && total ? cardFee(total, rate) : {all:0, tax:0};
-    return {sub:sub, tax:tax, total:total, cf:cf, pay:r2(total + cf.all), sr:sr};
+    var items = rows.map(function(r){ var o = {repair:r.repair, part:r.repair === 'Screen' ? (r.part || '') : '', price:String(r.price).trim() === '' ? '' : r2(num(r.price))}; if (r.repair === 'Other repair') o.desc = String(r.desc || '').trim().slice(0, 120); return o; });
+    return {items:items, discount:0, deposit:0, taxExempt:exempt, taxRate:rate};
   }
   function upd(){
-    var d = draft(), card = meth === 'Credit card' && d.cf.all;
-    $('#ez-tot', m).innerHTML = !d.sub ? '<span style="margin:0">Type the price to see what the customer pays.</span>' :
-      '<b>' + money(d.pay) + '</b><span>' + (card ? 'Type this into Square. ' : 'Customer pays this. ') + 'Price ' + money(d.sub) + ' + tax ' + money(d.tax) + (card ? ' + card ' + d.sr + '%' : '') + '</span>' +
-      (!meth && d.sr ? '<span>By card it’s ' + money(r2(d.total + cardFee(d.total, rate).all)) + ' (' + d.sr + '% more).</span>' : '');
-    $('#ez-ok', m).textContent = d.sub ? 'Save sale · ' + money(d.pay) : 'Save sale';
+    var d = draft(), sub = subtotal(d), tot = total(d), sr = surRate(), card = !!meth && isCardM(meth) && sr > 0, pay = card ? withCard(tot, d) : tot;
+    $('#ez-tx', m).style.display = hasPhone() ? '' : 'none';
+    $('#ez-tot', m).innerHTML = !sub ? '<span style="margin:0">Tap what we fixed and type the price to see what the customer pays.</span>' :
+      '<b>' + money(pay) + '</b><span>' + (card ? 'Type this into Square. ' : 'Customer pays this. ') + 'Price ' + money(sub) + (taxAmt(d) ? ' + tax ' + money(taxAmt(d)) : ', no tax') + (card ? ' + card ' + sr + '%' : '') + '</span>' +
+      (!meth && sr ? '<span>By ' + (cardAll() ? 'card' : 'credit card') + ' it’s ' + money(withCard(tot, d)) + ' (' + sr + '% more).</span>' : '');
+    $('#ez-ok', m).textContent = (from ? 'Move to tickets' : 'Save ticket') + (sub ? ' · ' + money(pay) : '');
   }
-  upd(); try { $('#ez-nm', m).focus(); } catch(e) {}
+  paintRows(); paintPay(); upd();
+  try { $('#ez-nm', m).focus(); } catch(e) {}
   m.addEventListener('click', function(e){
-    var c = e.target.closest('[data-ezc]');
-    if (c) { var w = $('#ez-wh', m), v = w.value.trim(), add = c.getAttribute('data-ezc'); if (v.toLowerCase().indexOf(add.toLowerCase()) < 0) { w.value = (v ? v.replace(/,$/, '') + (chipped ? ', ' : ' ') + add.toLowerCase() : add).slice(0, 80); chipped = true; } $('#ez-err', m).textContent = ''; w.focus(); return; }
+    var c = e.target.closest('[data-ezr]');
+    if (c) {
+      var k = c.getAttribute('data-ezr'), at = -1; rows.forEach(function(r, i){ if (r.repair === k) at = i; });
+      if (at > -1) rows.splice(at, 1); else rows.push({repair:k, part:'', price:'', desc:''});
+      paintRows(); $('#ez-err', m).textContent = ''; upd();
+      if (at < 0) { var row = $('.ezrow[data-i="' + (rows.length - 1) + '"]', m), f = row && (row.querySelector('[data-f="desc"]') || row.querySelector('[data-f="price"]')); if (f) { try { f.focus(); } catch(e2) {} } }
+      return;
+    }
+    var x = e.target.closest('[data-ezdel]');
+    if (x) { rows.splice(+x.getAttribute('data-ezdel'), 1); paintRows(); upd(); return; }
+    var y = e.target.closest('[data-eztx]');
+    if (y) { txt = y.getAttribute('data-eztx') === '1'; $$('[data-eztx]', m).forEach(function(z){ z.setAttribute('aria-pressed', String(z === y)); }); $('#ez-tx', m).classList.remove('bad'); $('#ez-err', m).textContent = ''; return; }
     var p = e.target.closest('[data-ezm]');
-    if (p) { meth = p.getAttribute('data-ezm'); $$('[data-ezm]', m).forEach(function(z){ z.setAttribute('aria-pressed', String(z === p)); }); $('#ez-err', m).textContent = ''; upd(); }
+    if (p) { meth = p.getAttribute('data-ezm'); paintPay(); $('#ez-err', m).textContent = ''; upd(); }
+  });
+  m.addEventListener('change', function(e){
+    if (e.target.id === 'ez-pm') { if (e.target.value) { meth = e.target.value; } else if (more.indexOf(meth) > -1) { meth = ''; } paintPay(); upd(); return; }
+    var r = e.target.closest('.ezrow'); if (r && e.target.getAttribute('data-f')) { var row = rows[+r.getAttribute('data-i')]; if (row) row[e.target.getAttribute('data-f')] = e.target.value; upd(); }
   });
   m.addEventListener('input', function(e){
+    var r = e.target.closest('.ezrow');
+    if (r && e.target.getAttribute('data-f')) { var row = rows[+r.getAttribute('data-i')]; if (row) row[e.target.getAttribute('data-f')] = e.target.value; }
     if (e.target.id === 'ez-ph') { // a returning customer: fill in the name for them
       var k = digits(e.target.value), nm = $('#ez-nm', m);
       if (k.length >= 10 && !nm.value.trim()) { var hit = S.tickets.filter(function(t){ return digits((t.customer||{}).phone).slice(-10) === k.slice(-10); })[0]; if (hit && hit.customer.name) nm.value = hit.customer.name; }
@@ -4324,24 +4425,69 @@ function easySale(){
   $('#ez-ph', m).addEventListener('blur', function(){ if (digits(this.value).length >= 10) this.value = fmtPhone(this.value); });
   $('#ez-ok', m).addEventListener('click', function(){
     if (busy) return;
-    var err = $('#ez-err', m), d = draft(), nm = $('#ez-nm', m).value.trim(), ph = $('#ez-ph', m).value.trim(), what = $('#ez-wh', m).value.trim(), pd = digits(ph);
-    var bad = function(msg, id){ err.textContent = msg; if (id) { try { $('#' + id, m).focus(); } catch(e) {} } };
-    if (!nm) return bad('Type the customer’s name.', 'ez-nm');
-    if (pd && !/^\+1\d{10}$/.test(e164(ph))) return bad('The phone number needs 10 digits. Fix it or clear it.', 'ez-ph');
-    if (!what) return bad('Type what we did.', 'ez-wh');
-    if (!(d.sub > 0)) return bad('Type the price.', 'ez-pr');
-    if (!meth) return bad('Tap how they paid: Cash, Card or Zelle.');
-    busy = true;
-    var x = {at:Date.now(), by:who(), items:[{k:'o_' + uid(), name:what.slice(0, 80), price:d.sub, qty:1}], sub:d.sub, taxRate:rate, taxExempt:false, tax:d.tax, total:d.total, payMethod:meth, split:[], surcharge:0, surTax:0, surMethod:'', cashIn:0, refunds:[], easy:true};
-    x.cust = {name:nm.slice(0, 80), phone:pd ? fmtPhone(ph) : ''};
-    if (d.cf.all) { x.surcharge = d.cf.all; x.surTax = d.cf.tax; x.surMethod = meth; }
-    S.lastPay = meth;
-    var ref = S.db.collection('sales').doc(); x.id = ref.id;
-    S.sales = [x].concat(S.sales || []).sort(function(p1, p2){ return (p2.at||0) - (p1.at||0); }); render();
-    m.remove();
-    retryOnce(function(){ var o = clone(x); delete o.id; return ref.set(o); }).catch(writeErr);
-    saleDone(x);
+    var err = $('#ez-err', m), btn = this, nm = $('#ez-nm', m).value.trim(), ph = $('#ez-ph', m).value.trim(), model = $('#ez-md', m).value.trim(), pd = digits(ph), d = draft();
+    var bad = function(msg, el){ err.textContent = msg; if (el) { try { el.focus(); } catch(e) {} } };
+    if (!nm) return bad('Type the customer’s name.', $('#ez-nm', m));
+    if (pd && !/^\+1\d{10}$/.test(e164(ph))) return bad('The phone number needs 10 digits. Fix it or clear it.', $('#ez-ph', m));
+    if (pd && txt === null) { $('#ez-tx', m).classList.add('bad'); return bad('Ask if we can text them, then tap Yes or No.'); }
+    if (!model) return bad('Type which phone it is.', $('#ez-md', m));
+    if (!rows.length) return bad('Tap what we fixed.');
+    var noDesc = -1; rows.forEach(function(r, i){ if (noDesc < 0 && r.repair === 'Other repair' && !String(r.desc || '').trim()) noDesc = i; });
+    if (noDesc > -1) return bad('Type what we fixed.', $('.ezrow[data-i="' + noDesc + '"] [data-f="desc"]', m));
+    if (!(subtotal(d) > 0)) return bad('Type the price.', $('.ezrow [data-f="price"]', m));
+    if (!meth) return bad('Tap how they paid.');
+    busy = true; btn.disabled = true; btn.textContent = 'Saving…';
+    var at = from ? (num(from.at) || Date.now()) : Date.now(), sr = surRate(), brand = guessBrand(model), tech = (S.settings.techs || []).indexOf(S.me) > -1 ? S.me : '';
+    var body = Object.assign(d, {
+      lang:'', textOk: !!pd && txt === true, type:'shop', address:'',
+      customer:{name:nm.slice(0, 80), phone:pd ? fmtPhone(ph) : '', address:'', email:''},
+      device:{brand:brand, model:catalogModel(brand, model) || model, color:'', imei:'', passcode:'', pattern:''},
+      heard:'', depMethod:'', depSurcharge:0, depSurTax:0, discountNote:'', assigned:tech, warranty:$('#ez-war', m).value || 'None',
+      pre:{}, damage:'', liquid:false, dueAt:0, warrantyReturn:false, bhPre:0, unkTold:false, bin:'', rush:false,
+      num:nextNum(), status:'done', createdAt:at, updatedAt:Date.now(), createdBy:who(), pickedUpAt:at,
+      paid:true, payMethod:meth, paidAt:at, surcharge:0, surTax:0, split:[], cashIn:0,
+      agreed:false, post:{}, parts:[], stockAuto:true, sig:'', sigAt:0, easy:true
+    });
+    var bal = balance(body), payLog = 'took payment of ' + money(bal) + ' by ' + meth;
+    if (isCardM(meth) && sr) { var cf = cardFee(bal, taxRateOf(body)); body.surcharge = cf.all; body.surTax = cf.tax; body.surMethod = meth; payLog += ' + ' + money(cf.all) + (cardAll() ? ' card price (' + sr + '%)' : ' credit card fee (' + sr + '%)'); }
+    body.log = [logEntry(from ? 'moved this in from a quick sale made ' + dt(from.at) + ' (fixed, paid and picked up)' : 'made this with Easy ticket (fixed, paid and picked up)'), logEntry(payLog)];
+    var ref = from ? S.db.doc('tickets/sale_' + from.id) : S.db.collection('tickets').doc();
+    var settled = false, saveP = retryOnce(function(){ return ref.set(body); });
+    saveP.then(function(){ settled = true; }, function(e){ if (settled === 'moved') writeErr(e); settled = true; });
+    Promise.race([saveP, new Promise(function(r){ setTimeout(function(){ if (!settled) { settled = 'moved'; r(); } }, 1800); })]).then(function(){
+      if (!byId(ref.id)) { var loc = clone(body); loc.id = ref.id; S.tickets.unshift(loc); }
+      syncStatus(byId(ref.id));
+      if (!from) S.lastPay = meth;
+      if (from) {
+        var vo = {void:true, voidAt:Date.now(), voidBy:who(), movedTo:ref.id};
+        Object.assign(from, vo); S.sales = (S.sales || []).filter(function(z){ return z.id !== from.id; }); S.salesGone = [from].concat(S.salesGone || []);
+        retryOnce(function(){ return S.db.doc('sales/' + from.id).update(vo); }).catch(writeErr);
+      }
+      m.remove(); render();
+      toast(from ? 'Moved into tickets as #' + body.num : 'Ticket #' + body.num + ' saved');
+      try { stockSync(byId(ref.id)); } catch(e3) {}
+      if (!from && S.settings.pushNewTickets === true) pushPhone('New ticket #' + body.num, (body.customer.name || '') + ' · ' + (body.device.model || '') + ' · ' + repairsText(body) + ' · by ' + who());
+      easyDone(ref.id, from ? 'It’s now ticket #' + body.num + ' under Tickets and Customers.' : '');
+      var nt = byId(ref.id); if (!from && nt && nt.textOk === true) rcptBox(nt); // show the receipt text before anything is sent
+    }).catch(function(e){
+      busy = false; btn.disabled = false; upd();
+      err.textContent = e && e.code === 'resource-exhausted' ? 'Storage is full. Export and delete old tickets in Settings.' : e && e.code === 'permission-denied' ? 'No permission. Sign in with the shop account.' : 'Couldn’t save. Check your connection and try again.';
+    });
   });
+}
+/* after an easy ticket saves: what they paid, and the receipt (print it, look at it, or text the link) */
+function easyDone(id, note){
+  var t = byId(id); if (!t) return;
+  var c = t.customer || {}, hasPh = digits(c.phone).length >= 10, first = String(c.name || '').trim().split(/\s+/)[0] || 'Customer';
+  var m = modalShell('ed', 'Ticket #' + esc(t.num) + ' saved',
+    '<div style="text-align:center"><div class="muted">' + esc(first) + ' paid</div><div class="ezbig">' + money(r2(balance(t) + num(t.surcharge))) + '</div><div class="muted">' + esc(payLabel(t)) + '</div></div>' +
+    '<p class="muted" id="ed-st" role="status">' + esc(note || (hasPh ? '' : 'No phone number on this ticket, so print the receipt if they want one.')) + '</p>' +
+    '<div class="edlinks"><button type="button" class="link" id="ed-view">See the receipt ↗</button><button type="button" class="link" id="ed-open">Open the full ticket</button></div>',
+    '<button class="btn ghost" id="ed-print">Print receipt</button>' + (hasPh ? '<button class="btn ghost" id="ed-text">Text receipt</button>' : '') + '<button class="btn" data-mclose>Done</button>');
+  $('#ed-print', m).addEventListener('click', function(){ printHtml(receiptDoc(byId(id) || t)); });
+  $('#ed-view', m).addEventListener('click', function(){ rcptView(byId(id) || t); });
+  $('#ed-open', m).addEventListener('click', function(){ m.remove(); S.filter = 'all'; S.q = ''; S.view = 'tickets'; render(); openTicket(id); });
+  var tb = $('#ed-text', m); if (tb) tb.addEventListener('click', function(){ rcptBox(byId(id) || t); });
 }
 function creditBox(key){
   var bal = creditOf(key);
@@ -5087,7 +5233,7 @@ function renderSheet(){
       '<div class="tot" style="color:var(--green);font-weight:600"><span>Paid'+(payLabel(t)?' · '+esc(payLabel(t)):'')+'</span><span>'+esc(dt(t.paidAt))+'</span></div>' +
       (t.cashIn ? '<div class="tot t2"><span>Cash received / change</span><span>'+money(t.cashIn)+' / '+money(r2(t.cashIn - (t.payMethod==='Cash' ? bal : 0)))+'</span></div>' : '') +
       refundLines(t) +
-      '<div class="acts"><button class="btn sm ghost" data-act="receipt">Print receipt</button><button class="btn sm ghost" data-act="rcptsend">Text receipt</button>' + (ro?'':(refundLeft(t) > 0 ? '<button class="btn sm ghost" data-act="refund">Refund</button>' : '') + (refundsOf(t).length ? '' : '<button class="link" data-act="unpay">Undo payment</button>')) + '</div>'
+      '<div class="acts"><button class="btn sm ghost" data-act="receipt">Print receipt</button><button class="btn sm ghost" data-act="rcptview">View receipt</button><button class="btn sm ghost" data-act="rcptsend">Text receipt</button>' + (ro?'':(refundLeft(t) > 0 ? '<button class="btn sm ghost" data-act="refund">Refund</button>' : '') + (refundsOf(t).length ? '' : '<button class="link" data-act="unpay">Undo payment</button>')) + '</div>'
     : (surRate() && bal ? (cardAll() ? '<div class="tot" style="color:var(--blue)"><span>Card price (any card)</span><span>'+money(withCard(bal, t))+'</span></div>' : '<div class="tot t2"><span>If paid by credit card (+'+surRate()+'%)</span><span>'+money(withCard(bal, t))+'</span></div>') : '') + refundLines(t) + (ro ? '' : '<div class="acts">' + (t.status === 'cancel' ? '' : '<button class="btn sm" data-act="pay">Take payment · '+money(bal)+'</button>') + (num(t.deposit) && refundLeft(t) > 0 && t.status === 'cancel' ? '<button class="btn sm ghost" data-act="refund">Refund deposit</button>' : '') + '</div>');
 
   var checklist = function(which){
@@ -6681,6 +6827,7 @@ function wsClaimDo(c, ok){
     var rate = num(sale.taxRate), rec = {id:uid(), at:Date.now(), amt:amt, how:'Store credit', reason:'Warranty', note:('Bad screen: ' + c.model + ' · claim').slice(0, 120), by:who(), tax:rate ? rHE(amt - amt / (1 + rate / 100)) : 0, claim:c.id};
     var list = refundsOf(sale).concat([rec]); sale.refunds = list; render();
     retryOnce(function(){ return S.db.doc('sales/' + sale.id).update({refunds:list}); }).then(done).catch(writeErr);
+    if (sale.rcptKey) salePublish(sale);
   });
 }
 /* keep each shop's store credit balance on their account so 210iparts.com can show it */
@@ -6789,6 +6936,7 @@ document.addEventListener('click', async function(e){
     case 'expadd': expBox(); break;
     case 'rexport': reportCsv(); break;
     case 'rcptsend': if (t && t.paid) rcptBox(t); break;
+    case 'rcptview': if (t && t.paid) rcptView(t); break;
     case 'cpaprint': printHtml(cpaDoc(rpRange())); break;
     case 'cpap': CPAP = a.getAttribute('data-v'); try { localStorage.setItem('ifx_cpap', CPAP); } catch(x) {} render(); break;
     case 'cpasend': { var cR = rpRange(), em = String(S.settings.cpaEmail || '').trim(); openSms('mailto:' + encodeURIComponent(em).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(cpaSubject(cR)) + '&body=' + encodeURIComponent(cpaText(cR) + '\n\nThanks!')); if (!em) toast('Tip: save your CPA’s email below the report'); break; }
@@ -6888,7 +7036,8 @@ document.addEventListener('click', async function(e){
     case 'sreceipt': { var rsr = (S.sales||[]).filter(function(x){ return x.id === a.getAttribute('data-id'); })[0]; if (rsr) printHtml(saleReceiptDoc(rsr)); break; }
     case 'stext': { var rst = saleById(a.getAttribute('data-id')); if (rst) saleRcptBox(rst); break; }
     case 'qsale': quickSale(); break;
-    case 'easy': easySale(); break;
+    case 'easy': easyTicket(); break;
+    case 'smove': { var msx = saleById(a.getAttribute('data-id')); if (!msx || !S.canWrite) break; if (!(await needOwner('delete'))) break; easyTicket({fromSale:msx}); break; }
     case 'setsec': S.setSec = a.getAttribute('data-v'); try { localStorage.setItem('ifx_setsec', S.setSec); } catch(x) {} render(); window.scrollTo(0,0); break;
     case 'qsrm': saveSettings({qsExtra:(S.settings.qsExtra||[]).filter(function(x){ return x.id !== a.getAttribute('data-id'); })}); break;
     case 'credit': if (await needOwner('credit')) creditBox(a.getAttribute('data-key')); break;
