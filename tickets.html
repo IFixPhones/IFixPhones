@@ -1392,7 +1392,7 @@ function render(){
   maybeAskWho();
   if (S.status === 'ready' && !S.cacheOnly) backfillStatus();
   if (keep) { var ke = document.getElementById(keep.id); if (ke && app.contains(ke)) { ke.value = keep.v; if (document.activeElement !== ke) ke.focus(); if (keep.s != null) try { ke.setSelectionRange(keep.s, keep.e); } catch(e) {} } }
-  if (S.status === 'ready' && /#t=\d+/.test(location.hash||'')) setTimeout(checkHash, 50);
+  if (S.status === 'ready' && /#(t=\d+|voidrc=)/.test(location.hash||'')) setTimeout(checkHash, 50);
   wsPublishSoon();
 }
 
@@ -2602,6 +2602,20 @@ function rcptView(t){
   if (!url) { toast('Sign in with the shop account to see the receipt page.'); return; }
   rcptOpen(url, had ? null : rcptP[live.rcptKey]);
 }
+/* cancels an old receipt link by hand (a receipt texted before its ticket was deleted): paste the link, the page then says it is no longer valid */
+async function rcptKill(text){
+  var mk = /(?:#|rc_|^)\s*([A-Za-z0-9]{24})\s*$/.exec(String(text || '').trim()), k = mk && mk[1];
+  if (!k) { toast('Paste the whole receipt link from the text. It ends in 24 letters and numbers.'); return false; }
+  if (!S.db || !S.canWrite) { toast('Sign in with the shop account to cancel a receipt link.'); return false; }
+  var tk = S.tickets.filter(function(t){ return t.rcptKey === k; })[0], sl = (S.sales || []).filter(function(x){ return x.rcptKey === k; })[0];
+  if (tk || sl) { toast(tk ? 'That receipt is for ticket #' + tk.num + ', which still exists. Delete the ticket or undo its payment instead.' : 'That receipt is for a quick sale that still exists. Delete the sale instead.'); return false; }
+  if (!(await needOwner('delete'))) return false;
+  if (!(await confirmBox('Cancel this receipt link?', 'Anyone who opens it will see “This receipt is no longer valid” and the shop number, not the receipt. This can’t be undone.', 'Cancel the receipt', true))) return false;
+  try {
+    await withTimeout(S.db.doc('status/rc_' + k).set({v:1, n:'', at:Date.now(), who:'', dev:'', rows:[{l:'This receipt is no longer valid. Please call or text the shop.', v:'', k:'void', s:''}], review:'', upd:Date.now()}), 10000, 'This device isn’t syncing, so the link wasn’t cancelled. Refresh and try again.');
+    toast('Receipt link cancelled'); return true;
+  } catch(e) { toast((e && e.message && /syncing/.test(e.message)) ? e.message : 'Couldn’t cancel the link. Check your connection and try again.'); return false; }
+}
 /* receipt links inside a text preview become real links */
 function rcptLinks(html){ return String(html).replace(/https:\/\/ifixphones\.net\/receipt\.html#[A-Za-z0-9]{24}/g, function(u){ return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'; }); }
 function rcptSee(k){ return k ? '<p style="margin-top:8px"><a class="link" href="' + rcptUrl(k) + '" target="_blank" rel="noopener">See the receipt page ↗</a></p>' : ''; }
@@ -3195,7 +3209,8 @@ function textsList(t){
   if (!ms.length) return '';
   return '<div class="match" style="margin-bottom:12px"><b>Texts this month</b>' + ms.slice(0, 5).map(function(m){ return '<div style="display:flex;justify-content:space-between;gap:10px;margin-top:4px"><span>'+esc(m.kind || 'Text')+' · '+esc(rel(m.createdAt))+'</span><span class="t2">'+esc(msgStatus(m))+'</span></div>'; }).join('') + '</div>';
 }
-function checkPanel(){ return '<div class="panel"><div class="phead"><h2>System check</h2><button class="btn sm" data-act="syscheck">Run check</button></div><p class="d">Texts or receipts acting up? This tests saving, receipts and texting, and tells you what’s wrong.</p></div>'; }
+function checkPanel(){ return '<div class="panel"><div class="phead"><h2>System check</h2><button class="btn sm" data-act="syscheck">Run check</button></div><p class="d">Texts or receipts acting up? This tests saving, receipts and texting, and tells you what’s wrong.</p></div>' +
+  (S.canWrite ? '<div class="panel"><div class="phead"><h2>Cancel a receipt link</h2></div><p class="d">For a receipt that was texted before its ticket was deleted. Paste the link from the text. The customer then sees “This receipt is no longer valid” and the shop number.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="in" id="rk-in" autocomplete="off" aria-label="Receipt link" placeholder="https://ifixphones.net/receipt.html#…" style="flex:1;min-width:220px"><button class="btn sm" data-act="rcptkill">Cancel link</button></div></div>' : ''); }
 function monthTexts(){ var d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return (S.msgs || []).filter(function(m){ return (m.createdAt || 0) >= d.getTime(); }); }
 function twilioPanel(){
   var on = S.settings.twilioOn === true, ms = monthTexts(), cost = 0;
@@ -4542,6 +4557,8 @@ function openByNum(n){
   window.addEventListener('hashchange', checkHash);
 })();
 function checkHash(){
+  var mv = /#voidrc=([A-Za-z0-9]{24})$/.exec(location.hash || '');
+  if (mv && S.status === 'ready') { try { history.replaceState(null, '', location.pathname); } catch(e) {} rcptKill(mv[1]); return; }
   var mt = /#t=(\d+)/.exec(location.hash || '');
   if (!mt || S.status !== 'ready') return;
   try { history.replaceState(null, '', location.pathname); } catch(e) {}
@@ -7090,6 +7107,7 @@ document.addEventListener('click', async function(e){
     case 'tmode': S.tMode = a.getAttribute('data-v'); try { localStorage.setItem('ifx_tmode', S.tMode); } catch(x) {} render(); break;
     case 'stuck': stuckBox(); break;
     case 'syscheck': sysCheck(); break;
+    case 'rcptkill': { var rki = $('#rk-in'); if (await rcptKill(rki ? rki.value : '')) { var rk2 = $('#rk-in'); if (rk2) rk2.value = ''; } break; }
     case 'fullboard': { document.body.classList.toggle('board-full'); var de = document.documentElement; if (document.body.classList.contains('board-full')) { if (de.requestFullscreen) de.requestFullscreen().catch(function(){}); toast('Press Esc to exit full screen'); } break; }
     case 'loyal': if (t) { var lp = loyaltyPct(); var dsc = r2(subtotal(t) * lp / 100); patchTicket(t, {discount:dsc, discountNote:'Repeat customer ' + lp + '%'}, [logEntry('gave a ' + lp + '% repeat-customer discount (' + money(dsc) + ')')]); toast(lp + '% off applied'); } break;
     case 'closeout': printHtml(closeoutDoc()); break;
