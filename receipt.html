@@ -61,6 +61,8 @@ h1{font-size:clamp(34px,7vw,48px);letter-spacing:-.03em;line-height:1.05;margin-
 .acts2{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.acts2 a,.acts2 button{flex:1;min-width:140px;text-align:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:12px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
 .acts2 .rv{background:var(--blue);border-color:var(--blue);color:#fff}
 .load{color:var(--graphite);text-align:center;padding:30px 0}
+.void{text-align:center;font-size:19px;font-weight:600;margin:26px 0 8px}
+.voidsub{text-align:center;color:var(--graphite);margin:0 0 10px;line-height:1.5}
 @media print{.nav,.acts2,.foot{display:none!important}body{background:#fff}.card{box-shadow:none;margin:0}}
 </style>
 </head>
@@ -129,6 +131,13 @@ h1{font-size:clamp(34px,7vw,48px);letter-spacing:-.03em;line-height:1.05;margin-
       var m = (v.mapValue && v.mapValue.fields) || {}, l = val(m.l), sub = val(m.s), amt = val(m.v), k = val(m.k);
       return '<tr' + (k === 'tot' ? ' class="tot"' : k === 'b' ? ' class="b"' : '') + '><td>' + esc(l) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</td><td>' + esc(amt) + '</td></tr>';
     }).join('');
+    var isVoid = rows.some(function(v){ return val(((v.mapValue && v.mapValue.fields) || {}).k) === 'void'; });
+    if (isVoid) {
+      $('rc').innerHTML = '<div class="shop"><b>iFixPhones</b><div>9055 Marbach Rd, Suite 105, San Antonio, TX<br>(210) 773-3548 · ifixphones.net</div></div>' +
+        '<p class="void">This receipt is no longer valid.</p><p class="voidsub">It was cancelled at the shop. Questions? Call or text us at <a href="tel:+12107733548">(210) 773-3548</a> and we’ll help.</p>';
+      document.title = 'Receipt no longer valid | iFixPhones';
+      return;
+    }
     var nm = val(f.who), dev = val(f.dev);
     $('rc').innerHTML = '<div class="shop"><b>iFixPhones</b><div>9055 Marbach Rd, Suite 105, San Antonio, TX<br>(210) 773-3548 · ifixphones.net</div></div>' +
       '<div class="meta"><b>Receipt' + (val(f.n) ? ' · Ticket #' + esc(val(f.n)) : '') + '</b><br>' + esc(when(val(f.at))) + (nm || dev ? '<br>' + esc([nm, dev].filter(Boolean).join(' · ')) : '') + '</div>' +

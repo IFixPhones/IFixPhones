@@ -2584,6 +2584,11 @@ function rcptPublish(t){
   return rcptUrl(k);
 }
 var rcptP = {}; // receipt key -> the save of its page, so a new tab can wait for it
+/* a receipt that no longer stands (ticket or sale deleted, payment undone): its link stops showing the receipt and tells the customer to call the shop */
+function rcptVoid(k, n){
+  if (!k || !S.db) return;
+  rcptP[k] = S.db.doc('status/rc_' + k).set({v:1, n:n || '', at:Date.now(), who:'', dev:'', rows:[{l:'This receipt is no longer valid. Please call or text the shop.', v:'', k:'void', s:''}], review:'', upd:Date.now()}).catch(function(){});
+}
 /* opens the receipt page the customer sees, in a new tab, once its data has saved */
 function rcptOpen(url, wait){
   var w = null; try { w = window.open('', '_blank'); } catch(e) {}
@@ -2601,7 +2606,7 @@ function rcptView(t){
 function rcptLinks(html){ return String(html).replace(/https:\/\/ifixphones\.net\/receipt\.html#[A-Za-z0-9]{24}/g, function(u){ return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'; }); }
 function rcptSee(k){ return k ? '<p style="margin-top:8px"><a class="link" href="' + rcptUrl(k) + '" target="_blank" rel="noopener">See the receipt page ↗</a></p>' : ''; }
 var rcptT = {};
-function rcptSoon(t){ clearTimeout(rcptT[t.id]); rcptT[t.id] = setTimeout(function(){ var l = byId(t.id); if (l && l.rcptKey && l.paid) rcptPublish(l); }, 900); }
+function rcptSoon(t){ clearTimeout(rcptT[t.id]); rcptT[t.id] = setTimeout(function(){ var l = byId(t.id); if (!l || !l.rcptKey) return; if (l.paid) rcptPublish(l); else rcptVoid(l.rcptKey, l.num); }, 900); }
 function statusUrl(t){ var d = digits(t.customer && t.customer.phone).slice(-4); return 'https://ifixphones.net/status.html?n=' + t.num + '&p=' + d; }
 function pubStatus(t){
   return {n: t.num, st: t.status, dev: (t.device && t.device.model) || '', rep: (t.items||[]).filter(function(i){ return i.apvSt !== 'pending'; }).map(function(i){ return itemName(i); }).join(', '),
@@ -4448,6 +4453,7 @@ function easyTicket(opt){
       paid:true, payMethod:meth, paidAt:at, surcharge:0, surTax:0, split:[], cashIn:0,
       agreed:false, post:{}, parts:[], stockAuto:true, sig:'', sigAt:0, easy:true
     });
+    if (from && from.rcptKey) body.rcptKey = from.rcptKey;
     var bal = balance(body), payLog = 'took payment of ' + money(bal) + ' by ' + meth;
     if (isCardM(meth) && sr) { var cf = cardFee(bal, taxRateOf(body)); body.surcharge = cf.all; body.surTax = cf.tax; body.surMethod = meth; payLog += ' + ' + money(cf.all) + (cardAll() ? ' card price (' + sr + '%)' : ' credit card fee (' + sr + '%)'); }
     body.log = [logEntry(from ? 'moved this in from a quick sale made ' + dt(from.at) + ' (fixed, paid and picked up)' : 'made this with Easy ticket (fixed, paid and picked up)'), logEntry(payLog)];
@@ -4464,6 +4470,7 @@ function easyTicket(opt){
         retryOnce(function(){ return S.db.doc('sales/' + from.id).update(vo); }).catch(writeErr);
       }
       m.remove(); render();
+      if (body.rcptKey) rcptPublish(byId(ref.id));
       toast(from ? 'Moved into tickets as #' + body.num : 'Ticket #' + body.num + ' saved');
       try { stockSync(byId(ref.id)); } catch(e3) {}
       if (!from && S.settings.pushNewTickets === true) pushPhone('New ticket #' + body.num, (body.customer.name || '') + ' · ' + (body.device.model || '') + ' · ' + repairsText(body) + ' · by ' + who());
@@ -7020,6 +7027,7 @@ document.addEventListener('click', async function(e){
       var vo = {void:true, voidAt:Date.now(), voidBy:who()};
       Object.assign(dsx, vo); S.sales = (S.sales||[]).filter(function(x){ return x.id !== dsx.id; }); S.salesGone = [dsx].concat(S.salesGone||[]); render();
       retryOnce(function(){ return S.db.doc('sales/' + dsx.id).update(vo); }).catch(writeErr);
+      if (dsx.rcptKey) rcptVoid(dsx.rcptKey);
       if (dsx.payGc) gcUnuse(dsx.payGc, dsx.id);
       toast('Sale deleted · ' + dAmt); break;
     }
@@ -7029,6 +7037,7 @@ document.addEventListener('click', async function(e){
       var uo = {void:false, voidAt:0, voidBy:''};
       Object.assign(usx, uo); S.salesGone = (S.salesGone||[]).filter(function(x){ return x.id !== usx.id; }); S.sales = [usx].concat(S.sales||[]).sort(function(p1, p2){ return (p2.at||0) - (p1.at||0); }); render();
       retryOnce(function(){ return S.db.doc('sales/' + usx.id).update(uo); }).catch(writeErr);
+      if (usx.rcptKey) salePublish(usx);
       if (usx.payGc) gcUse(usx.payGc, usx.id, usx.total, '');
       toast('Sale put back'); break;
     }
@@ -7147,7 +7156,7 @@ document.addEventListener('click', async function(e){
       t = byId(t.id) || t;
       var ok3 = await confirmBox('Delete ticket #' + t.num + '?', 'This removes the ticket and its history for everyone. It can’t be undone. To keep a record, cancel it instead.', 'Delete ticket', true);
       if (!ok3) break;
-      var id = t.id; dropStatus(t); closeSheet();
+      var id = t.id; dropStatus(t); clearTimeout(rcptT[id]); if (t.rcptKey) rcptVoid(t.rcptKey, t.num); closeSheet();
       (t.parts||[]).forEach(function(p){ if (p.stockId && p.status !== 'used' && t.status !== 'done') stockQty(p.stockId, 1); });
       S.tickets = S.tickets.filter(function(x){ return x.id !== id; }); render();
       enqueue('tickets/'+id, function(){ return retryOnce(function(){ return S.db.doc('tickets/'+id).delete(); }); }).then(function(){ toast('Ticket deleted'); }).catch(writeErr);
