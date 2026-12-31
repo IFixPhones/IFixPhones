@@ -1904,8 +1904,9 @@ var CPA_ORDER = ['Cash','Debit card','Credit card','Apple / Google Pay','Card','
 var CARD_MS = ['Debit card','Credit card','Apple / Google Pay','Card'];
 var CPAP = 'all';
 try { CPAP = localStorage.getItem('ifx_cpap') || 'all'; } catch(x) {}
-if (['all','card','cash'].indexOf(CPAP) < 0) CPAP = 'all';
+if (['all','card','cash','ct'].indexOf(CPAP) < 0) CPAP = 'all';
 function cpaPart(d, part){
+  if (part === 'ct') return {pays:[], n:d.ct.card.n + d.ct.cash.n, a:d.ct.total, tax:d.ct.totalTax, pre:r2(d.ct.total - d.ct.totalTax), other:false, name:'Card and taxed cash', rest:'cash with no sales tax and other payments'};
   var ps = d.pays.filter(function(x){ var c = CARD_MS.indexOf(x.m) > -1; return part === 'card' ? c : !c; });
   var a = r2(ps.reduce(function(s2,x){ return s2 + x.a; }, 0)), tax = r2(ps.reduce(function(s2,x){ return s2 + x.tax; }, 0));
   var other = part === 'cash' && ps.some(function(x){ return x.m !== 'Cash'; });
@@ -1920,10 +1921,12 @@ function cpaSq(a, b, part){
   ledger(a, b).forEach(function(e){
     if (e.kind === 'buy' || e.kind === 'bbsale') return;
     var m = e.m || 'Not recorded'; if (isStored(m)) return;
-    var isC = CARD_MS.indexOf(m) > -1; if ((part === 'card') !== isC) return;
+    var isC = CARD_MS.indexOf(m) > -1;
+    if (part === 'ct') { if (!isC && !(m === 'Cash' && !cashUntaxed(e))) return; } // every card payment, plus cash from sales that had sales tax
+    else if ((part === 'card') !== isC) return;
     var cnt = (e.kind === 'fee' || e.kind === 'refund' || e.kind === 'giftback') ? 0 : 1;
     var dk = isoDay(new Date(e.at)), rk = (e.t ? 't' + e.t.id : e.s ? 's' + e.s.id : e.g ? 'g' + e.g.id : e.kind) + '@' + e.at + (e.kind === 'refund' || e.kind === 'giftback' ? 'r' : '');
-    var dd = o.days[dk] || (o.days[dk] = {k:dk, n:0, a:0, rows:{}}), rr = dd.rows[rk] || (dd.rows[rk] = {at:e.at, a:0, lbl: (e.kind === 'refund' || e.kind === 'giftback' ? 'Refund · ' : '') + (e.t ? '#' + e.t.num + ' ' + (String((e.t.customer||{}).name||'').split(' ')[0] || '') : e.s ? 'Quick sale' + (e.s.cust && e.s.cust.name ? ' · ' + String(e.s.cust.name).split(' ')[0] : '') : e.g ? 'Gift card' : e.kind)});
+    var dd = o.days[dk] || (o.days[dk] = {k:dk, n:0, a:0, rows:{}}), rr = dd.rows[rk] || (dd.rows[rk] = {at:e.at, a:0, lbl: (e.kind === 'refund' || e.kind === 'giftback' ? 'Refund · ' : '') + (e.t ? '#' + e.t.num + ' ' + (String((e.t.customer||{}).name||'').split(' ')[0] || '') : e.s ? 'Quick sale' + (e.s.cust && e.s.cust.name ? ' · ' + String(e.s.cust.name).split(' ')[0] : '') : e.g ? 'Gift card' : e.kind) + (part === 'ct' && !isC ? ' · cash' : '')});
     dd.n += cnt; dd.a += e.a; rr.a += e.a;
     if (isC) { o.cardN += cnt; o.cardA += e.a; } else if (m === 'Cash') { o.cashN += cnt; o.cashA += e.a; } else { o.othN += cnt; o.othA += e.a; }
     if (e.kind === 'gift') { o.gifts += e.a; return; }
@@ -1947,14 +1950,19 @@ function cpaSq(a, b, part){
   o.collected = r2(o.cardA + o.cashA + o.othA);
   o.svcLabel = cardAll() ? 'Card price extra (' + surRate() + '%)' : 'Service Charges';
   o.sales = [['Gross Sales', o.gross, 1], ['Items', o.items], [o.svcLabel, o.svc, 1], ['Returns', o.ret ? -o.ret : 0], ['Discounts & Comps', o.disc ? -o.disc : 0], ['Net Sales', o.net, 1], ['Tax', o.tax], ['Tips', 0], ['Gift Card Sales', o.gifts], ['Refunds by Amount', o.refAmt], ['Total', o.total, 1]];
-  o.pays = part === 'card' ? [['Card', o.cardN, o.cardA]] : [['Cash', o.cashN, o.cashA]].concat(o.othN || o.othA ? [['Other', o.othN, o.othA]] : []);
+  o.pays = part === 'card' ? [['Card', o.cardN, o.cardA]] : part === 'ct' ? [['Card', o.cardN, o.cardA], ['Cash, taxed sales', o.cashN, o.cashA]] : [['Cash', o.cashN, o.cashA]].concat(o.othN || o.othA ? [['Other', o.othN, o.othA]] : []);
   return o;
+}
+/* the line under a part report that says what it covers and what it leaves out */
+function cpaRestNote(d, P){
+  if (CPAP === 'ct') { var left = cpaCtLeft(d.ct); return 'This is the card and taxed cash part: every card payment, plus cash from sales that had sales tax. ' + (left ? left + ' ' : '') + 'All payments together add up to ' + sqm(d.collected) + ' collected.'; }
+  return 'This is the ' + P.name.toLowerCase() + ' part. The ' + P.rest + ' are in a separate report. Together they add up to ' + sqm(d.collected) + ' collected.';
 }
 function cpaCashWord(d){ return d.pays.some(function(x){ return CARD_MS.indexOf(x.m) < 0 && x.m !== 'Cash'; }) ? 'Cash + other' : 'Cash'; }
 function cpaSeg(d){
-  return '<div class="seg cpaseg" role="group" aria-label="Which part to send">' + [['all','All'],['card','Card'],['cash',cpaCashWord(d)]].map(function(o){ return '<button data-act="cpap" data-v="' + o[0] + '" aria-pressed="' + (CPAP === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  return '<div class="seg cpaseg" role="group" aria-label="Which part to send">' + [['all','All'],['card','Card'],['cash',cpaCashWord(d)],['ct','Card + taxed cash']].map(function(o){ return '<button data-act="cpap" data-v="' + o[0] + '" aria-pressed="' + (CPAP === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
 }
-function cpaSubject(R){ return 'iFixPhones ' + (CPAP === 'all' ? 'sales report' : (CPAP === 'card' ? 'card sales' : 'cash sales')) + ', ' + cpaLabel(R); }
+function cpaSubject(R){ return 'iFixPhones ' + (CPAP === 'all' ? 'sales report' : (CPAP === 'card' ? 'card sales' : CPAP === 'ct' ? 'card and taxed cash sales' : 'cash sales')) + ', ' + cpaLabel(R); }
 function cpaLabel(R){ var o = {month:'short', day:'numeric', year:'numeric'}, x = new Date(R.a).toLocaleDateString('en-US', o), y = new Date(R.b - 1).toLocaleDateString('en-US', o); return R.label + ' (' + (x === y ? x : x + ' – ' + y) + ')'; }
 function cpaData(a, b){
   var st = rStats(a, b), inR = function(ts){ return ts >= a && ts < b; };
@@ -2008,11 +2016,11 @@ function cpaPanel(R){
   var em = '<div class="f" style="margin-top:14px;max-width:420px"><label for="cpa-em">Your CPA’s email</label><input class="in" id="cpa-em" type="email" inputmode="email" autocomplete="off" placeholder="name@cpafirm.com" data-setting="cpaEmail" value="' + esc(S.settings.cpaEmail || '') + '"' + (S.canWrite ? '' : ' disabled') + '></div>';
   if (CPAP !== 'all') {
     var P = cpaPart(d, CPAP), Q = cpaSq(R.a, R.b, CPAP), sr = function(l, v, bo, sub){ return '<tr' + (bo ? ' class="tb"' : '') + '><td' + (sub ? ' style="padding-left:18px" class="t2"' : '') + '>' + (bo ? '<b>' + esc(l) + '</b>' : esc(l)) + '</td><td class="right amt' + (sub ? ' t2' : '') + '">' + (bo ? '<b>' + sqm(v) + '</b>' : sqm(v)) + '</td></tr>'; };
-    return head + '<p class="d">' + esc(cpaLabel(R)) + '. ' + esc(P.name) + ' only. Also send the ' + esc(CPAP === 'card' ? cpaCashWord(d) : 'Card') + ' report. Together they add up to ' + sqm(d.collected) + '.</p>' +
+    return head + '<p class="d">' + esc(cpaLabel(R)) + '. ' + (CPAP === 'ct' ? 'Every card payment, plus cash from sales that had sales tax. ' + esc(cpaCtLeft(d.ct)) + ' All payments together are ' + sqm(d.collected) + '.' : esc(P.name) + ' only. Also send the ' + esc(CPAP === 'card' ? cpaCashWord(d) : 'Card') + ' report. Together they add up to ' + sqm(d.collected) + '.') + '</p>' +
       '<div class="cpasq"><h3 class="sh3">Sales</h3><table class="rtable"><tbody>' + Q.sales.map(function(x){ return sr(x[0], x[1], x[2]); }).join('') + '</tbody></table>' +
       '<h3 class="sh3" style="margin-top:18px">Payments</h3><table class="rtable"><tbody>' + sr('Total Collected', Q.collected, 1) + Q.pays.map(function(x){ return sr(x[0] + ' × ' + x[1], x[2], 0, 1); }).join('') + '</tbody></table>' +
-      (CPAP === 'card' ? '<p class="hint" style="margin-top:6px">Square’s processing fees are on your Square statement.</p>' : '') +
-      (Q.days.length ? '<details class="cpadays"><summary class="link">By day' + (CPAP === 'card' ? ', to check against Square' : '') + '</summary><table class="rtable" style="margin-top:8px"><tbody>' +
+      (CPAP === 'card' || CPAP === 'ct' ? '<p class="hint" style="margin-top:6px">Square’s processing fees are on your Square statement.</p>' : '') +
+      (Q.days.length ? '<details class="cpadays"><summary class="link">By day' + (CPAP === 'card' ? ', to check against Square' : CPAP === 'ct' ? ' (cash lines are marked)' : '') + '</summary><table class="rtable" style="margin-top:8px"><tbody>' +
         Q.days.map(function(x){ var dd = new Date(x.rows[0].at); return '<tr class="tb"><td><b>' + esc(dd.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})) + '</b> <span class="t2">× ' + x.n + '</span></td><td class="right amt"><b>' + sqm(x.a) + '</b></td></tr>' +
           x.rows.map(function(r0){ return '<tr><td class="t2" style="padding-left:18px">' + esc(new Date(r0.at).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})) + ' · ' + esc(r0.lbl) + '</td><td class="right amt t2">' + sqm(r0.a) + '</td></tr>'; }).join(''); }).join('') +
         '</tbody></table></details>' : '') + '</div>' + em + '</div>';
@@ -2037,7 +2045,7 @@ function cpaText(R){
     Q.sales.forEach(function(x){ L.push(x[0] + ': ' + sqm(x[1])); });
     L.push('', 'PAYMENTS', 'Total Collected: ' + sqm(Q.collected));
     Q.pays.forEach(function(x){ L.push(x[0] + ' x ' + x[1] + ': ' + sqm(x[2])); });
-    L.push('', (CPAP === 'card' ? 'Card processing fees: see the Square statement for these dates. ' : '') + 'This is the ' + P.name.toLowerCase() + ' part. The ' + P.rest + ' are in a separate report. Together they add up to ' + sqm(d.collected) + ' collected.');
+    L.push('', (CPAP === 'card' || CPAP === 'ct' ? 'Card processing fees: see the Square statement for these dates. ' : '') + cpaRestNote(d, P).replace(/×/g, 'x'));
     return L.join('\n');
   }
   L.push('iFixPhones (UBRINGIFIX INC) sales report', cpaLabel(R), '', 'SALES');
@@ -2064,7 +2072,7 @@ function cpaDoc(R){
       '<div class="top"><h1>' + esc(P.name) + ' Sales Summary</h1><div>iFixPhones · UBRINGIFIX INC<br>' + esc(cpaLabel(R)) + '</div></div>' +
       '<h2>Sales</h2><table>' + Q.sales.map(function(x){ return sq(x[0], x[1], x[2]); }).join('') + '</table>' +
       '<h2>Payments</h2><table>' + sq('Total Collected', Q.collected, 1) + Q.pays.map(function(x){ return sq(x[0] + ' × ' + x[1], x[2], 0, 1); }).join('') + '</table>' +
-      '<p class="note">This is the ' + esc(P.name.toLowerCase()) + ' part. The ' + esc(P.rest) + ' are in a separate report. Together they add up to ' + sqm(d.collected) + ' collected. Tax is the 8.25% collected for Texas, not income. ' + (CPAP === 'card' ? (cardAll() ? 'Card payments are charged the card price (' + surRate() + '% over the cash price); that extra is part of taxable sales. ' : '') + 'Card processing fees are on the Square statement. ' : '') + 'Printed ' + esc(new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})) + '.</p></body></html>';
+      '<p class="note">' + esc(cpaRestNote(d, P)) + ' Tax is the 8.25% collected for Texas, not income. ' + (CPAP === 'card' || CPAP === 'ct' ? (cardAll() ? 'Card payments are charged the card price (' + surRate() + '% over the cash price); that extra is part of taxable sales. ' : '') + 'Card processing fees are on the Square statement. ' : '') + 'Printed ' + esc(new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})) + '.</p></body></html>';
   }
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>iFixPhones report ' + esc(cpaLabel(R)) + '</title>' + css + '</head><body>' +
     '<h1>iFixPhones sales report</h1><div class="sub">UBRINGIFIX INC dba iFixPhones · ' + esc(cpaLabel(R)) + '</div>' +
