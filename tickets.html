@@ -1963,6 +1963,43 @@ function cpaRestNote(d, P){
   if (CPAP === 'ct') { var left = cpaCtLeft(d.ct); return 'This is the card and taxed cash part: every card payment, plus cash from sales that had sales tax. ' + (left ? left + ' ' : '') + 'All payments together add up to ' + sqm(d.collected) + ' collected.'; }
   return 'This is the ' + P.name.toLowerCase() + ' part. The ' + P.rest + ' are in a separate report. Together they add up to ' + sqm(d.collected) + ' collected.';
 }
+/* does this money event belong to a part of the CPA report? (same rule as the tabs) */
+function cpaIn(e, part){
+  if (e.kind === 'buy' || e.kind === 'bbsale') return false;
+  var m = e.m || 'Not recorded'; if (isStored(m)) return false;
+  var isC = CARD_MS.indexOf(m) > -1;
+  if (part === 'ct') return isC || (m === 'Cash' && !cashUntaxed(e));
+  return (part === 'card') === isC;
+}
+/* spreadsheet of the tab that is showing: one line per charge, so it can be checked against Square line by line */
+function cpaCsv(){
+  var R = rpRange(), part = CPAP;
+  if (part === 'all') { reportCsv(); return; }
+  var by = {}, order = [];
+  ledger(R.a, R.b).sort(function(x, y){ return x.at - y.at; }).forEach(function(e){
+    if (!cpaIn(e, part)) return;
+    var m = e.m || 'Not recorded', isC = CARD_MS.indexOf(m) > -1, back = e.kind === 'refund' || e.kind === 'giftback';
+    var k = (e.t ? 't' + e.t.id : e.s ? 's' + e.s.id : e.g ? 'g' + e.g.id : e.kind) + '@' + e.at + (back ? 'r' : '') + (isC ? 'c' : 'x' + m);
+    var r = by[k]; if (!r) { r = by[k] = {at:e.at, a:0, tax:0, m:m, isC:isC, back:back, e:e}; order.push(k); }
+    r.a += e.a; r.tax += evTax(e);
+  });
+  var rows = [['Date','Time','Ticket','Customer','What','Paid by','Type','Amount charged','Sales tax inside']], tot = {};
+  order.forEach(function(k){
+    var r = by[k], e = r.e, d = new Date(r.at), type = r.isC ? 'Card' : r.m === 'Cash' ? 'Cash' : 'Other';
+    var what = (r.back ? 'Refund: ' : e.kind === 'deposit' ? 'Deposit: ' : '') + (e.t ? repairsText(e.t) : e.s ? saleText(e.s) : e.g ? 'Gift card ' + gcFmt(e.g.id) : e.kind);
+    var who = e.t ? (e.t.customer || {}).name : e.s && e.s.cust ? e.s.cust.name : e.g ? (e.g.buyer || {}).name || '' : '';
+    rows.push([d.toLocaleDateString('en-US', {month:'2-digit', day:'2-digit', year:'numeric'}), d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}), e.t ? e.t.num : e.s ? 'Quick sale' : '', who || '', what, r.m, type, r2(r.a), r2(r.tax)]);
+    var o = tot[type] = tot[type] || {n:0, a:0, tax:0}; if (!r.back) o.n++; o.a += r.a; o.tax += r.tax;
+  });
+  rows.push([]);
+  var all = {n:0, a:0, tax:0};
+  ['Card','Cash','Other'].forEach(function(t){ var o = tot[t]; if (!o) return; rows.push(['', '', '', '', (t === 'Cash' && part === 'ct' ? 'Cash, taxed sales' : t) + ' total', '', o.n + ' charges', r2(o.a), r2(o.tax)]); all.n += o.n; all.a += o.a; all.tax += o.tax; });
+  rows.push(['', '', '', '', 'Total', '', all.n + ' charges', r2(all.a), r2(all.tax)]);
+  var d0 = cpaData(R.a, R.b);
+  rows.push([]); rows.push([cpaRestNote(d0, cpaPart(d0, part)).replace(/×/g, 'x').replace(/ · /g, '; ').replace(/[’]/g, "'")]);
+  var name = 'iFixPhones-' + (part === 'ct' ? 'card-and-taxed-cash' : part === 'card' ? 'card' : 'cash') + '-' + isoDay(new Date(R.a)) + '-to-' + isoDay(new Date(R.b - 1)) + '.csv';
+  S.dl.save({filename:name, data:rows.map(function(r){ return r.map(csvCell).join(','); }).join('\n')}).then(function(){ toast('Saved ' + name); });
+}
 function cpaCashWord(d){ return d.pays.some(function(x){ return CARD_MS.indexOf(x.m) < 0 && x.m !== 'Cash'; }) ? 'Cash + other' : 'Cash'; }
 function cpaSeg(d){
   return '<div class="seg cpaseg" role="group" aria-label="Which part to send">' + [['all','All'],['card','Card'],['cash',cpaCashWord(d)],['ct','Card + taxed cash']].map(function(o){ return '<button data-act="cpap" data-v="' + o[0] + '" aria-pressed="' + (CPAP === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
@@ -2017,7 +2054,7 @@ function cpaRows(d){
 }
 function cpaPanel(R){
   var d = cpaData(R.a, R.b), rw = cpaRows(d), row = function(l, v, b){ return '<tr' + (b ? ' class="tb"' : '') + '><td>' + (b ? '<b>' + esc(l) + '</b>' : esc(l)) + '</td><td class="right amt">' + (b ? '<b>' : '') + (v < 0 ? '−' + money(-v) : money(v)) + (b ? '</b>' : '') + '</td></tr>'; };
-  var head = '<div class="panel" id="cpa-panel"><div class="phead"><h2>For your CPA</h2><div class="acts"><button class="btn sm dark" data-act="cpasend">Email it</button><button class="btn sm ghost" data-act="cpaprint">Print or save PDF</button></div></div>' + cpaSeg(d);
+  var head = '<div class="panel" id="cpa-panel"><div class="phead"><h2>For your CPA</h2><div class="acts"><button class="btn sm dark" data-act="cpasend">Email it</button><button class="btn sm ghost" data-act="cpaprint">Print or save PDF</button><button class="btn sm ghost" data-act="cpacsv">Export this tab</button></div></div>' + cpaSeg(d);
   var em = '<div class="f" style="margin-top:14px;max-width:420px"><label for="cpa-em">Your CPA’s email</label><input class="in" id="cpa-em" type="email" inputmode="email" autocomplete="off" placeholder="name@cpafirm.com" data-setting="cpaEmail" value="' + esc(S.settings.cpaEmail || '') + '"' + (S.canWrite ? '' : ' disabled') + '></div>';
   if (CPAP !== 'all') {
     var P = cpaPart(d, CPAP), Q = cpaSq(R.a, R.b, CPAP), sr = function(l, v, bo, sub){ return '<tr' + (bo ? ' class="tb"' : '') + '><td' + (sub ? ' style="padding-left:18px" class="t2"' : '') + '>' + (bo ? '<b>' + esc(l) + '</b>' : esc(l)) + '</td><td class="right amt' + (sub ? ' t2' : '') + '">' + (bo ? '<b>' + sqm(v) + '</b>' : sqm(v)) + '</td></tr>'; };
@@ -7046,6 +7083,7 @@ document.addEventListener('click', async function(e){
     case 'rcptsend': if (t && t.paid) rcptBox(t); break;
     case 'rcptview': if (t && t.paid) rcptView(t); break;
     case 'cpaprint': printHtml(cpaDoc(rpRange())); break;
+    case 'cpacsv': cpaCsv(); break;
     case 'cpap': CPAP = a.getAttribute('data-v'); try { localStorage.setItem('ifx_cpap', CPAP); } catch(x) {} render(); break;
     case 'cpasend': { var cR = rpRange(), em = String(S.settings.cpaEmail || '').trim(); openSms('mailto:' + encodeURIComponent(em).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(cpaSubject(cR)) + '&body=' + encodeURIComponent(cpaText(cR) + '\n\nThanks!')); if (!em) toast('Tip: save your CPA’s email below the report'); break; }
     case 'rprint': printHtml(reportDoc()); break;
