@@ -679,6 +679,7 @@ body.hf7 .brand{display:none}
 .cpaseg{margin:8px 0 12px}
 .cpasq{max-width:520px}
 .cpadays{margin-top:14px}.cpadays summary{cursor:pointer}
+.sqsum{font-size:14px;margin:4px 0 10px}.sqc{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line,#e5e5ea)}.sqc.bad{background:#fff6f5;margin:0 -10px;padding:10px;border-radius:10px}.sqcl{min-width:0}.sqcl b{display:block}.sqcl .t2{display:block;font-size:13px;white-space:normal}.sqcd .rtable td{white-space:normal}.sqcr .in{text-align:right;min-height:40px}.sqcs,.sqcd{grid-column:1/-1;font-size:13.5px;min-width:0}.sqcr .in{width:100%}.sqcd{margin-top:4px}
 .cpag .rtable tr.tb td{border-top:1px solid var(--line)}
 .grecaptcha-badge{visibility:hidden!important}.rcnote{font-size:11px;color:#86868b;line-height:1.4}.rcnote a{color:inherit;text-decoration:underline}
 .wsl{margin-top:8px;font-size:14px}.wsl td{padding:5px 0;border-bottom:1px solid var(--mist)}.wsl td:first-child{width:38px;color:var(--graphite)}
@@ -1966,6 +1967,78 @@ function cpaRestNote(d, P){
   if (CPAP === 'ct') { var left = cpaCtLeft(d.ct); return 'This is the card and taxed cash part: every card payment, plus cash from sales that had sales tax. ' + (left ? left + ' ' : '') + 'All payments together add up to ' + sqm(d.collected) + ' collected.'; }
   return 'This is the ' + P.name.toLowerCase() + ' part. The ' + P.rest + ' are in a separate report. Together they add up to ' + sqm(d.collected) + ' collected.';
 }
+/* ---------- Square check: type Square's card total for a day and see right away if Tickets agrees ---------- */
+function sqChk(){ return S.settings.sqChk || {}; }
+function sqDayTs(k){ var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12).getTime(); }
+function sqDayCard(k){ var rg = dayRange(sqDayTs(k)); return cpaSq(rg[0], rg[1], 'card').cardA; }
+function sqDiffWords(diff){ return 'Tickets is ' + sqm(Math.abs(diff)) + (diff > 0 ? ' higher' : ' lower') + ' than Square'; }
+function sqStatus(tk, c){
+  if (!c) return '<span class="t2">Not checked yet</span>';
+  var diff = r2(tk - num(c.a));
+  return diff === 0 ? '<span class="tagk ok">✓ Matches Square</span>' : '<b style="color:var(--red)">' + sqDiffWords(diff) + '</b>';
+}
+function sqCheckPanel(R){
+  var Q = cpaSq(R.a, R.b, 'card'), chk = sqChk(), by = {};
+  Q.days.forEach(function(d){ by[d.k] = d; });
+  Object.keys(chk).forEach(function(k){ var ts = sqDayTs(k); if (ts >= R.a && ts < R.b && !by[k]) by[k] = {k:k, n:0, a:0, rows:[]}; });
+  var keys = Object.keys(by).sort().reverse(), all = keys.length, done = 0, off = 0, net = 0;
+  keys.forEach(function(k){ var c = chk[k]; if (!c) return; done++; var df = r2(by[k].a - num(c.a)); if (df) { off++; net = r2(net + df); } });
+  var sum = !all ? 'No card payments in these dates.' : 'Card total in Tickets: <b>' + sqm(Q.cardA) + '</b> (' + Q.cardN + ' payment' + (Q.cardN === 1 ? '' : 's') + '). ' +
+    (!done ? 'No days checked yet.' : done + ' of ' + all + ' day' + (all === 1 ? '' : 's') + ' checked. ' + (!off ? 'All match ✓' : '<b style="color:var(--red)">' + off + (off === 1 ? ' day is off.' : ' days are off' + (net ? ' (together, ' + sqDiffWords(net) + ').' : ' (they cancel each other out).')) + '</b>'));
+  var rows = keys.slice(0, 45).map(function(k){
+    var d = by[k], c = chk[k], lbl = new Date(sqDayTs(k)).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}), bad = !!c && r2(d.a - num(c.a)) !== 0;
+    return '<div class="sqc' + (bad ? ' bad' : '') + '"><div class="sqcl"><b>' + esc(lbl) + '</b><span class="t2">Tickets ' + sqm(d.a) + ' · ' + d.n + ' card payment' + (d.n === 1 ? '' : 's') + '</span></div>' +
+      '<div class="sqcr"><label class="sr" for="sqc-' + k + '">Square card total for ' + esc(lbl) + '</label><input class="in" id="sqc-' + k + '" data-sqchk="' + k + '" inputmode="decimal" autocomplete="off" placeholder="Square total" value="' + (c ? esc(num(c.a).toFixed(2)) : '') + '"' + (S.canWrite ? '' : ' disabled') + '></div>' +
+      '<div class="sqcs">' + sqStatus(d.a, c) + '</div>' +
+      (bad && d.rows.length ? '<div class="sqcd"><p class="hint" style="margin:0 0 4px">Card payments in Tickets that day. Find the one that isn’t the same in Square:</p><table class="rtable"><tbody>' + d.rows.map(function(r0){ return '<tr><td class="t2">' + esc(new Date(r0.at).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})) + ' · ' + esc(r0.lbl) + '</td><td class="right amt">' + sqm(r0.a) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') + '</div>';
+  }).join('');
+  return '<div class="panel" id="sq-panel"><h2>Square check</h2><p class="d">At closing, find <b>Card</b> under Payments in Square’s sales report for the day and type that number here. A day that doesn’t match shows its card payments so you can fix it the same day.</p>' +
+    '<p class="sqsum">' + sum + '</p>' + rows + (all > 45 ? '<p class="hint">Showing the newest 45 days. Pick shorter dates to see older days.</p>' : '') + '</div>';
+}
+function sqChkSave(day, val){
+  if (!S.canWrite || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  var c = Object.assign({}, sqChk()), raw = String(val == null ? '' : val).replace(/[$,\s]/g, '');
+  if (raw === '') { if (!c[day]) return; delete c[day]; saveSettings({sqChk:c}); toast('Cleared'); return; }
+  var n = Number(raw);
+  if (!isFinite(n) || n < 0) { toast('Type Square’s card total as a number, like 1603.32'); render(); return; }
+  c[day] = {a:r2(n), at:Date.now(), by:who()};
+  var cut = isoDay(new Date(Date.now() - 430 * 86400e3)); Object.keys(c).forEach(function(k){ if (k < cut) delete c[k]; }); // keeps about 14 months
+  saveSettings({sqChk:c});
+  var diff = r2(sqDayCard(day) - c[day].a);
+  toast(diff === 0 ? 'Matches Square ✓' : sqDiffWords(diff));
+}
+/* ---------- dealer accounts: shops that resell our work, so their tickets have no sales tax ---------- */
+function dealerInfo(key){ return (S.custs || {})[key] || {}; }
+function dealerWords(ci){ return 'Dealer account: no sales tax. ' + (ci.cert ? 'Resale certificate on file ✓' : 'No resale certificate on file yet.'); }
+function dealerCard(key){
+  var ci = dealerInfo(key), dis = S.canWrite ? '' : ' disabled';
+  return '<div class="card"><h3>Dealer account</h3>' +
+    '<label class="check"><input type="checkbox" data-dealer="dealer"' + (ci.dealer ? ' checked' : '') + dis + '><span>This is a dealer (their tickets start with no sales tax)</span></label>' +
+    (ci.dealer ? '<label class="check" style="margin-top:10px"><input type="checkbox" data-dealer="cert"' + (ci.cert ? ' checked' : '') + dis + '><span>Their Texas resale certificate is on file</span></label>' +
+      (ci.cert ? '<p class="hint">Marked on file ' + esc(dateOnly(ci.certAt)) + (ci.certBy ? ' by ' + esc(ci.certBy) : '') + '. Keep the signed form.</p>' : '<p class="hint" style="color:var(--red)">No certificate yet. Get a signed Texas resale certificate (Form 01-339) from them and keep it. It is your proof the sale was tax-free.</p>')
+      : '<p class="hint">Turn this on for shops that resell your work. Sales tax goes off by itself on their new tickets.</p>') + '</div>';
+}
+/* sales with no tax in these dates, by customer, so every one can be tied to a dealer and a certificate */
+function exemptList(st){
+  var by = {};
+  st.paid.filter(function(t){ return t.taxExempt; }).forEach(function(t){
+    var k = custKey(t.customer), o = by[k] || (by[k] = {key:k, name:String((t.customer || {}).name || 'No name'), n:0, a:0}), ci = dealerInfo(k);
+    o.n++; o.a = r2(o.a + netSales(t) + cardFees(t)); o.dealer = !!ci.dealer; o.cert = !!(ci.dealer && ci.cert);
+  });
+  var qs = st.sales.filter(function(x){ return x.taxExempt; });
+  var out = Object.keys(by).map(function(k){ return by[k]; }).sort(function(p, q){ return q.a - p.a; });
+  if (qs.length) out.push({key:'', name:'Quick sales (no customer on them)', n:qs.length, a:r2(qs.reduce(function(s2, x){ return s2 + num(x.sub) + num(x.surcharge); }, 0)), dealer:false, cert:false});
+  return out;
+}
+function exemptHtml(d){
+  var L = d.exList || []; if (!L.length) return '';
+  var miss = L.filter(function(x){ return !x.cert; }).length;
+  return '<h3 class="sh3">Sales with no tax, by customer</h3><table class="rtable"><tbody>' + L.map(function(x){
+    return '<tr><td>' + (x.key ? '<button class="link" data-act="profile" data-key="' + esc(x.key) + '">' + esc(x.name) + '</button>' : esc(x.name)) + ' <span class="t2">× ' + x.n + '</span> ' +
+      (x.cert ? '<span class="tagk ok">Dealer · certificate ✓</span>' : x.dealer ? '<span class="tagk mob">Dealer · no certificate yet</span>' : '<span class="tagk mob">Not marked as a dealer</span>') + '</td><td class="right amt">' + money(x.a) + '</td></tr>'; }).join('') +
+    '<tr class="tb"><td><b>Not taxed</b></td><td class="right amt"><b>' + money(d.exempt) + '</b></td></tr></tbody></table>' +
+    '<p class="hint" style="margin-top:6px">' + (miss ? miss + ' of these ' + (miss === 1 ? 'has' : 'have') + ' no resale certificate marked. Tap the name to mark them as a dealer.' : 'Every one has a resale certificate marked ✓') + '</p>';
+}
 /* ---------- PDF of the CPA report, made right here with no library, so a phone can attach it to an email ---------- */
 var PDF_W = {' ':278,'!':278,'"':355,'#':556,'$':556,'%':889,'&':667,"'":191,'(':333,')':333,'*':389,'+':584,',':278,'-':333,'.':278,'/':278,':':278,';':278,'<':584,'=':584,'>':584,'?':556,'@':1015,
   A:667,B:667,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:500,K:667,L:556,M:833,N:722,O:778,P:667,Q:778,R:722,S:667,T:611,U:722,V:667,W:944,X:667,Y:667,Z:611,'[':278,'\\':278,']':278,'_':556,
@@ -2033,10 +2106,11 @@ function cpaPdfDoc(R){
   if (cpaCtLeft(d.ct)) notes.push('Card and taxed cash: ' + cpaCtLeft(d.ct));
   if (d.stored) notes.push('Also paid with gift cards or store credit: ' + money(d.stored) + ' (not new money).');
   notes.push('Sales count when a ticket is paid. Payments count when the money came in, so a deposit can fall in an earlier month. Sales tax is the 8.25% collected for Texas, not income. ' + cardNote); notes.push(made);
+  var exSec = (d.exList || []).length ? [{head:'Sales with no tax, by customer', rows:d.exList.map(function(x){ return {l:x.name + ' x ' + x.n + (x.cert ? ' (resale certificate on file)' : x.dealer ? ' (dealer)' : ''), v:m2(x.a)}; }).concat([{l:'Not taxed', v:m2(d.exempt), b:true}])}] : [];
   return {title:'iFixPhones sales report', subs:['UBRINGIFIX INC dba iFixPhones', range],
     sections:[{head:'Sales', rows:rows},
       {head:'Payments', cols:cols, rows:d.pays.map(function(x){ return {l:x.m, v:[x.n ? String(x.n) : '', m2(x.a), m2(x.tax)]}; }).concat([{l:'Total collected', v:['', m2(d.collected), m2(r2(d.pays.reduce(function(s2, x){ return s2 + x.tax; }, 0)))], b:true}])},
-      {head:'Card and taxed cash', cols:cols, rows:[{l:'Card (debit + credit)', v:[d.ct.card.n ? String(d.ct.card.n) : '', m2(d.ct.card.a), m2(d.ct.card.tax)]}, {l:'Cash, taxed sales only', v:[d.ct.cash.n ? String(d.ct.cash.n) : '', m2(d.ct.cash.a), m2(d.ct.cash.tax)]}, {l:'Card + taxed cash', v:['', m2(d.ct.total), m2(d.ct.totalTax)], b:true}]}],
+      {head:'Card and taxed cash', cols:cols, rows:[{l:'Card (debit + credit)', v:[d.ct.card.n ? String(d.ct.card.n) : '', m2(d.ct.card.a), m2(d.ct.card.tax)]}, {l:'Cash, taxed sales only', v:[d.ct.cash.n ? String(d.ct.cash.n) : '', m2(d.ct.cash.a), m2(d.ct.cash.tax)]}, {l:'Card + taxed cash', v:['', m2(d.ct.total), m2(d.ct.totalTax)], b:true}]}].concat(exSec),
     notes:notes};
 }
 function cpaPdfName(R){ return 'iFixPhones-' + (CPAP === 'ct' ? 'card-and-taxed-cash' : CPAP === 'card' ? 'card' : CPAP === 'cash' ? 'cash' : 'sales-report') + '-' + isoDay(new Date(R.a)) + '-to-' + isoDay(new Date(R.b - 1)) + '.pdf'; }
@@ -2098,7 +2172,7 @@ function cpaData(a, b){
   var cardX = r2(st.paid.reduce(function(s2,t){ return s2 + cardFees(t); }, 0) + st.sales.reduce(function(s2,x){ return s2 + num(x.surcharge) - num(x.surTax); }, 0));
   var items = r2(st.repRev + st.accTotal + num(st.wsRev));
   var exempt = r2(st.paid.filter(function(t){ return t.taxExempt; }).reduce(function(s2,t){ return s2 + netSales(t) + cardFees(t); }, 0) + st.sales.filter(function(x){ return x.taxExempt; }).reduce(function(s2,x){ return s2 + num(x.sub) + num(x.surcharge); }, 0));
-  var net = r2(items + cardX - st.refundPre);
+  var net = r2(items + cardX - st.refundPre), exList = exemptList(st);
   var gifts = r2((S.gcs||[]).filter(function(g){ return num(g.amt) && inR(g.at); }).reduce(function(s2,g){ return s2 + num(g.amt); }, 0));
   var by = {}, stored = 0, bought = 0, sold = 0;
   var ct = {card:{n:0, a:0, tax:0}, cash:{n:0, a:0, tax:0}, exempt:{n:0, a:0, tax:0}, other:{n:0, a:0, tax:0}}; // card + taxed cash section
@@ -2119,7 +2193,7 @@ function cpaData(a, b){
   var keys = Object.keys(by).sort(function(x, y){ var i = CPA_ORDER.indexOf(x), j = CPA_ORDER.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y); });
   var pays = keys.map(function(k){ return {m:k, n:by[k].n, a:by[k].a, tax:r2(by[k].tax)}; });
   var cards = pays.filter(function(x){ return ['Debit card','Credit card','Apple / Google Pay','Card'].indexOf(x.m) > -1; });
-  return {st:st, disc:disc, cardX:cardX, items:items, gross:r2(items + disc + cardX), net:net, taxable:r2(net - exempt), exempt:exempt, tax:st.taxC, gifts:gifts,
+  return {st:st, disc:disc, cardX:cardX, items:items, gross:r2(items + disc + cardX), net:net, taxable:r2(net - exempt), exempt:exempt, exList:exList, tax:st.taxC, gifts:gifts,
     total:r2(net + st.taxC + gifts), pays:pays, ct:ct, collected:r2(pays.reduce(function(s2,x){ return s2 + x.a; }, 0)),
     cardN:cards.reduce(function(s2,x){ return s2 + x.n; }, 0), cardA:r2(cards.reduce(function(s2,x){ return s2 + x.a; }, 0)), stored:stored, bought:bought, sold:sold, exp:st.expTotal};
 }
@@ -2161,7 +2235,7 @@ function cpaPanel(R){
       (d.pays.length ? d.pays.map(function(x){ return '<tr><td>' + esc(x.m) + (x.n ? ' <span class="t2">× ' + x.n + '</span>' : '') + '</td><td class="right amt">' + money(x.a) + '</td><td class="right amt t2">' + money(x.tax) + '</td></tr>'; }).join('') : '<tr><td colspan="3" class="t2">No payments in these dates.</td></tr>') +
       '<tr class="tb"><td><b>Total collected</b></td><td class="right amt"><b>' + money(d.collected) + '</b></td><td class="right amt t2">' + money(r2(d.pays.reduce(function(s2,x){ return s2 + x.tax; }, 0))) + '</td></tr></tbody></table>' +
       (d.stored ? '<p class="hint" style="margin-top:6px">Also paid with gift cards or store credit: ' + money(d.stored) + ' (not new money).</p>' : '') + '</div></div>' +
-    cpaCtHtml(d) +
+    cpaCtHtml(d) + exemptHtml(d) +
     em +
     '<p class="hint" style="margin-top:8px">Sales count when a ticket is paid. Payments count when the money came in, so a deposit can land in an earlier month. Square’s processing fees are on your Square statement. For every single transaction, use <button class="link" data-act="rexport">Export</button>.</p></div>';
 }
@@ -2244,7 +2318,7 @@ function reportsView(){
     '<tr><td><b>Profit</b></td><td></td><td class="right amt" style="color:'+(st.profit >= 0 ? 'var(--green)' : 'var(--red)')+'"><b>'+money(st.profit)+'</b></td></tr>' +
     '<tr><td class="t2">Sales tax collected (owed to Texas)</td><td></td><td class="right t2">'+money(st.taxC)+'</td></tr></tbody></table></div>';
   return seg + kp +
-    (RP === 'today' ? closeoutPanel() : '') + cpaPanel(R) +
+    (RP === 'today' ? closeoutPanel() : '') + cpaPanel(R) + sqCheckPanel(R) +
     salesChart(R.a, R.b) +
     '<div class="g2r">' + money1 + '<div class="panel"><h2>Payments</h2><p class="d">Money in by payment method.</p>'+payBlock(R.a, R.b)+'</div></div>' +
     '<div class="panel"><h2>Repairs that make you money</h2><p class="d">Paid repairs in this period, most sales first.</p>'+repairTable(st.paid)+'</div>' +
@@ -2353,7 +2427,7 @@ function renderProfile(){
         '<dt>Repairs</dt><dd>'+list.length+'</dd><dt>Total paid</dt><dd>'+money(paid)+'</dd><dt>Last visit</dt><dd>'+esc(dateOnly(list[0].createdAt))+'</dd>' +
         (latest.heard || list.filter(function(t){ return t.heard; })[0] ? '<dt>Found us</dt><dd>'+esc((list.filter(function(t){ return t.heard; }).pop()||{}).heard||'')+'</dd>' : '') +
         '<dt>Store credit</dt><dd><b'+(creditOf(S.profile)?' style="color:var(--green)"':'')+'>'+money(creditOf(S.profile))+'</b>'+(S.canWrite?' <button class="link" data-act="credit" data-key="'+esc(S.profile)+'">Change</button>':'')+'</dd></dl></div>' +
-      custNotesCard(S.profile) +
+      custNotesCard(S.profile) + dealerCard(S.profile) +
       '<div class="card"><h3>Devices</h3><div class="devs">'+devHtml+'</div></div>' +
       '<div class="card"><h3>Repair history</h3>'+hist+'</div>' +
     '</div>';
@@ -2446,7 +2520,7 @@ function customersView0(){
   var bar = '<div class="bar"><div class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#6e6e73" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.5 3.5"/></svg><label class="sr" for="q">Search customers</label><input id="q" type="search" placeholder="Search name or phone" value="'+esc(q)+'" autocomplete="off"></div></div>';
   if (!arr.length) return bar + '<div class="panel empty"><h3>'+(S.tickets.length ? 'No customers match' : 'No customers yet')+'</h3><p>Customers appear here after their first ticket.</p></div>';
   return bar + '<div class="cgrid">' + arr.map(function(c){
-    return '<button class="ccard" data-act="profile" data-key="'+esc(custKey(c))+'"><b>'+esc(c.name || 'No name')+'</b><span class="muted">'+esc(fmtPhone(c.phone))+'</span>' +
+    return '<button class="ccard" data-act="profile" data-key="'+esc(custKey(c))+'"><b>'+esc(c.name || 'No name')+(dealerInfo(custKey(c)).dealer ? ' <span class="tagk ok">Dealer</span>' : '')+'</b><span class="muted">'+esc(fmtPhone(c.phone))+'</span>' +
       '<div class="meta"><span><strong>'+c.n+'</strong> '+(c.n===1?'repair':'repairs')+'</span><span><strong>'+money(c.spent)+'</strong> paid</span><span>Last '+esc(rel(c.last))+'</span></div></button>';
   }).join('') + '</div>';
 }
@@ -4570,7 +4644,7 @@ function easyTicket(opt){
   var m = modalShell('ez', from ? 'Move this sale into tickets' : 'Easy ticket',
     (from ? '<div class="match" style="margin:0 0 16px">From the quick sale on ' + esc(dt(from.at)) + ': ' + esc(saleText(from)) + ' · ' + money(r2(num(from.total) + num(from.surcharge))) + '. Check each part, then save. The sale leaves Quick sales and becomes a normal ticket.</div>' : '') +
     '<div class="ezg2"><div class="f"><label for="ez-nm">1. Customer name</label><input class="in" id="ez-nm" maxlength="80" autocomplete="off" autocapitalize="words" placeholder="First and last name" value="' + esc((from && from.cust && from.cust.name) || '') + '"></div>' +
-    '<div class="f"><label for="ez-ph">2. Phone number</label><input class="in" id="ez-ph" type="tel" inputmode="tel" autocomplete="off" placeholder="(210) 555-0123" value="' + esc(fmtPhone((from && from.cust && from.cust.phone) || '')) + '"></div></div>' +
+    '<div class="f"><label for="ez-ph">2. Phone number</label><input class="in" id="ez-ph" type="tel" inputmode="tel" autocomplete="off" placeholder="(210) 555-0123" value="' + esc(fmtPhone((from && from.cust && from.cust.phone) || '')) + '"></div></div><div id="ez-dl"></div>' +
     '<div class="eztx" id="ez-tx" role="group" aria-label="Can we text them?"><span>Can we text them the receipt?</span><div class="ezyn"><button type="button" data-eztx="1" aria-pressed="false">Yes</button><button type="button" data-eztx="0" aria-pressed="false">No</button></div></div>' +
     '<div class="f"><label for="ez-md">3. Which phone? <small>the model</small></label><input class="in" id="ez-md" maxlength="60" autocomplete="off" list="ez-mdl" placeholder="iPhone 13" value="' + esc(g.model) + '"><datalist id="ez-mdl">' + allModels.map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></div>' +
     '<div class="ezlab" id="ez-rl">4. What did we fix? <small>tap it, then type the price</small></div><div class="ezchips" role="group" aria-labelledby="ez-rl">' + EZ_REPAIRS.map(function(r){ return '<button type="button" data-ezr="' + esc(r[0]) + '" aria-pressed="false">' + esc(r[1]) + '</button>'; }).join('') + '<button type="button" class="ezmoreb" data-ezmore aria-expanded="false" aria-controls="ez-extra">More repairs ▾</button></div>' +
@@ -4604,6 +4678,11 @@ function easyTicket(opt){
     $('#ez-pm', m).value = more.indexOf(meth) > -1 ? meth : '';
   }
   function hasPhone(){ return digits($('#ez-ph', m).value).length > 0; }
+  function ezDealer(){ // a dealer's ticket has no sales tax (a moved quick sale keeps the tax it had)
+    var k = digits($('#ez-ph', m).value), ci = k.length >= 10 ? dealerInfo(k.slice(-10)) : {};
+    if (!from) exempt = !!ci.dealer;
+    $('#ez-dl', m).innerHTML = ci.dealer ? '<div class="match" style="margin:0 0 14px"><b>Dealer account:</b> ' + (from ? 'this sale keeps the tax it had.' : 'no sales tax on this ticket.') + '</div>' : '';
+  }
   function draft(){
     var items = rows.map(function(r){ var o = {repair:r.repair, part:r.repair === 'Screen' ? (r.part || '') : '', price:String(r.price).trim() === '' ? '' : r2(num(r.price))}; if (r.repair === 'Other repair' || r.repair === 'Accessory') o.desc = String(r.desc || '').trim().slice(0, 120); return o; });
     return {items:items, discount:0, deposit:0, taxExempt:exempt, taxRate:rate};
@@ -4618,7 +4697,7 @@ function easyTicket(opt){
     $('#ez-ok', m).textContent = (from ? 'Move to tickets' : 'Save ticket') + (sub ? ' · ' + money(pay) : '');
   }
   if (from && isCardM(meth) && !num(from.surcharge)) { var fnc = $('#ez-nc', m), fnw = $('#ez-ncw', m); if (fnc && fnw) { fnw.style.display = ''; fnc.checked = true; } }
-  paintRows(); paintPay(); upd();
+  ezDealer(); paintRows(); paintPay(); upd();
   try { $('#ez-nm', m).focus(); } catch(e) {}
   m.addEventListener('click', function(e){
     if (e.target.closest('[data-ezmore]')) { showExtra($('#ez-extra', m).hidden); return; }
@@ -4654,6 +4733,7 @@ function easyTicket(opt){
     if (e.target.id === 'ez-ph') { // a returning customer: fill in the name for them
       var k = digits(e.target.value), nm = $('#ez-nm', m);
       if (k.length >= 10 && !nm.value.trim()) { var hit = S.tickets.filter(function(t){ return digits((t.customer||{}).phone).slice(-10) === k.slice(-10); })[0]; if (hit && hit.customer.name) nm.value = hit.customer.name; }
+      ezDealer();
     }
     $('#ez-err', m).textContent = ''; upd();
   });
@@ -4813,9 +4893,9 @@ function backupPanel(){ var lb = num(S.settings.lastBackup); return '<div class=
 function custInfo(c){ return (S.custs||{})[custKey(c)] || {}; }
 var FLAGS = {vip:['⭐ VIP','#14692c','#e5f5ea'], caution:['⚠️ Heads up','#9b2c27','#fbeceb']};
 function custBanner(t){
-  var ci = custInfo(t.customer); if (!ci.flag && !ci.note) return '';
+  var ci = custInfo(t.customer); if (!ci.flag && !ci.note && !ci.dealer) return '';
   var f = FLAGS[ci.flag];
-  return '<div class="card" style="'+(f?'background:'+f[2]:'')+'">' + (f ? '<b style="color:'+f[1]+'">'+f[0]+'</b>' : '<b>Customer note</b>') + (ci.note ? '<p style="margin-top:4px;white-space:pre-wrap">'+esc(ci.note)+'</p>' : '') + '</div>';
+  return '<div class="card" style="'+(f?'background:'+f[2]:'')+'">' + (f ? '<b style="color:'+f[1]+'">'+f[0]+'</b>' : ci.note ? '<b>Customer note</b>' : '') + (ci.note ? '<p style="margin-top:4px;white-space:pre-wrap">'+esc(ci.note)+'</p>' : '') + (ci.dealer ? '<p class="t2" style="margin-top:'+(f || ci.note ? 6 : 0)+'px">'+esc(dealerWords(ci))+'</p>' : '') + '</div>';
 }
 function custNotesCard(key){
   var ci = (S.custs||{})[key] || {};
@@ -5936,14 +6016,21 @@ function ticketForm(existing, prefill){
     var row = $('.patrow', m); if (!row) return;
     row.innerHTML = '<span id="tf-patv">'+(NT.pattern ? patternSvg(NT.pattern, 44) : '')+'</span><button type="button" class="link" data-tfpat>'+(NT.pattern ? 'Change unlock pattern' : 'Android? Draw the unlock pattern')+'</button>'+(NT.pattern ? '<button type="button" class="link red" data-tfpatx>Remove</button>' : '');
   }
+  var tfDealer = '';
   function lookupCustomer(){
     var dg = digits($('#tf-phone').value); var box = $('#tf-match');
+    var dKey = dg.length >= 10 ? dg.slice(-10) : '', dCi = dKey ? dealerInfo(dKey) : {}, dTex = $('#tf-tex');
+    if (!t && dTex) { // a dealer's new ticket starts with no sales tax; it goes back on if the number changes to someone else
+      if (dCi.dealer && tfDealer !== dKey) { tfDealer = dKey; dTex.checked = true; syncItems(); updateTotal(); }
+      else if (!dCi.dealer && tfDealer) { tfDealer = ''; dTex.checked = false; syncItems(); updateTotal(); }
+    }
+    var dLine = dCi.dealer ? '<div class="match"><b>Dealer account:</b> no sales tax on this ticket. ' + (dCi.cert ? 'Resale certificate on file ✓' : '<b style="color:var(--red)">No resale certificate on file yet.</b>') + '</div>' : '';
     if (dg.length < 10) { box.innerHTML = ''; return; }
     var prev = S.tickets.filter(function(x){ return digits(x.customer && x.customer.phone).slice(-10) === dg.slice(-10) && (!t || x.id !== t.id); });
-    if (!prev.length) { box.innerHTML = ''; return; }
+    if (!prev.length) { box.innerHTML = dLine; return; }
     var name = prev[0].customer.name;
     var activeW = prev.filter(function(x){ return warrantyEnd(x) > Date.now(); })[0];
-    box.innerHTML = '<div class="match"><b>Returning customer:</b> '+esc(name)+', '+prev.length+' past '+(prev.length===1?'ticket':'tickets')+' (last: '+esc(prev[0].device && prev[0].device.model)+', '+esc(rel(prev[0].createdAt))+'). ' + (activeW ? '<br><b>Under warranty:</b> #'+esc(activeW.num)+' '+esc(repairsText(activeW))+' until '+esc(dateOnly(warrantyEnd(activeW)))+'. ' : '') + ($('#tf-name').value.trim() ? '' : '<button type="button" class="link" data-usecust="'+esc(name)+'">Use this name</button>') + '</div>';
+    box.innerHTML = '<div class="match"><b>Returning customer:</b> '+esc(name)+', '+prev.length+' past '+(prev.length===1?'ticket':'tickets')+' (last: '+esc(prev[0].device && prev[0].device.model)+', '+esc(rel(prev[0].createdAt))+'). ' + (activeW ? '<br><b>Under warranty:</b> #'+esc(activeW.num)+' '+esc(repairsText(activeW))+' until '+esc(dateOnly(warrantyEnd(activeW)))+'. ' : '') + ($('#tf-name').value.trim() ? '' : '<button type="button" class="link" data-usecust="'+esc(name)+'">Use this name</button>') + '</div>' + dLine;
   }
 }
 
@@ -7448,6 +7535,10 @@ document.addEventListener('change', function(e){
   if (el.id === 'rp-a' || el.id === 'rp-b') return;
   var cm = el.getAttribute('data-comm');
   if (cm) { var co = Object.assign({}, S.settings.commission||{}); co[cm] = num(el.value); saveSettings({commission: co}); toast('Saved'); return; }
+  var sqk = el.getAttribute('data-sqchk');
+  if (sqk) { var sqv = el.value; setTimeout(function(){ sqChkSave(sqk, sqv); }, 0); return; } // after the tap has moved to the next box, so typing isn't interrupted
+  var dlk = el.getAttribute('data-dealer');
+  if (dlk) { if (S.profile && S.canWrite) saveCust(S.profile, dlk === 'dealer' ? {dealer: el.checked} : {cert: el.checked, certAt: Date.now(), certBy: who()}); return; }
   var sk = el.getAttribute('data-setting');
   if (sk) { var o = {}; o[sk] = el.type === 'checkbox' ? el.checked : el.value; saveSettings(o); toast('Saved'); return; }
   var ak = el.getAttribute('data-auto');
