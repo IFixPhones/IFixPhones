@@ -1966,6 +1966,89 @@ function cpaRestNote(d, P){
   if (CPAP === 'ct') { var left = cpaCtLeft(d.ct); return 'This is the card and taxed cash part: every card payment, plus cash from sales that had sales tax. ' + (left ? left + ' ' : '') + 'All payments together add up to ' + sqm(d.collected) + ' collected.'; }
   return 'This is the ' + P.name.toLowerCase() + ' part. The ' + P.rest + ' are in a separate report. Together they add up to ' + sqm(d.collected) + ' collected.';
 }
+/* ---------- PDF of the CPA report, made right here with no library, so a phone can attach it to an email ---------- */
+var PDF_W = {' ':278,'!':278,'"':355,'#':556,'$':556,'%':889,'&':667,"'":191,'(':333,')':333,'*':389,'+':584,',':278,'-':333,'.':278,'/':278,':':278,';':278,'<':584,'=':584,'>':584,'?':556,'@':1015,
+  A:667,B:667,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:500,K:667,L:556,M:833,N:722,O:778,P:667,Q:778,R:722,S:667,T:611,U:722,V:667,W:944,X:667,Y:667,Z:611,'[':278,'\\':278,']':278,'_':556,
+  a:556,b:556,c:500,d:556,e:556,f:278,g:556,h:556,i:222,j:222,k:500,l:222,m:833,n:556,o:556,p:556,q:556,r:333,s:500,t:278,u:556,v:500,w:722,x:500,y:500,z:500,'|':260};
+function pdfAscii(s){ return String(s == null ? '' : s).replace(/[×✕]/g, 'x').replace(/[·•]/g, '-').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[−–—]/g, '-').replace(/→/g, '>').replace(/…/g, '...').replace(/[^\x20-\x7E]/g, '?'); }
+function pdfWidth(s, size, bold){ var w = 0; s = pdfAscii(s); for (var i = 0; i < s.length; i++) { var c = s.charAt(i); w += /[0-9]/.test(c) ? 556 : (PDF_W[c] || 556); } return w / 1000 * size * (bold && /[A-Za-z]/.test(s) ? 1.07 : 1); }
+function pdfWrap(s, size, max){ var out = [], line = ''; pdfAscii(s).split(/\s+/).forEach(function(w){ var t = line ? line + ' ' + w : w; if (line && pdfWidth(t, size) > max) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; }
+/* doc = {title, subs:[..], sections:[{head, cols:[..]?, rows:[{l, v (text or list of texts), b, s}]}], notes:[..]} -> a PDF as text */
+function pdfMake(doc){
+  var W = 612, H = 792, L = 64, R = W - 64, pages = [], ops = [], y = H - 70;
+  var esc2 = function(s){ return pdfAscii(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); };
+  var text = function(s, x, size, bold, gray, align){ var w = pdfWidth(s, size, bold), tx = align === 'r' ? x - w : align === 'c' ? x - w / 2 : x; ops.push('BT /F' + (bold ? 2 : 1) + ' ' + size + ' Tf ' + (gray ? '0.43 0.43 0.45' : '0.11 0.11 0.12') + ' rg 1 0 0 1 ' + tx.toFixed(2) + ' ' + y.toFixed(2) + ' Tm (' + esc2(s) + ') Tj ET'); };
+  var rule = function(yy, wgt, g){ ops.push((g || '0.53 0.53 0.55') + ' RG ' + (wgt || 1) + ' w ' + L + ' ' + yy.toFixed(2) + ' m ' + R + ' ' + yy.toFixed(2) + ' l S'); };
+  var room = function(need){ if (y - need < 60) { pages.push(ops); ops = []; y = H - 70; } };
+  text(doc.title, W / 2, 19, true, false, 'c'); y -= 20;
+  (doc.subs || []).forEach(function(s){ text(s, W / 2, 10.5, false, true, 'c'); y -= 15; });
+  y -= 8;
+  (doc.sections || []).forEach(function(sec){
+    room(70);
+    y -= 10; rule(y + 14, 1.2); text(String(sec.head).toUpperCase(), L + 4, 10.5, true); if (sec.cols) sec.cols.forEach(function(c, i){ text(c, R - 4 - (sec.cols.length - 1 - i) * 112, 8.5, false, true, 'r'); }); rule(y - 7, 1.2); y -= 26;
+    sec.rows.forEach(function(r){
+      room(24);
+      var vals = Array.isArray(r.v) ? r.v : [r.v], lab = pdfAscii(r.l), maxL = R - L - 12 - vals.length * 112 + 40;
+      while (lab.length > 4 && pdfWidth(lab, 11.5, r.b) > maxL) lab = lab.slice(0, -2);
+      if (lab !== pdfAscii(r.l)) lab += '...';
+      text(lab, L + (r.s ? 22 : 4), 11.5, !!r.b, !!r.s);
+      vals.forEach(function(v, i){ text(v == null ? '' : v, R - 4 - (vals.length - 1 - i) * 112, 11.5, !!r.b, !!r.s, 'r'); });
+      rule(y - 7, 0.5, '0.90 0.90 0.92'); y -= 22;
+    });
+    y -= 6;
+  });
+  y -= 6;
+  (doc.notes || []).forEach(function(n){ pdfWrap(n, 9, R - L - 8).forEach(function(line){ room(14); text(line, L + 4, 9, false, true); y -= 13; }); y -= 5; });
+  pages.push(ops);
+  var objs = [], add = function(body){ objs.push(body); return objs.length; };
+  add('<< /Type /Catalog /Pages 2 0 R >>'); add('');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  var kids = [];
+  pages.forEach(function(p){
+    var stream = p.join('\n'), c = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
+    kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + c + ' 0 R >>'));
+  });
+  objs[1] = '<< /Type /Pages /Count ' + kids.length + ' /Kids [' + kids.map(function(k){ return k + ' 0 R'; }).join(' ') + '] >>';
+  var out = '%PDF-1.4\n', offs = [];
+  objs.forEach(function(b, i){ offs.push(out.length); out += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
+  var xref = out.length, pad = function(n){ n = String(n); while (n.length < 10) n = '0' + n; return n; };
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(function(o){ return pad(o) + ' 00000 n \n'; }).join('') + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  return out;
+}
+/* the report for the tab that is showing, as a PDF in the same layout as Square's emailed sales report */
+function cpaPdfDoc(R){
+  var d = cpaData(R.a, R.b), made = 'Made ' + new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) + ' from iFixPhones Tickets.';
+  var range = cpaLabel(R), cardNote = (cardAll() ? 'Card payments are charged the card price (' + surRate() + '% over the cash price); that extra is part of taxable sales. ' : '') + 'Card processing fees are on the Square statement.';
+  if (CPAP !== 'all') {
+    var P = cpaPart(d, CPAP), Q = cpaSq(R.a, R.b, CPAP);
+    return {title:P.name + ' Sales Summary', subs:['iFixPhones (UBRINGIFIX INC)', range],
+      sections:[{head:'Sales', rows:Q.sales.map(function(x){ return {l:x[0], v:sqm(x[1]), b:!!x[2]}; })},
+        {head:'Payments', rows:[{l:'Total Collected', v:sqm(Q.collected), b:true}].concat(Q.pays.map(function(x){ return {l:x[0] + ' x ' + x[1], v:sqm(x[2]), s:true}; }))}],
+      notes:[cpaRestNote(d, P), 'Tax is the 8.25% collected for Texas, not income. ' + (CPAP === 'cash' ? '' : cardNote), made]};
+  }
+  var rw = cpaRows(d), m2 = function(v){ return (v < 0 ? '-' : '') + sqm(Math.abs(num(v))); }, rows = rw.sales.filter(function(x){ return x[1]; }).map(function(x){ return {l:x[0], v:m2(x[1])}; });
+  rows.push({l:rw.net[0], v:m2(rw.net[1]), b:true}); rows.push({l:'Taxable sales', v:m2(d.taxable)}); if (d.exempt) rows.push({l:'Not taxed (tax-exempt accounts)', v:m2(d.exempt)});
+  rows.push({l:rw.tax[0], v:m2(rw.tax[1])}); if (d.gifts) rows.push({l:rw.gifts[0], v:m2(d.gifts)}); rows.push({l:rw.total[0], v:m2(rw.total[1]), b:true});
+  var cols = ['Count', 'Amount', 'Sales tax inside'], notes = [];
+  if (cpaCtLeft(d.ct)) notes.push('Card and taxed cash: ' + cpaCtLeft(d.ct));
+  if (d.stored) notes.push('Also paid with gift cards or store credit: ' + money(d.stored) + ' (not new money).');
+  notes.push('Sales count when a ticket is paid. Payments count when the money came in, so a deposit can fall in an earlier month. Sales tax is the 8.25% collected for Texas, not income. ' + cardNote); notes.push(made);
+  return {title:'iFixPhones sales report', subs:['UBRINGIFIX INC dba iFixPhones', range],
+    sections:[{head:'Sales', rows:rows},
+      {head:'Payments', cols:cols, rows:d.pays.map(function(x){ return {l:x.m, v:[x.n ? String(x.n) : '', m2(x.a), m2(x.tax)]}; }).concat([{l:'Total collected', v:['', m2(d.collected), m2(r2(d.pays.reduce(function(s2, x){ return s2 + x.tax; }, 0)))], b:true}])},
+      {head:'Card and taxed cash', cols:cols, rows:[{l:'Card (debit + credit)', v:[d.ct.card.n ? String(d.ct.card.n) : '', m2(d.ct.card.a), m2(d.ct.card.tax)]}, {l:'Cash, taxed sales only', v:[d.ct.cash.n ? String(d.ct.cash.n) : '', m2(d.ct.cash.a), m2(d.ct.cash.tax)]}, {l:'Card + taxed cash', v:['', m2(d.ct.total), m2(d.ct.totalTax)], b:true}]}],
+    notes:notes};
+}
+function cpaPdfName(R){ return 'iFixPhones-' + (CPAP === 'ct' ? 'card-and-taxed-cash' : CPAP === 'card' ? 'card' : CPAP === 'cash' ? 'cash' : 'sales-report') + '-' + isoDay(new Date(R.a)) + '-to-' + isoDay(new Date(R.b - 1)) + '.pdf'; }
+function canShareFile(){ try { return !!(navigator.share && navigator.canShare && navigator.canShare({files:[new File(['x'], 'x.pdf', {type:'application/pdf'})]})); } catch(e) { return false; } }
+/* on a phone: opens the share sheet with the PDF attached (pick Mail). On a computer: saves the PDF. */
+function cpaPdfSend(){
+  var R = rpRange(), name = cpaPdfName(R), blob = new Blob([pdfMake(cpaPdfDoc(R))], {type:'application/pdf'}), file = null;
+  try { file = new File([blob], name, {type:'application/pdf'}); } catch(e) {}
+  var save = function(){ var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); toast('Saved ' + name + '. Attach it to your email.'); };
+  if (file && canShareFile()) { navigator.share({files:[file], title:cpaSubject(R)}).catch(function(e){ if (!e || e.name !== 'AbortError') save(); }); return; }
+  save();
+}
 /* does this money event belong to a part of the CPA report? (same rule as the tabs) */
 function cpaIn(e, part){
   if (e.kind === 'buy' || e.kind === 'bbsale') return false;
@@ -2057,7 +2140,7 @@ function cpaRows(d){
 }
 function cpaPanel(R){
   var d = cpaData(R.a, R.b), rw = cpaRows(d), row = function(l, v, b){ return '<tr' + (b ? ' class="tb"' : '') + '><td>' + (b ? '<b>' + esc(l) + '</b>' : esc(l)) + '</td><td class="right amt">' + (b ? '<b>' : '') + (v < 0 ? '−' + money(-v) : money(v)) + (b ? '</b>' : '') + '</td></tr>'; };
-  var head = '<div class="panel" id="cpa-panel"><div class="phead"><h2>For your CPA</h2><div class="acts"><button class="btn sm dark" data-act="cpasend">Email it</button><button class="btn sm ghost" data-act="cpaprint">Print or save PDF</button><button class="btn sm ghost" data-act="cpacsv">Export this tab</button></div></div>' + cpaSeg(d);
+  var head = '<div class="panel" id="cpa-panel"><div class="phead"><h2>For your CPA</h2><div class="acts"><button class="btn sm dark" data-act="cpapdf">' + (canShareFile() ? 'Send PDF' : 'Save PDF') + '</button><button class="btn sm ghost" data-act="cpasend">Email as text</button><button class="btn sm ghost" data-act="cpaprint">Print</button><button class="btn sm ghost" data-act="cpacsv">Export this tab</button></div></div>' + cpaSeg(d);
   var em = '<div class="f" style="margin-top:14px;max-width:420px"><label for="cpa-em">Your CPA’s email</label><input class="in" id="cpa-em" type="email" inputmode="email" autocomplete="off" placeholder="name@cpafirm.com" data-setting="cpaEmail" value="' + esc(S.settings.cpaEmail || '') + '"' + (S.canWrite ? '' : ' disabled') + '></div>';
   if (CPAP !== 'all') {
     var P = cpaPart(d, CPAP), Q = cpaSq(R.a, R.b, CPAP), sr = function(l, v, bo, sub){ return '<tr' + (bo ? ' class="tb"' : '') + '><td' + (sub ? ' style="padding-left:18px" class="t2"' : '') + '>' + (bo ? '<b>' + esc(l) + '</b>' : esc(l)) + '</td><td class="right amt' + (sub ? ' t2' : '') + '">' + (bo ? '<b>' + sqm(v) + '</b>' : sqm(v)) + '</td></tr>'; };
@@ -7096,6 +7179,7 @@ document.addEventListener('click', async function(e){
     case 'rcptview': if (t && t.paid) rcptView(t); break;
     case 'cpaprint': printHtml(cpaDoc(rpRange())); break;
     case 'cpacsv': cpaCsv(); break;
+    case 'cpapdf': cpaPdfSend(); break;
     case 'cpap': CPAP = a.getAttribute('data-v'); try { localStorage.setItem('ifx_cpap', CPAP); } catch(x) {} render(); break;
     case 'cpasend': { var cR = rpRange(), em = String(S.settings.cpaEmail || '').trim(); openSms('mailto:' + encodeURIComponent(em).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(cpaSubject(cR)) + '&body=' + encodeURIComponent(cpaText(cR) + '\n\nThanks!')); if (!em) toast('Tip: save your CPA’s email below the report'); break; }
     case 'rprint': printHtml(reportDoc()); break;
