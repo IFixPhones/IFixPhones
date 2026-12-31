@@ -3194,11 +3194,12 @@ function repliesPanel(){
   return '<div class="panel" id="replies-panel"><div class="phead"><h2>Customer replies</h2>' + (fnUrl() ? '<button class="btn sm ghost" data-act="inboxnow">Check now</button>' : '') + '</div><p class="d">When customers text the shop number back, their texts show up under 💬 Texts and on their ticket, and you can reply from the app.</p>' +
     (err === 'old' ? '<div class="notice warn"><b>One-time Twilio update needed.</b> The Twilio function doesn’t know how to fetch replies yet.</div>' : err ? '<div class="notice warn">Couldn’t check for replies: ' + esc(err) + '</div>' : S.inboxAt ? '<div class="match ok">✓ Working. Last checked ' + esc(ownTime(S.inboxAt)) + '.</div>' : '') +
     '<details class="adet" style="margin-top:10px"' + (err === 'old' ? ' open' : '') + '><summary class="link">Twilio setup steps</summary><ol class="howto">' +
-      '<li>In Twilio, open <b>Functions and Assets → Services</b> and your texts service.</li>' +
-      '<li>Open <b>/send</b>, replace all the code with the new send-text.js, and click <b>Save</b>.</li>' +
-      '<li>Click <b>Add → Add Function</b>, name it <b>/incoming</b>, paste incoming.js, click <b>Save</b>, and set it to <b>Protected</b>.</li>' +
-      '<li>Click <b>Deploy All</b>.</li>' +
-      '<li>Open <b>Messaging → Services</b>, your service, then <b>Integration</b>. Choose <b>Send a webhook</b>, paste <b>' + esc(inc || 'https://your-service.twil.io/incoming') + '</b> as the Request URL, and click <b>Save</b>.</li>' +
+      '<li>In Twilio, open <b>Functions and Assets → Services</b> and your texts service. <a class="link" href="https://console.twilio.com/us1/develop/functions/services" target="_blank" rel="noopener">Open Twilio ↗</a></li>' +
+      '<li>Open <b>/send</b>. Click inside the code, press Ctrl+A, then paste the new code over it and click <b>Save</b>. <button type="button" class="btn sm ghost" data-act="twcopy" data-v="send-text.js">Copy the new /send code</button></li>' +
+      '<li>Click <b>Add → Add Function</b>, name it <b>/incoming</b>, press Ctrl+A in the code, paste, click <b>Save</b>, and set it to <b>Protected</b>. <button type="button" class="btn sm ghost" data-act="twcopy" data-v="incoming.js">Copy the /incoming code</button></li>' +
+      '<li>Click <b>Deploy All</b> and wait for it to finish.</li>' +
+      '<li>Open <b>Messaging → Services</b>, your service, then <b>Integration</b>. Choose <b>Send a webhook</b>, paste the address as the Request URL, and click <b>Save</b>. <button type="button" class="btn sm ghost" data-act="twcopy" data-v="url" data-url="' + esc(inc || '') + '">Copy the address</button><br><b>' + esc(inc || 'https://your-service.twil.io/incoming') + '</b> <a class="link" href="https://console.twilio.com/us1/develop/sms/services" target="_blank" rel="noopener">Open Messaging ↗</a></li>' +
+      '<li>Come back here and tap <b>Check now</b>.</li>' +
     '</ol></details>' +
     '<label class="check" style="margin-top:12px"><input type="checkbox" data-setting="pushTexts"' + (S.settings.pushTexts !== false ? ' checked' : '') + (S.canWrite ? '' : ' disabled') + '>Also send a phone alert (Pushover) when a customer texts</label>' +
     '<p class="hint" style="margin-top:8px">The app checks every 2 minutes while it’s open on any device. Each check costs Twilio a tiny amount (about $1 a month if it’s open all day on two devices).</p></div>';
@@ -7128,6 +7129,16 @@ document.addEventListener('click', async function(e){
     case 'tmode': S.tMode = a.getAttribute('data-v'); try { localStorage.setItem('ifx_tmode', S.tMode); } catch(x) {} render(); break;
     case 'stuck': stuckBox(); break;
     case 'syscheck': sysCheck(); break;
+    case 'twcopy': { // copies a Twilio function's code (the same files this site serves) so it can be pasted into Twilio
+      var twf = a.getAttribute('data-v'), twt = '';
+      try {
+        if (twf === 'url') twt = a.getAttribute('data-url') || '';
+        else if (twf === 'send-text.js' || twf === 'incoming.js') { var twr = await fetch(twf, {cache:'no-store'}); if (!twr.ok) throw new Error('load'); twt = await twr.text(); }
+        if (!twt || (twf !== 'url' && twt.indexOf('exports.handler') < 0)) throw new Error('empty');
+        await navigator.clipboard.writeText(twt); toast(twf === 'url' ? 'Address copied. Paste it in Twilio.' : 'Code copied. Paste it in Twilio.');
+      } catch(err) { if (twf && twf !== 'url') { toast('Copy didn’t work here, so the code opened in a new tab. Select all and copy it.'); try { window.open(twf, '_blank', 'noopener'); } catch(e2) {} } else toast('Copy didn’t work here. Select the address and copy it.'); }
+      break;
+    }
     case 'rcptkill': { var rki = $('#rk-in'); if (await rcptKill(rki ? rki.value : '')) { var rk2 = $('#rk-in'); if (rk2) rk2.value = ''; } break; }
     case 'fullboard': { document.body.classList.toggle('board-full'); var de = document.documentElement; if (document.body.classList.contains('board-full')) { if (de.requestFullscreen) de.requestFullscreen().catch(function(){}); toast('Press Esc to exit full screen'); } break; }
     case 'loyal': if (t) { var lp = loyaltyPct(); var dsc = r2(subtotal(t) * lp / 100); patchTicket(t, {discount:dsc, discountNote:'Repeat customer ' + lp + '%'}, [logEntry('gave a ' + lp + '% repeat-customer discount (' + money(dsc) + ')')]); toast(lp + '% off applied'); } break;
