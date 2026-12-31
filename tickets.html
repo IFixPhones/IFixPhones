@@ -1965,6 +1965,7 @@ function cpaData(a, b){
   var net = r2(items + cardX - st.refundPre);
   var gifts = r2((S.gcs||[]).filter(function(g){ return num(g.amt) && inR(g.at); }).reduce(function(s2,g){ return s2 + num(g.amt); }, 0));
   var by = {}, stored = 0, bought = 0, sold = 0;
+  var ct = {card:{n:0, a:0, tax:0}, cash:{n:0, a:0, tax:0}, exempt:{n:0, a:0, tax:0}, other:{n:0, a:0, tax:0}}; // card + taxed cash section
   ledger(a, b).forEach(function(e){
     if (e.kind === 'buy') { bought = r2(bought - e.a); return; }
     if (e.kind === 'bbsale') { sold = r2(sold + e.a); return; }
@@ -1973,13 +1974,28 @@ function cpaData(a, b){
     var o = by[m] = by[m] || {n:0, a:0, tax:0};
     if (e.kind !== 'fee' && e.kind !== 'refund') o.n++;
     o.a = r2(o.a + e.a); o.tax += evTax(e);
+    var cb = CARD_MS.indexOf(m) > -1 ? ct.card : m !== 'Cash' ? ct.other : cashUntaxed(e) ? ct.exempt : ct.cash;
+    if (e.kind !== 'fee' && e.kind !== 'refund') cb.n++;
+    cb.a += e.a; cb.tax += evTax(e);
   });
+  Object.keys(ct).forEach(function(k){ ct[k].a = r2(ct[k].a); ct[k].tax = r2(ct[k].tax); });
+  ct.total = r2(ct.card.a + ct.cash.a); ct.totalTax = r2(ct.card.tax + ct.cash.tax);
   var keys = Object.keys(by).sort(function(x, y){ var i = CPA_ORDER.indexOf(x), j = CPA_ORDER.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y); });
   var pays = keys.map(function(k){ return {m:k, n:by[k].n, a:by[k].a, tax:r2(by[k].tax)}; });
   var cards = pays.filter(function(x){ return ['Debit card','Credit card','Apple / Google Pay','Card'].indexOf(x.m) > -1; });
   return {st:st, disc:disc, cardX:cardX, items:items, gross:r2(items + disc + cardX), net:net, taxable:r2(net - exempt), exempt:exempt, tax:st.taxC, gifts:gifts,
-    total:r2(net + st.taxC + gifts), pays:pays, collected:r2(pays.reduce(function(s2,x){ return s2 + x.a; }, 0)),
+    total:r2(net + st.taxC + gifts), pays:pays, ct:ct, collected:r2(pays.reduce(function(s2,x){ return s2 + x.a; }, 0)),
     cardN:cards.reduce(function(s2,x){ return s2 + x.n; }, 0), cardA:r2(cards.reduce(function(s2,x){ return s2 + x.a; }, 0)), stored:stored, bought:bought, sold:sold, exp:st.expTotal};
+}
+/* cash that came from a sale with no sales tax on it (tax-exempt ticket or sale, or a gift card) */
+function cashUntaxed(e){ return e.t ? taxRateOf(e.t) === 0 : e.s ? (!!e.s.taxExempt || !num(e.s.tax)) : true; }
+function cpaCtLeft(c){ var out = []; if (c.exempt.a) out.push('cash with no sales tax ' + money(c.exempt.a) + (c.exempt.n ? ' (× ' + c.exempt.n + ')' : '')); if (c.other.a) out.push('Zelle and other payments ' + money(c.other.a)); return out.length ? 'Left out: ' + out.join(' · ') + '.' : ''; }
+function cpaCtHtml(d){
+  var c = d.ct, r = function(l, x){ return '<tr><td>' + l + (x.n ? ' <span class="t2">× ' + x.n + '</span>' : '') + '</td><td class="right amt">' + money(x.a) + '</td><td class="right amt t2">' + money(x.tax) + '</td></tr>'; }, left = cpaCtLeft(c);
+  return '<div style="margin-top:14px"><h3 class="sh3">Card and taxed cash</h3><table class="rtable"><thead><tr><th>All cards together, plus cash from taxed sales only</th><th class="right">Amount</th><th class="right">Tax inside</th></tr></thead><tbody>' +
+    r('Card (debit + credit)', c.card) + r('Cash, taxed sales only', c.cash) +
+    '<tr class="tb"><td><b>Card + taxed cash</b></td><td class="right amt"><b>' + money(c.total) + '</b></td><td class="right amt t2">' + money(c.totalTax) + '</td></tr></tbody></table>' +
+    (left ? '<p class="hint" style="margin-top:6px">' + esc(left) + '</p>' : '') + '</div>';
 }
 function cpaRows(d){
   var cx = cardAll() ? 'Card price extra (' + surRate() + '%)' : 'Card fees charged to customers';
@@ -2009,6 +2025,7 @@ function cpaPanel(R){
       (d.pays.length ? d.pays.map(function(x){ return '<tr><td>' + esc(x.m) + (x.n ? ' <span class="t2">× ' + x.n + '</span>' : '') + '</td><td class="right amt">' + money(x.a) + '</td><td class="right amt t2">' + money(x.tax) + '</td></tr>'; }).join('') : '<tr><td colspan="3" class="t2">No payments in these dates.</td></tr>') +
       '<tr class="tb"><td><b>Total collected</b></td><td class="right amt"><b>' + money(d.collected) + '</b></td><td class="right amt t2">' + money(r2(d.pays.reduce(function(s2,x){ return s2 + x.tax; }, 0))) + '</td></tr></tbody></table>' +
       (d.stored ? '<p class="hint" style="margin-top:6px">Also paid with gift cards or store credit: ' + money(d.stored) + ' (not new money).</p>' : '') + '</div></div>' +
+    cpaCtHtml(d) +
     em +
     '<p class="hint" style="margin-top:8px">Sales count when a ticket is paid. Payments count when the money came in, so a deposit can land in an earlier month. Square’s processing fees are on your Square statement. For every single transaction, use <button class="link" data-act="rexport">Export</button>.</p></div>';
 }
@@ -2030,6 +2047,9 @@ function cpaText(R){
   L.push(rw.total[0] + ': ' + money(rw.total[1]), '', 'PAYMENTS (amount / sales tax inside)');
   d.pays.forEach(function(x){ L.push(x.m + (x.n ? ' x ' + x.n : '') + ': ' + money(x.a) + ' / tax ' + money(x.tax)); });
   L.push('Total collected: ' + money(d.collected));
+  L.push('', 'CARD AND TAXED CASH (amount / sales tax inside)', 'Card (debit + credit)' + (d.ct.card.n ? ' x ' + d.ct.card.n : '') + ': ' + money(d.ct.card.a) + ' / tax ' + money(d.ct.card.tax), 'Cash, taxed sales only' + (d.ct.cash.n ? ' x ' + d.ct.cash.n : '') + ': ' + money(d.ct.cash.a) + ' / tax ' + money(d.ct.cash.tax), 'Card + taxed cash: ' + money(d.ct.total) + ' / tax ' + money(d.ct.totalTax));
+  if (cpaCtLeft(d.ct)) L.push(cpaCtLeft(d.ct).replace(/×/g, 'x'));
+  L.push('');
   if (d.stored) L.push('Paid with gift cards or store credit (not new money): ' + money(d.stored));
   if (d.bought || d.sold || d.exp) { L.push('', 'OTHER'); if (d.bought) L.push('Phones bought (paid out): ' + money(d.bought)); if (d.sold) L.push('Phones sold: ' + money(d.sold)); if (d.exp) L.push('Expenses recorded: ' + money(d.exp)); }
   L.push('', 'Card processing fees: see the Square statement for these dates.', 'Sales count when a ticket is paid; payments count when the money came in.');
@@ -2051,6 +2071,10 @@ function cpaDoc(R){
     '<h2>Sales</h2><table>' + rw.sales.filter(function(x){ return x[1]; }).map(function(x){ return tr(x[0], x[1]); }).join('') + tr(rw.net[0], rw.net[1], 1) + tr('Taxable sales', d.taxable) + (d.exempt ? tr('Not taxed (tax-exempt accounts)', d.exempt) : '') + tr(rw.tax[0], rw.tax[1]) + (d.gifts ? tr(rw.gifts[0], d.gifts) : '') + tr(rw.total[0], rw.total[1], 1) + '</table>' +
     '<h2>Payments</h2><table><tr><th>How they paid</th><th>Count</th><th>Amount</th><th>Sales tax inside</th></tr>' + d.pays.map(function(x){ return '<tr><td>' + esc(x.m) + '</td><td>' + (x.n || '') + '</td><td>' + money(x.a) + '</td><td>' + money(x.tax) + '</td></tr>'; }).join('') +
       '<tr class="b"><td>Total collected</td><td></td><td>' + money(d.collected) + '</td><td>' + money(r2(d.pays.reduce(function(s2,x){ return s2 + x.tax; }, 0))) + '</td></tr></table>' +
+    '<h2>Card and taxed cash</h2><table><tr><th>All cards together, plus cash from taxed sales only</th><th>Count</th><th>Amount</th><th>Sales tax inside</th></tr>' +
+      '<tr><td>Card (debit + credit)</td><td>' + (d.ct.card.n || '') + '</td><td>' + money(d.ct.card.a) + '</td><td>' + money(d.ct.card.tax) + '</td></tr><tr><td>Cash, taxed sales only</td><td>' + (d.ct.cash.n || '') + '</td><td>' + money(d.ct.cash.a) + '</td><td>' + money(d.ct.cash.tax) + '</td></tr>' +
+      '<tr class="b"><td>Card + taxed cash</td><td></td><td>' + money(d.ct.total) + '</td><td>' + money(d.ct.totalTax) + '</td></tr></table>' +
+    (cpaCtLeft(d.ct) ? '<p class="note">' + esc(cpaCtLeft(d.ct)) + '</p>' : '') +
     (d.stored ? '<p class="note">Also paid with gift cards or store credit: ' + money(d.stored) + ' (not new money).</p>' : '') +
     (d.bought || d.sold || d.exp ? '<h2>Other</h2><table>' + (d.bought ? tr('Phones bought (paid out)', d.bought) : '') + (d.sold ? tr('Phones sold', d.sold) : '') + (d.exp ? tr('Expenses recorded', d.exp) : '') + '</table>' : '') +
     '<p class="note">Sales count when a ticket is paid. Payments count when the money came in, so a deposit can fall in an earlier month. Sales tax is the 8.25% collected for Texas, not income. ' + (cardAll() ? 'Card payments are charged the card price (' + surRate() + '% over the cash price); that extra is part of taxable sales. ' : '') + 'Card processing fees are on the Square statement. Printed ' + esc(new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})) + '.</p></body></html>';
