@@ -2595,7 +2595,17 @@ function setBackup(){
   '<div class="panel"><h2>Account</h2><p class="d">Signed in as '+esc(S.authUser ? S.authUser.email : '')+'</p><button class="btn ghost" data-act="signout">Sign out</button></div>';
 }
 
-function openSms(u){ if (window.__noNav) { window.__lastSms = u; return; } location.href = u; }
+/* Windows, Linux and Chromebook computers have no texting app, so an sms: link only pops up "open an app?". There, copy the message instead. */
+function noSmsApp(){ var ua = navigator.userAgent || ''; return /Windows|CrOS|Linux/i.test(ua) && !/Android/i.test(ua); }
+function smsFallback(u){
+  var q = /^sms:([^?]*)(?:\?&?(?:body=(.*))?)?$/i.exec(String(u || '')) || [], body = '', num0 = '';
+  try { body = decodeURIComponent(q[2] || ''); } catch(e) {}
+  try { num0 = decodeURIComponent(q[1] || ''); } catch(e) {}
+  var txt = body || num0, done = function(ok){ toast(!ok ? 'This computer can’t send texts by itself. Send it from the shop number, or from your phone.' : body ? 'This computer can’t send texts by itself, so the message was copied. Paste it where you want to send it.' : 'This computer can’t send texts by itself. Their number was copied.'); };
+  try { navigator.clipboard.writeText(txt).then(function(){ done(true); }, function(){ done(false); }); } catch(e) { done(false); }
+}
+function openSms(u){ if (window.__noNav) { window.__lastSms = u; return; } if (/^sms:/i.test(u) && noSmsApp()) { smsFallback(u); return; } location.href = u; }
+document.addEventListener('click', function(e){ var a = e.target && e.target.closest ? e.target.closest('a[href^="sms:"]') : null; if (a && noSmsApp()) { e.preventDefault(); smsFallback(a.getAttribute('href')); } }, true);
 /* ---------- public status page sync ---------- */
 function pubKey(t){ var d = digits(t.customer && t.customer.phone).slice(-4); return d.length === 4 && t.num ? String(t.num) + '_' + d : ''; }
 /* ---------- web receipt link ---------- */
@@ -2930,23 +2940,38 @@ function rcptPreview(t, ro){
 function rcptBox(t){
   var es = isEs(t), to = e164((t.customer||{}).phone), name = String((t.customer||{}).name || '').split(' ')[0] || 'them';
   rcptPublish(t);
-  var rb = receiptBody(t), body = rb.body, tw = canTwilio(t), why = tw ? '' : noTextWhy(t);
-  if (tw && !(S.msgs || []).some(function(x){ return x.to === to; }) && !/STOP/.test(body)) body = withStop(body, es);
+  var rb = receiptBody(t), body = rb.body, tw = canTwilio(t), why = tw ? '' : noTextWhy(t), pc = noSmsApp();
+  var askYes = !tw && S.settings.twilioOn === true && t.textOk === false && !custNoText(t.customer) && /^\+1\d{10}$/.test(to); // the only thing missing is the customer's OK to text
+  if ((tw || askYes) && !(S.msgs || []).some(function(x){ return x.to === to; }) && !/STOP/.test(body)) body = withStop(body, es);
+  var hint = tw ? (quietNow() ? 'It’s after hours. It still sends now if you tap Send.' : '')
+    : askYes ? capFirst(why) + '. If they just told you it’s OK, tap “They said yes, send it” and it goes from the shop number.'
+    : pc ? (why ? capFirst(why) + '. ' : '') + 'This computer can’t send texts by itself. Copy the text, or print the receipt for them.'
+    : (why ? capFirst(why) + '. ' : '') + 'It opens in your Messages app so you can send it from your phone.';
+  var btns = tw ? '<button class="btn" id="rt-ok">' + (t.rcptTextAt ? 'Send again' : 'Send receipt') + '</button>'
+    : askYes ? (pc ? '' : '<button class="btn ghost" id="rt-sms">Open Messages</button>') + '<button class="btn" id="rt-ok">They said yes, send it</button>'
+    : pc ? '<button class="btn" id="rt-copy">Copy the text</button>' : '<button class="btn" id="rt-sms">Open Messages</button>';
   var m = modalShell('rt', 'Text the receipt to ' + esc(name),
     (t.rcptTextAt ? '<div class="match" style="margin-bottom:12px">Already sent ' + esc(rel(t.rcptTextAt)) + '. You can send it again.</div>' : '') +
     (!to ? '<p class="match bad">No phone number on this ticket.</p>' :
       '<p class="muted" style="margin-bottom:10px">' + esc(fmtPhone ? fmtPhone((t.customer||{}).phone) : (t.customer||{}).phone) + ' gets this text:</p><div class="bub tx rcbub">' + rcptLinks(esc(smsClean(body))) + '</div>' + rcptSee(t.rcptKey) +
-      (!tw ? '<p class="hint" style="margin-top:8px">' + (why ? esc(why) + '. ' : '') + 'It opens in your Messages app so you can send it from your phone.</p>' : (quietNow() ? '<p class="hint" style="margin-top:8px">It’s after hours. It still sends now if you tap Send.</p>' : ''))),
-    '<button class="btn ghost" data-mclose>Not now</button>' + (to ? '<button class="btn" id="rt-ok">' + (t.rcptTextAt ? 'Send again' : 'Send receipt') + '</button>' : ''));
-  var ok = $('#rt-ok', m); if (!ok) return;
-  ok.addEventListener('click', function(){
+      (hint ? '<p class="hint" style="margin-top:8px">' + esc(hint) + '</p>' : '')),
+    '<button class="btn ghost" data-mclose>Not now</button>' + (to ? btns : ''));
+  var ok = $('#rt-ok', m), sm = $('#rt-sms', m), cp = $('#rt-copy', m);
+  var mark = function(){ var live = byId(t.id) || t, now = Date.now(), f = {rcptTextAt:now}, asked = rb.asked && !live.reviewAskedAt; if (asked) { f.reviewAskedAt = now; f.reviewAuto = 'receipt'; } return {live:live, f:f, asked:asked}; };
+  if (cp) cp.addEventListener('click', function(){ // nothing is marked as sent: copying isn't sending
+    var done = function(okc){ toast(okc ? 'Copied. Paste it where you want to send it.' : 'Copy didn’t work here. Select the text in the blue box and copy it.'); if (okc) m.remove(); };
+    try { navigator.clipboard.writeText(smsClean(body)).then(function(){ done(true); }, function(){ done(false); }); } catch(e) { done(false); }
+  });
+  if (sm) sm.addEventListener('click', function(){
+    m.remove(); var x = mark();
+    patchTicket(x.live, x.f, [logEntry('texted the receipt from their phone')]); openSms('sms:' + to + '?&body=' + encodeURIComponent(smsClean(body)));
+  });
+  if (ok) ok.addEventListener('click', function(){
     m.remove();
-    var live = byId(t.id) || t, now = Date.now(), f = {rcptTextAt:now}, asked = rb.asked && !live.reviewAskedAt;
-    if (asked) { f.reviewAskedAt = now; f.reviewAuto = 'receipt'; }
-    if (!tw) { patchTicket(live, f, [logEntry('texted the receipt from their phone')]); openSms('sms:' + to + '?&body=' + encodeURIComponent(smsClean(body))); return; }
+    var x = mark(), live = x.live, f = x.f, asked = x.asked;
     var prev = {rcptTextAt: live.rcptTextAt || 0}; if (asked) { prev.reviewAskedAt = 0; prev.reviewAuto = false; }
-    patchTicket(live, f, []);
-    sendText(live, body, 'Receipt').then(function(){ toast('Texted ' + name + ' the receipt' + (asked ? ' and review link' : '')); }, function(e2){
+    if (askYes) { f.textOk = true; patchTicket(live, f, [logEntry('the customer said yes to texts')]); } else patchTicket(live, f, []);
+    sendText(byId(t.id) || live, body, 'Receipt').then(function(){ toast('Texted ' + name + ' the receipt' + (asked ? ' and review link' : '')); }, function(e2){
       var l2 = byId(t.id); if (l2) patchTicket(l2, prev, []); toast((e2 && e2.message) || 'Couldn’t text it');
     });
   });
@@ -4156,8 +4181,8 @@ function saleRcptBox(x, after){
   function upd(){
     var ph = inp.value, to = e164(ph), valid = /^\+1\d{10}$/.test(to), why = valid ? saleTextWhy(ph) : '';
     $('#sr-b', m).innerHTML = rcptLinks(esc(body(to)));
-    $('#sr-h', m).textContent = !valid ? 'Type their 10-digit mobile number.' : why ? capFirst(why) + '. It opens in the Messages app so you can send it from this phone.' : 'It sends from the shop number' + (quietNow() ? '. It’s after hours, and it still sends now.' : '.');
-    if (!busy) { ok.disabled = !valid; ok.textContent = why ? 'Open Messages' : (x.rcptTextAt ? 'Send again' : 'Send receipt'); }
+    $('#sr-h', m).textContent = !valid ? 'Type their 10-digit mobile number.' : why ? capFirst(why) + (noSmsApp() ? '. This computer can’t send texts by itself, so the button copies the text.' : '. It opens in the Messages app so you can send it from this phone.') : 'It sends from the shop number' + (quietNow() ? '. It’s after hours, and it still sends now.' : '.');
+    if (!busy) { ok.disabled = !valid; ok.textContent = why ? (noSmsApp() ? 'Copy the text' : 'Open Messages') : (x.rcptTextAt ? 'Send again' : 'Send receipt'); }
   }
   inp.addEventListener('input', function(){ $('#sr-err', m).textContent = ''; upd(); });
   inp.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !ok.disabled) { e.preventDefault(); ok.click(); } });
