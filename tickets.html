@@ -1893,10 +1893,13 @@ function salesList(st){
     (st.refunds.length ? '<h3 class="sh3">Refunds</h3><table class="rtable"><tbody>' + st.refunds.map(function(r){ return '<tr><td>'+(r.t ? '<button class="link" data-act="open" data-id="'+esc(r.t.id)+'">#'+esc(r.t.num)+' · '+esc((r.t.customer||{}).name||'')+'</button>' : esc(saleText(r.s)))+'<div class="t2">'+esc(dt(r.x.at))+' · '+esc(r.x.reason||'')+' · '+esc(r.x.by||'')+'</div></td><td class="right amt" style="color:var(--red)">−'+money(r.x.amt)+'<div class="t2">'+esc(r.x.how)+'</div></td></tr>'; }).join('') + '</tbody></table>' : '');
 }
 /* ---------- report for the CPA ---------- */
+/* a split payment taken with "no tax on the cash part": that cash carries no tax, and the rest of the payment carries all of the ticket's tax */
+function cashNoTaxAmt(t){ return t && num(t.cashBreak) > 0 && t.payMethod === 'Split' ? r2((t.split || []).reduce(function(a, x){ return a + (x.m === 'Cash' ? num(x.a) : 0); }, 0)) : 0; }
+function isNoTaxCash(e){ return !!(e.t && e.kind === 'pay' && e.m === 'Cash' && cashNoTaxAmt(e.t) > 0); }
 function evTax(e){
   if (e.kind === 'refund') return -num(e.x && e.x.tax);
   if (e.kind === 'gift' || e.kind === 'giftback' || e.kind === 'buy' || e.kind === 'bbsale') return 0;
-  if (e.t) { var c = collected(e.t); return c ? e.a * allTax(e.t) / c : 0; }
+  if (e.t) { if (isNoTaxCash(e)) return 0; var c = collected(e.t) - cashNoTaxAmt(e.t); return c > 0 ? e.a * allTax(e.t) / c : 0; }
   if (e.s) { var c2 = num(e.s.total) + num(e.s.surcharge); return c2 ? e.a * (num(e.s.tax) + num(e.s.surTax)) / c2 : 0; }
   return 0;
 }
@@ -1925,7 +1928,7 @@ function cpaSq(a, b, part){
     if (part === 'ct') { if (!isC && !(m === 'Cash' && !cashUntaxed(e))) return; } // every card payment, plus cash from sales that had sales tax
     else if ((part === 'card') !== isC) return;
     var cnt = (e.kind === 'fee' || e.kind === 'refund' || e.kind === 'giftback') ? 0 : 1;
-    var dk = isoDay(new Date(e.at)), rk = (e.t ? 't' + e.t.id : e.s ? 's' + e.s.id : e.g ? 'g' + e.g.id : e.kind) + '@' + e.at + (e.kind === 'refund' || e.kind === 'giftback' ? 'r' : '');
+    var dk = isoDay(new Date(e.at)), rk = (e.t ? 't' + e.t.id : e.s ? 's' + e.s.id : e.g ? 'g' + e.g.id : e.kind) + '@' + e.at + (e.kind === 'refund' || e.kind === 'giftback' ? 'r' : '') + (part === 'ct' && !isC ? 'c' : ''); // in the card + taxed cash list, a split's cash part gets its own line
     var dd = o.days[dk] || (o.days[dk] = {k:dk, n:0, a:0, rows:{}}), rr = dd.rows[rk] || (dd.rows[rk] = {at:e.at, a:0, lbl: (e.kind === 'refund' || e.kind === 'giftback' ? 'Refund · ' : '') + (e.t ? '#' + e.t.num + ' ' + (String((e.t.customer||{}).name||'').split(' ')[0] || '') : e.s ? 'Quick sale' + (e.s.cust && e.s.cust.name ? ' · ' + String(e.s.cust.name).split(' ')[0] : '') : e.g ? 'Gift card' : e.kind) + (part === 'ct' && !isC ? ' · cash' : '')});
     dd.n += cnt; dd.a += e.a; rr.a += e.a;
     if (isC) { o.cardN += cnt; o.cardA += e.a; } else if (m === 'Cash') { o.cashN += cnt; o.cashA += e.a; } else { o.othN += cnt; o.othA += e.a; }
@@ -1937,7 +1940,9 @@ function cpaSq(a, b, part){
     if (e.kind === 'deposit' && e.t && num(e.t.depSurcharge)) { var dt = num(e.t.depSurTax); o.svc += num(e.t.depSurcharge) - dt; o.tax += dt; amt = r2(amt - num(e.t.depSurcharge)); }
     if (e.t) {
       var tot = total(e.t); if (!(tot > 0)) { o.items += amt; return; }
-      var tx = rHE(amt * taxAmt(e.t) / tot), ds = rHE(amt * discountAmt(e.t) / tot);
+      var nt = cashNoTaxAmt(e.t), brk = nt ? Math.min(num(e.t.cashBreak), discountAmt(e.t)) : 0, tx, ds = rHE(amt * (discountAmt(e.t) - brk) / tot);
+      if (nt && isNoTaxCash(e)) { tx = 0; ds += rHE(brk * amt / nt); } // the cash part: no tax, and the cash discount is its own
+      else tx = tot - nt > 0 ? rHE(amt * taxAmt(e.t) / (tot - nt)) : 0;
       o.tax += tx; o.disc += ds; o.items += amt - tx + ds; return;
     }
     if (e.s) { var st = num(e.s.total), tx2 = st > 0 ? rHE(amt * num(e.s.tax) / st) : 0; o.tax += tx2; o.items += amt - tx2; return; }
@@ -1995,8 +2000,8 @@ function cpaData(a, b){
     total:r2(net + st.taxC + gifts), pays:pays, ct:ct, collected:r2(pays.reduce(function(s2,x){ return s2 + x.a; }, 0)),
     cardN:cards.reduce(function(s2,x){ return s2 + x.n; }, 0), cardA:r2(cards.reduce(function(s2,x){ return s2 + x.a; }, 0)), stored:stored, bought:bought, sold:sold, exp:st.expTotal};
 }
-/* cash that came from a sale with no sales tax on it (tax-exempt ticket or sale, or a gift card) */
-function cashUntaxed(e){ return e.t ? taxRateOf(e.t) === 0 : e.s ? (!!e.s.taxExempt || !num(e.s.tax)) : true; }
+/* cash that came with no sales tax on it: a tax-exempt ticket or sale, a gift card, or the cash part of a split taken with "no tax on the cash part" */
+function cashUntaxed(e){ return e.t ? (taxRateOf(e.t) === 0 || isNoTaxCash(e)) : e.s ? (!!e.s.taxExempt || !num(e.s.tax)) : true; }
 function cpaCtLeft(c){ var out = []; if (c.exempt.a) out.push('cash with no sales tax ' + money(c.exempt.a) + (c.exempt.n ? ' (× ' + c.exempt.n + ')' : '')); if (c.other.a) out.push('Zelle and other payments ' + money(c.other.a)); return out.length ? 'Left out: ' + out.join(' · ') + '.' : ''; }
 function cpaCtHtml(d){
   var c = d.ct, r = function(l, x){ return '<tr><td>' + l + (x.n ? ' <span class="t2">× ' + x.n + '</span>' : '') + '</td><td class="right amt">' + money(x.a) + '</td><td class="right amt t2">' + money(x.tax) + '</td></tr>'; }, left = cpaCtLeft(c);
