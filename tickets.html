@@ -524,6 +524,12 @@ body.hf7 .brand{display:none}
 .ezmodal .ezrow .in{font-size:17px;min-height:50px;padding:10px 12px}
 .ezx{border:0;background:var(--mist);border-radius:50%;width:40px;height:40px;font-size:14px}
 @media (max-width:620px){.ezrow{grid-template-columns:minmax(0,1fr) 110px 42px}.ezrow b{grid-column:1/-1;margin-bottom:-4px}}
+.ezchips .ezmoreb{border-color:transparent;background:none;color:var(--blue)}
+.ezchips .ezmoreb:hover{border-color:transparent;text-decoration:underline}
+.ezextra[hidden]{display:none}
+.ezchips button i{font-style:normal;font-weight:500;color:var(--graphite);margin-left:3px}
+.ezrow.acc{grid-template-columns:minmax(0,1fr) 130px 42px}
+@media (max-width:620px){.ezrow.acc{grid-template-columns:minmax(0,1fr) 110px 42px}.ezrow.acc b{grid-column:auto;margin-bottom:0}}
 .ezwar{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--graphite)}
 .ezmodal .ezwar .in{font-size:16px;min-height:44px;padding:8px 10px;width:auto}
 .ezmodal .ezmore{font-size:16px;min-height:46px;padding:8px 12px;margin-top:10px}
@@ -4368,6 +4374,7 @@ function easyTicket(opt){
   var rate = from ? num(from.taxRate) : (S.settings.taxRate == null ? 8.25 : num(S.settings.taxRate)), exempt = !!(from && from.taxExempt);
   var rows = g.rows, meth = from ? String(from.payMethod || '') : '', txt = null, busy = false;
   var quick = EZ_PAY.map(function(p){ return p[0]; }), more = PAY.filter(function(p){ return quick.indexOf(p) < 0; });
+  var common = EZ_REPAIRS.map(function(r){ return r[0]; }), extra = REPAIRS.filter(function(r){ return common.indexOf(r) < 0; });
   var allModels = []; BRANDS.forEach(function(b){ (CATALOG[b] || []).forEach(function(n){ allModels.push(n); }); });
   var m = modalShell('ez', from ? 'Move this sale into tickets' : 'Easy ticket',
     (from ? '<div class="match" style="margin:0 0 16px">From the quick sale on ' + esc(dt(from.at)) + ': ' + esc(saleText(from)) + ' · ' + money(r2(num(from.total) + num(from.surcharge))) + '. Check each part, then save. The sale leaves Quick sales and becomes a normal ticket.</div>' : '') +
@@ -4375,38 +4382,45 @@ function easyTicket(opt){
     '<div class="f"><label for="ez-ph">2. Phone number</label><input class="in" id="ez-ph" type="tel" inputmode="tel" autocomplete="off" placeholder="(210) 555-0123" value="' + esc(fmtPhone((from && from.cust && from.cust.phone) || '')) + '"></div></div>' +
     '<div class="eztx" id="ez-tx" role="group" aria-label="Can we text them?"><span>Can we text them the receipt?</span><div class="ezyn"><button type="button" data-eztx="1" aria-pressed="false">Yes</button><button type="button" data-eztx="0" aria-pressed="false">No</button></div></div>' +
     '<div class="f"><label for="ez-md">3. Which phone? <small>the model</small></label><input class="in" id="ez-md" maxlength="60" autocomplete="off" list="ez-mdl" placeholder="iPhone 13" value="' + esc(g.model) + '"><datalist id="ez-mdl">' + allModels.map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></div>' +
-    '<div class="ezlab" id="ez-rl">4. What did we fix? <small>tap it, then type the price</small></div><div class="ezchips" role="group" aria-labelledby="ez-rl">' + EZ_REPAIRS.map(function(r){ return '<button type="button" data-ezr="' + esc(r[0]) + '" aria-pressed="false">' + esc(r[1]) + '</button>'; }).join('') + '</div><div id="ez-rows"></div>' +
+    '<div class="ezlab" id="ez-rl">4. What did we fix? <small>tap it, then type the price</small></div><div class="ezchips" role="group" aria-labelledby="ez-rl">' + EZ_REPAIRS.map(function(r){ return '<button type="button" data-ezr="' + esc(r[0]) + '" aria-pressed="false">' + esc(r[1]) + '</button>'; }).join('') + '<button type="button" class="ezmoreb" data-ezmore aria-expanded="false" aria-controls="ez-extra">More repairs ▾</button></div>' +
+    '<div class="ezchips ezextra" id="ez-extra" role="group" aria-label="More repairs" hidden>' + extra.map(function(r){ return '<button type="button" data-ezr="' + esc(r) + '" aria-pressed="false">' + esc(r) + '</button>'; }).join('') + '</div><div id="ez-rows"></div>' +
+    '<div class="ezlab" id="ez-al" style="margin-top:18px">5. Accessories <small>only if they bought any</small></div><div class="ezchips" role="group" aria-labelledby="ez-al">' + ACCS.map(function(a){ return '<button type="button" data-eza="' + esc(a.k) + '" aria-pressed="false">' + esc(a.name) + ' <i>' + money(accPrice(a.k)) + '</i></button>'; }).join('') + '</div><div id="ez-arows"></div>' +
     '<div class="ezwar"><label for="ez-war">Warranty</label><select class="in" id="ez-war">' + WARR.map(function(w){ return '<option>' + w + '</option>'; }).join('') + '</select></div>' +
-    '<div class="ezlab" id="ez-pl" style="margin-top:18px">5. How did they pay?</div><div class="ezpay" role="group" aria-labelledby="ez-pl">' + EZ_PAY.map(function(p){ return '<button type="button" data-ezm="' + esc(p[0]) + '" aria-pressed="false"><span aria-hidden="true">' + p[1] + '</span>' + esc(p[0]) + '</button>'; }).join('') + '</div>' +
+    '<div class="ezlab" id="ez-pl" style="margin-top:18px">6. How did they pay?</div><div class="ezpay" role="group" aria-labelledby="ez-pl">' + EZ_PAY.map(function(p){ return '<button type="button" data-ezm="' + esc(p[0]) + '" aria-pressed="false"><span aria-hidden="true">' + p[1] + '</span>' + esc(p[0]) + '</button>'; }).join('') + '</div>' +
     '<select class="in ezmore" id="ez-pm" aria-label="Paid another way"><option value="">Paid another way…</option>' + more.map(function(p){ return '<option>' + esc(p) + '</option>'; }).join('') + '</select>' +
     '<div class="eztotal" id="ez-tot" aria-live="polite"></div>',
     '<button class="btn ghost" data-mclose>Cancel</button><button class="btn" id="ez-ok">Save ticket</button>', true);
   m.classList.add('ezmodal', 'formm'); var bx = $('.mbox', m); bx.classList.add('tall'); bx.style.marginTop = '0';
   function labOf(k){ return (EZ_REPAIRS.filter(function(z){ return z[0] === k; })[0] || [k, k])[1]; }
-  function paintRows(){
-    $('#ez-rows', m).innerHTML = rows.map(function(r, i){
-      var lab = labOf(r.repair);
-      return '<div class="ezrow" data-i="' + i + '"><b>' + esc(lab) + '</b>' +
-        (r.repair === 'Screen' ? '<select class="in" data-f="part" aria-label="Screen type">' + PARTS.map(function(p){ return '<option value="' + esc(p) + '"' + (p === r.part ? ' selected' : '') + '>' + (p ? esc(p) : 'Screen type (if you know)') + '</option>'; }).join('') + '</select>'
-          : r.repair === 'Other repair' ? '<input class="in" data-f="desc" maxlength="120" autocomplete="off" placeholder="What did we fix?" aria-label="What did we fix" value="' + esc(r.desc) + '">' : '<span></span>') +
-        '<input class="in" data-f="price" inputmode="decimal" autocomplete="off" placeholder="Price $" aria-label="Price for ' + esc(lab) + '" value="' + esc(r.price) + '">' +
-        '<button type="button" class="ezx" data-ezdel="' + i + '" aria-label="Remove ' + esc(lab) + '">✕</button></div>';
-    }).join('');
-    $$('[data-ezr]', m).forEach(function(b){ var k = b.getAttribute('data-ezr'); b.setAttribute('aria-pressed', String(rows.some(function(r){ return r.repair === k; }))); });
+  function rowHtml(r, i){
+    var acc = r.repair === 'Accessory', lab = acc ? (r.desc || 'Accessory') : labOf(r.repair);
+    return '<div class="ezrow' + (acc ? ' acc' : '') + '" data-i="' + i + '"><b>' + esc(lab) + '</b>' +
+      (acc ? '' : r.repair === 'Screen' ? '<select class="in" data-f="part" aria-label="Screen type">' + PARTS.map(function(p){ return '<option value="' + esc(p) + '"' + (p === r.part ? ' selected' : '') + '>' + (p ? esc(p) : 'Screen type (if you know)') + '</option>'; }).join('') + '</select>'
+        : r.repair === 'Other repair' ? '<input class="in" data-f="desc" maxlength="120" autocomplete="off" placeholder="What did we fix?" aria-label="What did we fix" value="' + esc(r.desc) + '">' : '<span></span>') +
+      '<input class="in" data-f="price" inputmode="decimal" autocomplete="off" placeholder="Price $" aria-label="Price for ' + esc(lab) + '" value="' + esc(r.price) + '">' +
+      '<button type="button" class="ezx" data-ezdel="' + i + '" aria-label="Remove ' + esc(lab) + '">✕</button></div>';
   }
+  function paintRows(){
+    $('#ez-rows', m).innerHTML = rows.map(function(r, i){ return r.repair === 'Accessory' ? '' : rowHtml(r, i); }).join('');
+    $('#ez-arows', m).innerHTML = rows.map(function(r, i){ return r.repair === 'Accessory' ? rowHtml(r, i) : ''; }).join('');
+    $$('[data-ezr]', m).forEach(function(b){ var k = b.getAttribute('data-ezr'); b.setAttribute('aria-pressed', String(rows.some(function(r){ return r.repair === k; }))); });
+    $$('[data-eza]', m).forEach(function(b){ var k = b.getAttribute('data-eza'); b.setAttribute('aria-pressed', String(rows.some(function(r){ return r.acc === k; }))); });
+    if (rows.some(function(r){ return extra.indexOf(r.repair) > -1; })) showExtra(true);
+  }
+  function showExtra(on){ var x = $('#ez-extra', m), b = $('[data-ezmore]', m); x.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Fewer ▴' : 'More repairs ▾'; }
   function paintPay(){
     $$('[data-ezm]', m).forEach(function(z){ z.setAttribute('aria-pressed', String(z.getAttribute('data-ezm') === meth)); });
     $('#ez-pm', m).value = more.indexOf(meth) > -1 ? meth : '';
   }
   function hasPhone(){ return digits($('#ez-ph', m).value).length > 0; }
   function draft(){
-    var items = rows.map(function(r){ var o = {repair:r.repair, part:r.repair === 'Screen' ? (r.part || '') : '', price:String(r.price).trim() === '' ? '' : r2(num(r.price))}; if (r.repair === 'Other repair') o.desc = String(r.desc || '').trim().slice(0, 120); return o; });
+    var items = rows.map(function(r){ var o = {repair:r.repair, part:r.repair === 'Screen' ? (r.part || '') : '', price:String(r.price).trim() === '' ? '' : r2(num(r.price))}; if (r.repair === 'Other repair' || r.repair === 'Accessory') o.desc = String(r.desc || '').trim().slice(0, 120); return o; });
     return {items:items, discount:0, deposit:0, taxExempt:exempt, taxRate:rate};
   }
   function upd(){
     var d = draft(), sub = subtotal(d), tot = total(d), sr = surRate(), card = !!meth && isCardM(meth) && sr > 0, pay = card ? withCard(tot, d) : tot;
     $('#ez-tx', m).style.display = hasPhone() ? '' : 'none';
-    $('#ez-tot', m).innerHTML = !sub ? '<span style="margin:0">Tap what we fixed and type the price to see what the customer pays.</span>' :
+    $('#ez-tot', m).innerHTML = !sub ? '<span style="margin:0">Tap what we fixed, type the price, and the total shows here.</span>' :
       '<b>' + money(pay) + '</b><span>' + (card ? 'Type this into Square. ' : 'Customer pays this. ') + 'Price ' + money(sub) + (taxAmt(d) ? ' + tax ' + money(taxAmt(d)) : ', no tax') + (card ? ' + card ' + sr + '%' : '') + '</span>' +
       (!meth && sr ? '<span>By ' + (cardAll() ? 'card' : 'credit card') + ' it’s ' + money(withCard(tot, d)) + ' (' + sr + '% more).</span>' : '');
     $('#ez-ok', m).textContent = (from ? 'Move to tickets' : 'Save ticket') + (sub ? ' · ' + money(pay) : '');
@@ -4414,6 +4428,13 @@ function easyTicket(opt){
   paintRows(); paintPay(); upd();
   try { $('#ez-nm', m).focus(); } catch(e) {}
   m.addEventListener('click', function(e){
+    if (e.target.closest('[data-ezmore]')) { showExtra($('#ez-extra', m).hidden); return; }
+    var ac = e.target.closest('[data-eza]');
+    if (ac) {
+      var ak = ac.getAttribute('data-eza'), aat = -1, ad = ACCS.filter(function(z){ return z.k === ak; })[0]; rows.forEach(function(r, i){ if (r.acc === ak) aat = i; });
+      if (aat > -1) rows.splice(aat, 1); else if (ad) rows.push({repair:'Accessory', part:'', price:String(accPrice(ak)), desc:ad.name, acc:ak});
+      paintRows(); $('#ez-err', m).textContent = ''; upd(); return;
+    }
     var c = e.target.closest('[data-ezr]');
     if (c) {
       var k = c.getAttribute('data-ezr'), at = -1; rows.forEach(function(r, i){ if (r.repair === k) at = i; });
@@ -4451,7 +4472,7 @@ function easyTicket(opt){
     if (pd && !/^\+1\d{10}$/.test(e164(ph))) return bad('The phone number needs 10 digits. Fix it or clear it.', $('#ez-ph', m));
     if (pd && txt === null) { $('#ez-tx', m).classList.add('bad'); return bad('Ask if we can text them, then tap Yes or No.'); }
     if (!model) return bad('Type which phone it is.', $('#ez-md', m));
-    if (!rows.length) return bad('Tap what we fixed.');
+    if (!rows.length) return bad('Tap what we fixed or what they bought.');
     var noDesc = -1; rows.forEach(function(r, i){ if (noDesc < 0 && r.repair === 'Other repair' && !String(r.desc || '').trim()) noDesc = i; });
     if (noDesc > -1) return bad('Type what we fixed.', $('.ezrow[data-i="' + noDesc + '"] [data-f="desc"]', m));
     if (!(subtotal(d) > 0)) return bad('Type the price.', $('.ezrow [data-f="price"]', m));
